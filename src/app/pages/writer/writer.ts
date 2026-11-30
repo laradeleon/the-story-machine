@@ -25,6 +25,7 @@ import { new_id, to_character_requests } from '../../rules/characters-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
 import { api_reason } from '../../services/api-errors';
+import { TutorialPopup } from '../../components/tutorial-popup/tutorial-popup';
 
 const exampleStory = `Welcome to The Story Machine!
 
@@ -63,7 +64,7 @@ const exampleCharacters = ['Arthur', 'Paul', 'Krupal'];
 
 //setup for writer component
 @Component({
-  imports: [RouterLink, MetadataDialog, CharactersDialog, ErrorDialog, AstDialog],
+  imports: [RouterLink, MetadataDialog, CharactersDialog, ErrorDialog, AstDialog, TutorialPopup],
   selector: 'app-writer',
   styleUrl: './writer.css',
   templateUrl: './writer.html',
@@ -89,6 +90,9 @@ export class Writer {
 
   //whether the metadata popup is showing
   protected metadataOpen = signal(false);
+
+  //whether the metadata popup is showing
+  protected tutorialOpen = signal(false);
 
   //whether the characters popup is showing
   protected charactersOpen = signal(false);

@@ -66,6 +66,16 @@
     <button type="button" class="primary-button" (click)="insert_end()" title="Ends the story here">
       End
     </button>
+
+    <!-- opens the tutorial popup -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="tutorialOpen.set(true)"
+      title="Brings up the tutorial"
+    >
+      Tutorial
+    </button>
   </div>
 
   <!-- The div that the codemirror is placed into, found by #editor in writer.ts -->
@@ -139,6 +149,11 @@
     (saved)="state.metadata.set($event)"
     (closed)="metadataOpen.set(false)"
   />
+}
+
+<!-- the tutorial popup, opened by the tutorial button -->
+@if (tutorialOpen()) {
+  <app-tutorial-popup (closed)="tutorialOpen.set(false)" />
 }
 
 <!-- the characters popup, opened by the Characters button -->

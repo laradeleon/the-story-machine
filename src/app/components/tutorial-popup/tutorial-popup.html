@@ -1,0 +1,38 @@
+<dialog appModal #modal="appModal" class="tutorial-popup" (closed)="closed.emit()">
+  <!-- 2 rows of buttons-->
+  <div class="tutorial-content">
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Metadata')">
+      Metadata
+    </button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Characters')">
+      Characters
+    </button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Choice')">
+      Choice
+    </button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Flag')">Flag</button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Goto')">Goto</button>
+  </div>
+  <div class="tutorial-content">
+    <button type="button" class="primary-button" (click)="this.changeTutorial('End')">End</button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('AST')">AST</button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Preview')">
+      Preview
+    </button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Publish')">
+      Publish
+    </button>
+    <button type="button" class="primary-button" (click)="this.changeTutorial('Save Draft')">
+      Save Draft
+    </button>
+  </div>
+
+  <!-- The tutorial text based on which button pressed, where the image will go too-->
+  <div class="tutorial-content">
+    <p>{{ tutorialText }}</p>
+  </div>
+
+  <div class="modal-actions">
+    <button type="button" class="cancel-button" (click)="modal.close()">Close</button>
+  </div>
+</dialog>

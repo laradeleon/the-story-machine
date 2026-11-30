@@ -1,0 +1,10 @@
+.tutorial-popup {
+  --dialog-width: 600px;
+}
+
+.tutorial-content {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  padding: 32px;
+}
