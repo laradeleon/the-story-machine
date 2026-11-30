@@ -1,18 +1,9 @@
-/* same look as the story preview popup */
 .sign-in-popup {
-  width: min(90vw, 420px);
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
+  --dialog-width: 420px;
 }
 
-/* blur the landing page behind the popup */
-.sign-in-popup::backdrop {
-  background: rgba(5, 5, 15, 0.5);
-  backdrop-filter: blur(4px);
+.sign-in-popup .auth-title {
+  font-family: inherit;
 }
 
 .popup-content {
