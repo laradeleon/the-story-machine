@@ -14,6 +14,8 @@ The same script is in `src/scripting_language/examples/stories.ts` (`simpleStory
 
 #### Example Input
 
+**To try it in the writer:** a new story only starts with Arthur, Paul and Krupal as characters, so first add **Lara** and **Carsten** in **Characters**. Otherwise you'll get an error saying Lara isn't one of the story's characters.
+
 ```
 Team Beluga arrives at the classroom on time for their meeting with Lauren.
 
