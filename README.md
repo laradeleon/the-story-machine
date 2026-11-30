@@ -2,15 +2,22 @@
 
 The Story Machine is a platform where anyone can write, publish, read and discuss interactive stories in which readers shape the story through their choices, bringing authors and readers together in one community.
 
-This repository contains the client application built with Angular. The server application, built with NestJS and MongoDB, lives in a [separate repository](https://github.com/nifemi-cd/the-story-machine).
+This repository contains the client application built with Angular. The server application, built with NestJS and MongoDB, lives in a [separate repository](https://github.com/nifemi-cd/the-story-machine-backend).
 
 ## Live Deployment
 
 [Deployment URL](https://comp4350-frontend.proudmoss-9dbb54ec.westus.azurecontainerapps.io/)
 
+Every change merged into `main` is deployed here automatically once CI passes.
+
 ## Documentation
 
 - [Vision Statement](./docs/sprint-0/vision.md)
+- [Getting Started](./docs/getting-started.md): how the project is organized, the commands, and the checks that run on every commit and pull request
+- [Branches and Pull Requests](./docs/branching-and-pull-requests.md): how changes get from our branch to the live site
+- [Testing](./docs/testing.md): how the frontend is tested
+- [Story Script JSON](./docs/story-json.md): the story format the writer saves and the reader plays
+- [Sample Story](./docs/example_story_to_json_sprint1.md): a script and the JSON it turns into
 
 ## Deliverables
 
@@ -50,11 +57,21 @@ You may see warnings starting with `npm warn install-scripts` at the end of the 
 
 ### Start the Development Server
 
+The app gets its stories and accounts from the backend. There are two ways to run it.
+
+**Against the deployed backend** (no other setup needed):
+
+```bash
+npx ng serve --proxy-config proxy.remote.conf.json
+```
+
+**Against a backend running on your computer.** Start the [backend](https://github.com/nifemi-cd/the-story-machine-backend) first by following its README. It listens on port `4563`. Then run:
+
 ```bash
 npm start
 ```
 
-Once the application has finished compiling, open:
+Either way, once the application has finished compiling, open:
 
 <http://localhost:4200>
 
@@ -65,6 +82,8 @@ To stop the development server, press `Ctrl + C` in the terminal.
 ```bash
 npm run test:ci
 ```
+
+This runs every test once and checks that at least 75% of the code is covered.
 
 ## Group Members
 
