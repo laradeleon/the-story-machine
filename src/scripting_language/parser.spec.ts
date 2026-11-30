@@ -125,14 +125,14 @@ describe('Parser', () => {
 
   it('throws an error when dialogue has no speaker and no one has spoken yet', () => {
     expect(() => parse('"Hello."')).toThrow(
-      errors.format_error(ErrorKind.DialogueMissingSpeaker, 1).message,
+      errors.formatError(ErrorKind.DialogueMissingSpeaker, 1).message,
     );
   });
 
   it('throws an error when the first speaker is only named after speakerless dialogue', () => {
     //the speaker has to come before, not after
     expect(() => parse('"Hello."\nGrandpa: "Hi."')).toThrow(
-      errors.format_error(ErrorKind.DialogueMissingSpeaker, 1).message,
+      errors.formatError(ErrorKind.DialogueMissingSpeaker, 1).message,
     );
   });
 
@@ -144,7 +144,7 @@ describe('Parser', () => {
 
     expect(() => parse('Choice:\n' + options.join('\n'))).toThrow(
       // the error points at the goto after the extra option, which is on line MAX_OPTIONS + 2
-      errors.format_error(
+      errors.formatError(
         ErrorKind.TooManyChoiceOptions,
         MAX_OPTIONS + 2,
         `f${MAX_OPTIONS + 1}`,

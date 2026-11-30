@@ -6,23 +6,23 @@ import { SavedStory } from '../../models/saved-story';
 import { Character } from '../../models/story';
 import { StoryMetadata } from '../../models/story-metadata';
 import {
-  find_emotion,
-  from_character_responses,
-  images_of,
-  placement_fields,
-  remove_character,
-  remove_emotion,
-  set_image_url,
-  update_emotion,
+  findEmotion,
+  fromCharacterResponses,
+  imagesOf,
+  placementFields,
+  removeCharacter,
+  removeEmotion,
+  setImageUrl,
+  updateEmotion,
 } from '../rules/characters-rules';
-import { default_placement } from '../rules/placement';
+import { defaultPlacement } from '../rules/placement';
 import { AssetService } from './asset.service';
-import { load_draft, save_draft } from './saved-values';
+import { loadDraft, saveDraft } from './saved-values';
 
 // ms to wait after the last change before saving, so a burst of changes is one save
 export const SAVE_DELAY = 500;
 
-function empty_metadata(): StoryMetadata {
+function emptyMetadata(): StoryMetadata {
   return { title: '', genres: [], description: '' };
 }
 
@@ -31,198 +31,198 @@ function empty_metadata(): StoryMetadata {
 export class WriterStateService {
   private assets = inject(AssetService);
 
-  story_id = signal(''); // the backend's id for the open story, '' until open_story() runs
+  storyId = signal(''); // the backend's id for the open story, '' until openStory() runs
   script = signal<string | null>(null); // the editor text
-  metadata = signal<StoryMetadata>(empty_metadata());
+  metadata = signal<StoryMetadata>(emptyMetadata());
   characters = signal<Character[]>([]);
 
-  // false until open_story() has loaded the draft, so the empty starting values aren't saved over it
+  // false until openStory() has loaded the draft, so the empty starting values aren't saved over it
   private opened = false;
 
   // when the open story's draft was last saved, null if it had none or it couldn't be read
-  private draft_updated_at: number | null = null;
+  private draftUpdatedAt: number | null = null;
 
-  // the latest open_story call, so opens run one at a time
+  // the latest openStory call, so opens run one at a time
   private opening: Promise<void> = Promise.resolve();
 
   // the draft as it's saved (updated_at is added when saving)
   private draft = computed<Omit<Draft, 'updated_at'>>(() => ({
-    story_id: this.story_id(),
+    story_id: this.storyId(),
     script: this.script(),
     metadata: this.metadata(),
     characters: this.characters(),
   }));
 
-  private save_timer: ReturnType<typeof setTimeout> | null = null;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   // the draft last saved or loaded, so the effect doesn't save it again
-  private last_saved: Omit<Draft, 'updated_at'> | null = null;
+  private lastSaved: Omit<Draft, 'updated_at'> | null = null;
 
   constructor() {
     // save once the draft stops changing
     effect(() => {
       const draft = this.draft();
-      if (this.opened && draft !== this.last_saved) this.save_later();
+      if (this.opened && draft !== this.lastSaved) this.saveLater();
     });
-    inject(DestroyRef).onDestroy(() => this.cancel_save_later());
+    inject(DestroyRef).onDestroy(() => this.cancelSaveLater());
   }
 
   // saves the open story, then loads another one, waiting for any open already running
-  open_story(story_id: string): Promise<void> {
-    const open = () => this.switch_story(story_id);
+  openStory(storyId: string): Promise<void> {
+    const open = () => this.switchStory(storyId);
     this.opening = this.opening.then(open, open);
     return this.opening;
   }
 
   // loads a story (empty if it has no draft), saving the open one first. does nothing if it's already open
-  private async switch_story(story_id: string) {
-    if (this.opened && this.story_id() === story_id) {
+  private async switchStory(storyId: string) {
+    if (this.opened && this.storyId() === storyId) {
       return;
     }
     if (this.opened) {
       this.opened = false;
-      await this.save_now();
+      await this.saveNow();
     }
 
     let saved: Draft | null = null;
     let loaded = true;
     try {
-      saved = await load_draft(story_id);
+      saved = await loadDraft(storyId);
     } catch {
       loaded = false;
     }
-    this.story_id.set(story_id);
-    this.draft_updated_at = saved?.updated_at ?? null;
+    this.storyId.set(storyId);
+    this.draftUpdatedAt = saved?.updated_at ?? null;
     this.script.set(saved?.script ?? null);
-    this.metadata.set(saved?.metadata ?? empty_metadata());
+    this.metadata.set(saved?.metadata ?? emptyMetadata());
     this.characters.set(saved?.characters ?? []);
     // null if the draft couldn't be read, so no picture is thrown away as unused
     const used = loaded
-      ? new Set(images_of(this.characters()).map((image) => image.asset_id))
+      ? new Set(imagesOf(this.characters()).map((image) => image.asset_id))
       : null;
-    await this.assets.restore(story_id, used);
-    this.last_saved = this.draft();
+    await this.assets.restore(storyId, used);
+    this.lastSaved = this.draft();
     this.opened = true;
   }
 
   // removes a character and throws away its pictures
-  remove_character(id: string) {
+  removeCharacter(id: string) {
     const removed = this.characters().find((c) => c.id === id);
-    this.characters.update((characters) => remove_character(characters, id));
-    void this.save_then_forget(...images_of(removed ? [removed] : []));
+    this.characters.update((characters) => removeCharacter(characters, id));
+    void this.saveThenForget(...imagesOf(removed ? [removed] : []));
   }
 
   // removes an emotion and throws away its picture
-  remove_emotion(character_id: string, emotion_id: string) {
-    this.change_emotion_and_forget_image(character_id, emotion_id, (characters) =>
-      remove_emotion(characters, character_id, emotion_id),
+  removeEmotion(characterId: string, emotionId: string) {
+    this.changeEmotionAndForgetImage(characterId, emotionId, (characters) =>
+      removeEmotion(characters, characterId, emotionId),
     );
   }
 
   // throws away an emotion's picture, keeping the emotion
-  remove_emotion_image(character_id: string, emotion_id: string) {
-    this.change_emotion_and_forget_image(character_id, emotion_id, (characters) =>
-      update_emotion(characters, character_id, emotion_id, (e) => ({ ...e, image: null })),
+  removeEmotionImage(characterId: string, emotionId: string) {
+    this.changeEmotionAndForgetImage(characterId, emotionId, (characters) =>
+      updateEmotion(characters, characterId, emotionId, (e) => ({ ...e, image: null })),
     );
   }
 
   // puts a new picture on an emotion, unless the story changed or the emotion is gone (gives back false)
-  async set_emotion_image(
-    story_id: string,
-    character_id: string,
-    emotion_id: string,
+  async setEmotionImage(
+    storyId: string,
+    characterId: string,
+    emotionId: string,
     picture: Blob,
   ): Promise<boolean> {
-    if (this.story_id() !== story_id) {
+    if (this.storyId() !== storyId) {
       return false;
     }
-    const image = await this.assets.add(story_id, picture);
+    const image = await this.assets.add(storyId, picture);
     // checked again, the writer may have switched stories while it was stored
-    const emotion = find_emotion(this.characters(), character_id, emotion_id);
-    if (this.story_id() !== story_id || !emotion) {
+    const emotion = findEmotion(this.characters(), characterId, emotionId);
+    if (this.storyId() !== storyId || !emotion) {
       await this.assets.forget(image.asset_id);
       return false;
     }
 
     this.characters.update((characters) =>
-      update_emotion(characters, character_id, emotion_id, (e) => ({
+      updateEmotion(characters, characterId, emotionId, (e) => ({
         ...e,
         image,
-        ...placement_fields(default_placement),
+        ...placementFields(defaultPlacement),
       })),
     );
-    await this.save_then_forget(emotion.image);
+    await this.saveThenForget(emotion.image);
     return true;
   }
 
   // swaps a local picture for its Azure url, dropping the local copy only once that's saved
-  async asset_uploaded(asset_id: string, url: string) {
-    if (!images_of(this.characters()).some((image) => image.asset_id === asset_id)) {
+  async assetUploaded(assetId: string, url: string) {
+    if (!imagesOf(this.characters()).some((image) => image.asset_id === assetId)) {
       return;
     }
-    this.characters.update((characters) => set_image_url(characters, asset_id, url));
-    if (await this.save_now()) {
-      await this.assets.forget(asset_id);
+    this.characters.update((characters) => setImageUrl(characters, assetId, url));
+    if (await this.saveNow()) {
+      await this.assets.forget(assetId);
     }
   }
 
   // replaces the characters with ones from the backend, keeping pictures of any with the same names
-  set_characters(characters: CharacterResponse[]) {
-    this.characters.set(from_character_responses(characters, this.characters()));
+  setCharacters(characters: CharacterResponse[]) {
+    this.characters.set(fromCharacterResponses(characters, this.characters()));
   }
 
   // opens a saved story, using the backend's script, metadata and characters unless the local
   // draft is newer. the draft's genres and pictures are kept since the backend doesn't have them yet
-  async open_saved_story(story_id: string, saved: SavedStory) {
-    await this.open_story(story_id);
+  async openSavedStory(storyId: string, saved: SavedStory) {
+    await this.openStory(storyId);
     // the draft has changes the backend doesn't, keep them
-    if (this.draft_updated_at !== null && this.draft_updated_at > saved.updated_at) {
+    if (this.draftUpdatedAt !== null && this.draftUpdatedAt > saved.updated_at) {
       return;
     }
     this.script.set(saved.script);
     this.metadata.update((metadata) => ({ ...metadata, ...saved.metadata }));
-    this.set_characters(saved.characters);
+    this.setCharacters(saved.characters);
   }
 
-  save_script_now(script: string) {
+  saveScriptNow(script: string) {
     this.script.set(script);
-    return this.save_now();
+    return this.saveNow();
   }
 
   // saves the draft straight away, replacing any save that was waiting
-  save_now(): Promise<boolean> {
-    this.cancel_save_later();
+  saveNow(): Promise<boolean> {
+    this.cancelSaveLater();
     const draft = this.draft();
-    this.last_saved = draft;
-    return save_draft({ ...draft, updated_at: Date.now() });
+    this.lastSaved = draft;
+    return saveDraft({ ...draft, updated_at: Date.now() });
   }
 
-  private save_later() {
-    this.cancel_save_later();
-    this.save_timer = setTimeout(() => void this.save_now(), SAVE_DELAY);
+  private saveLater() {
+    this.cancelSaveLater();
+    this.saveTimer = setTimeout(() => void this.saveNow(), SAVE_DELAY);
   }
 
-  private cancel_save_later() {
-    if (this.save_timer !== null) {
-      clearTimeout(this.save_timer);
-      this.save_timer = null;
+  private cancelSaveLater() {
+    if (this.saveTimer !== null) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
     }
   }
 
   // applies a change that takes away an emotion's picture, then throws that picture away
-  private change_emotion_and_forget_image(
-    character_id: string,
-    emotion_id: string,
+  private changeEmotionAndForgetImage(
+    characterId: string,
+    emotionId: string,
     change: (characters: Character[]) => Character[],
   ) {
-    const removed = find_emotion(this.characters(), character_id, emotion_id);
+    const removed = findEmotion(this.characters(), characterId, emotionId);
     this.characters.update(change);
-    void this.save_then_forget(removed?.image);
+    void this.saveThenForget(removed?.image);
   }
 
   // saves first so the draft never points at a deleted picture. if the save fails they're kept, restore() clears them later
-  private async save_then_forget(...images: (AssetRef | null | undefined)[]) {
-    if (await this.save_now()) {
+  private async saveThenForget(...images: (AssetRef | null | undefined)[]) {
+    if (await this.saveNow()) {
       this.forget(...images);
     }
   }

@@ -145,48 +145,48 @@ describe('tokenize', () => {
   // ---------- Errors ----------
 
   it('throws an error when a flag has no name', () => {
-    expect(() => tokenize('#')).toThrow(errors.format_error(ErrorKind.MissingFlagName, 1).message);
+    expect(() => tokenize('#')).toThrow(errors.formatError(ErrorKind.MissingFlagName, 1).message);
   });
 
   it('throws an error when a goto has no destination', () => {
     expect(() => tokenize('->')).toThrow(
-      errors.format_error(ErrorKind.MissingGotoDestination, 1).message,
+      errors.formatError(ErrorKind.MissingGotoDestination, 1).message,
     );
   });
 
   it('throws an error when a choice option has no text', () => {
     expect(() => tokenize('Choice:\n-> left')).toThrow(
-      errors.format_error(ErrorKind.MissingChoiceText, 2).message,
+      errors.formatError(ErrorKind.MissingChoiceText, 2).message,
     );
   });
 
   it('throws an error when a choice option has no destination', () => {
     expect(() => tokenize('Choice:\nGo left ->')).toThrow(
-      errors.format_error(ErrorKind.MissingChoiceDestination, 2).message,
+      errors.formatError(ErrorKind.MissingChoiceDestination, 2).message,
     );
   });
 
   it('throws an error when dialogue is missing its opening quote', () => {
     expect(() => tokenize('Grandpa: Hello."')).toThrow(
-      errors.format_error(ErrorKind.MissingOpenQuotation, 1).message,
+      errors.formatError(ErrorKind.MissingOpenQuotation, 1).message,
     );
   });
 
   it('throws an error when dialogue is missing its closing quote at EOF', () => {
     expect(() => tokenize('Grandpa: "Hello')).toThrow(
-      errors.format_error(ErrorKind.UnterminatedDialogue, 1, 'choice:', '->', '#', 'end').message,
+      errors.formatError(ErrorKind.UnterminatedDialogue, 1, 'choice:', '->', '#', 'end').message,
     );
   });
 
   it('throws an error when dialogue is cut off by a reserved statement', () => {
     expect(() => tokenize('Grandpa: "Hello\n# flag')).toThrow(
-      errors.format_error(ErrorKind.UnterminatedDialogue, 1, 'choice:', '->', '#', 'end').message,
+      errors.formatError(ErrorKind.UnterminatedDialogue, 1, 'choice:', '->', '#', 'end').message,
     );
   });
 
   it('throws an error when a choice block is started and no options are present', () => {
     expect(() => tokenize('Choice:\n')).toThrow(
-      errors.format_error(ErrorKind.NoChoicesProvided, 1).message,
+      errors.formatError(ErrorKind.NoChoicesProvided, 1).message,
     );
   });
 });

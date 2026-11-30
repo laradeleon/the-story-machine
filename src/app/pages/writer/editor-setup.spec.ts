@@ -1,7 +1,7 @@
-import { create_editor } from './editor-setup';
-import { set_error_line } from './error-line';
+import { createEditor } from './editor-setup';
+import { setErrorLine } from './error-line';
 
-describe('create_editor', () => {
+describe('createEditor', () => {
   let parent: HTMLElement;
 
   beforeEach(() => {
@@ -15,28 +15,28 @@ describe('create_editor', () => {
   });
 
   it('should make an editor showing the text, with the error line extension added', () => {
-    const view = create_editor(parent, 'Hello.\nWorld.', vi.fn(), vi.fn());
+    const view = createEditor(parent, 'Hello.\nWorld.', vi.fn(), vi.fn());
 
     // the editor is on the page and shows the text it was given
     expect(parent.querySelector('.cm-editor')).not.toBeNull();
     expect(view.state.doc.toString()).toBe('Hello.\nWorld.');
 
     // the error line extension is in place, so highlighting line 2 colours it
-    view.dispatch({ effects: set_error_line.of(2) });
+    view.dispatch({ effects: setErrorLine.of(2) });
     expect(parent.querySelector('.cm-error-line')).not.toBeNull();
 
     view.destroy();
   });
 
   it('should pass the new text on after an edit, but not when only the cursor moves', () => {
-    const on_change = vi.fn();
-    const view = create_editor(parent, 'Hello.', vi.fn(), on_change);
+    const onChange = vi.fn();
+    const view = createEditor(parent, 'Hello.', vi.fn(), onChange);
 
     view.dispatch({ selection: { anchor: 2 } });
-    expect(on_change).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
 
     view.dispatch({ changes: { from: 6, insert: ' World.' } });
-    expect(on_change).toHaveBeenCalledWith('Hello. World.');
+    expect(onChange).toHaveBeenCalledWith('Hello. World.');
 
     view.destroy();
   });

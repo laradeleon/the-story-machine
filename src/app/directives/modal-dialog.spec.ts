@@ -7,13 +7,13 @@ import { ModalDialog } from './modal-dialog';
 @Component({
   imports: [ModalDialog],
   template: `
-    <dialog appModal #modal="appModal" (closed)="closed_count = closed_count + 1">
+    <dialog appModal #modal="appModal" (closed)="closedCount = closedCount + 1">
       <button type="button" class="close-button" (click)="modal.close()">Close</button>
     </dialog>
   `,
 })
 class TestHost {
-  closed_count = 0; // how many times the directive's closed output fired
+  closedCount = 0; // how many times the directive's closed output fired
 }
 
 describe('ModalDialog', () => {
@@ -53,7 +53,7 @@ describe('ModalDialog', () => {
   });
 
   it('should not report closed just because it opened', () => {
-    expect(fixture.componentInstance.closed_count).toBe(0);
+    expect(fixture.componentInstance.closedCount).toBe(0);
   });
 
   it('should close when close() is called from the template', () => {
@@ -75,7 +75,7 @@ describe('ModalDialog', () => {
     // the browser fires a "close" event whenever the popup closes (esc, a button, or close())
     dialog.dispatchEvent(new Event('close'));
 
-    expect(fixture.componentInstance.closed_count).toBe(1);
+    expect(fixture.componentInstance.closedCount).toBe(1);
   });
 });
 

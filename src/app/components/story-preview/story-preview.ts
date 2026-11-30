@@ -6,7 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ReadingProgressService } from '../../services/reading-progress.service';
 import { AuthService } from '../../services/auth.service';
 import { StoryService } from '../../services/story.service';
-import { api_reason } from '../../services/api-errors';
+import { apiReason } from '../../services/api-errors';
 import { WriterStateService } from '../../services/writer-state.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ModalDialog } from '../../directives/modal-dialog';
@@ -49,32 +49,32 @@ export class StoryPreview {
   );
 
   // gets the saved story from the backend, puts it in the writer and opens the writer page
-  protected async edit_story() {
+  protected async editStory() {
     this.opening.set(true);
     this.editError.set(null);
     try {
-      const story_id = this.story().story_id;
-      const saved = await this.stories.get_saved_story(story_id);
-      await this.writer.open_saved_story(story_id, saved);
-      await this.router.navigate(['/write', story_id]);
+      const storyId = this.story().story_id;
+      const saved = await this.stories.getSavedStory(storyId);
+      await this.writer.openSavedStory(storyId, saved);
+      await this.router.navigate(['/write', storyId]);
     } catch (error) {
-      this.editError.set(`This story couldn't be opened. ${api_reason(error)}`);
+      this.editError.set(`This story couldn't be opened. ${apiReason(error)}`);
     } finally {
       this.opening.set(false);
     }
   }
 
   // runs once the author confirms in the popup, deletes the story and closes the preview
-  protected async delete_story() {
+  protected async deleteStory() {
     this.deleting.set(true);
     this.deleteError.set(null);
     try {
-      await this.stories.delete_story(this.story().story_id);
+      await this.stories.deleteStory(this.story().story_id);
       this.progress.clear(this.story().story_id); // nothing left to continue reading
       this.deleted.emit();
       this.modal().close();
     } catch (error) {
-      this.deleteError.set(`This story couldn't be deleted. ${api_reason(error)}`);
+      this.deleteError.set(`This story couldn't be deleted. ${apiReason(error)}`);
     } finally {
       this.deleting.set(false);
     }

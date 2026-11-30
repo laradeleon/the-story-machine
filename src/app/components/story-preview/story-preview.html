@@ -29,7 +29,7 @@
           type="button"
           class="preview-button edit-button"
           [disabled]="opening()"
-          (click)="edit_story()"
+          (click)="editStory()"
         >
           {{ opening() ? 'Opening...' : 'Edit' }}
         </button>
@@ -56,8 +56,8 @@
     <app-confirm-dialog
       title="Delete this story?"
       [message]="deleteMessage()"
-      confirm_label="Delete"
-      (confirmed)="delete_story()"
+      confirmLabel="Delete"
+      (confirmed)="deleteStory()"
       (closed)="confirmDeleteOpen.set(false)"
     />
   }
