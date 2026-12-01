@@ -114,6 +114,8 @@ See [3. Testing](#3-testing) for which tools we'll use.
 | Command                | What it does                                                             |
 | ---------------------- | ------------------------------------------------------------------------ |
 | `npm run lint`         | Checks all `.ts` and `.html` files for bugs and common Angular mistakes. |
+| `npm run lint:ci`      | Same, but warnings fail it too. This is what CI runs.                    |
+| `npm run typecheck`    | Checks the app and the tests for type errors without building them.      |
 | `npm run format`       | Formats every file to match our rules in `.prettierrc`.                  |
 | `npm run format:check` | Lists files that aren't formatted properly without changing them.        |
 
@@ -184,17 +186,21 @@ What you'll see:
 **2. When you open or update a pull request (on GitHub).** For every PR into `develop` or `main`, and every merge into those branches, GitHub Actions runs these checks in order:
 
 1. `npm ci`: installs everything fresh, on Node 26 (from `.nvmrc`)
-2. `npm run lint`: no lint errors
-3. `npm run format:check`: every file is formatted
-4. `npm run test:ci`: all unit and integration tests pass, with at least 75% coverage
-5. `npm run build`: the app builds
-6. `npm audit`: checks the packages that ship to users for known security problems. It only fails on high or critical ones.
+2. `npm audit signatures`: checks every installed package really came from the npm registry
+3. `npm run lint:ci`: no lint errors or warnings
+4. `npm run format:check`: every file is formatted
+5. `npm run typecheck`: no type errors in the app or the tests
+6. `npm run test:ci`: all unit and integration tests pass, with at least 75% coverage. The coverage table is shown on the run's summary page, and the full report can be downloaded from the run as `coverage-report`.
+7. `npm run build`: the app builds
+8. `npm audit`: checks the packages that ship to users for known security problems. It only fails on high or critical ones.
 
-Once those pass, a second check builds the Docker image the live site runs from, to make sure it still builds.
+Once those pass, a second check builds the Docker image the live site runs from, starts it, and checks that it serves the app, including a link straight to a page like `/read/<id>`.
+
+On pull requests, a third check, **Dependency review**, fails if the PR adds a package with a known high or critical security problem.
 
 What you'll see:
 
-- At the bottom of the PR, two checks called **Lint, test and build** and **Build Docker image**, each with a check or an 'X'.
+- At the bottom of the PR, checks called **Lint, test and build**, **Build Docker image** and **Dependency review**, each with a check or an 'X'.
 - If it fails, click **Details** to see which step failed and the error. Fix it, commit and push, and the checks re-run automatically.
 - **A PR can't be merged until Lint, test and build passes.**
 
@@ -205,13 +211,14 @@ The commit hook only checks **the files you're committing**, and only for lint a
 If you want, you can catch problems before that and run the same checks yourself first:
 
 ```bash
-npm run lint
+npm run lint:ci
 npm run format:check
+npm run typecheck
 npm run test:ci
 npm run build
 ```
 
-If all four pass on your computer, CI will pass too, because it runs the same commands on the same Node version.
+If these pass on your computer, the **Lint, test and build** check will almost always pass too, because it runs the same commands on the same Node version.
 
 ### Deployment (CD)
 
@@ -222,6 +229,7 @@ Merging into `main` deploys it automatically, but **only after CI passes on `mai
 1. CI runs on the new commit on `main` (the same checks as above).
 2. If CI passed, the deploy builds the Docker image for that exact commit and uploads it to our Azure Container Registry.
 3. Azure Container Apps switches the live site to the new image.
+4. A smoke test checks the live site serves the app (including a link straight to a page) and passes `/api` requests on to the backend. If it doesn't, the deploy run fails, so we know straight away.
 
 If CI fails, nothing is deployed and the live site stays on the last version that passed.
 
