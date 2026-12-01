@@ -89,7 +89,7 @@ jobs:
           tags: story-machine-frontend:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      # runs the image the way Azure does and checks nginx serves the app      
+      # runs the image the way Azure does and checks nginx serves the app
       - name: Smoke test the image
         run: |
           docker run -d --name frontend -p 8080:80 story-machine-frontend:ci
