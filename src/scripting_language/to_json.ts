@@ -7,18 +7,18 @@ const errors = new ErrorMessageManager();
 
 // ---------- Main function ----------
 
-// character_names are the story's characters (from the Characters popup). every dialogue speaker
+// characterNames are the story's characters (from the Characters popup). every dialogue speaker
 // has to be one of them exactly as written, the backend turns the chapter away otherwise
 export function toJSON(
   story: StoryNode,
   info: StoryInfo,
-  character_names: readonly string[],
+  characterNames: readonly string[],
 ): StoryJSON {
-  const characters = new Set(character_names);
+  const characters = new Set(characterNames);
 
-  // TODO step 1: work out which line_id each flag points to (see find_flags)
+  // TODO step 1: work out which line_id each flag points to (see findFlags)
   // why first? a choice can jump to a flag further down the story
-  const flags: Map<string, number> = find_flags(story);
+  const flags: Map<string, number> = findFlags(story);
 
   const result: StoryJSON = {
     ...info,
@@ -31,8 +31,8 @@ export function toJSON(
   };
 
   //sets the flags
-  for (const [name, line_id] of flags) {
-    result.story.flags[name] = { line_id: line_id };
+  for (const [name, lineId] of flags) {
+    result.story.flags[name] = { line_id: lineId };
   }
 
   //goes through each node, and creates the appropriate JSON Structure.
@@ -42,7 +42,7 @@ export function toJSON(
         result.story.lines.push({
           line_id: result.story.lines.length,
           prose: {
-            text: to_text(node.text),
+            text: toText(node.text),
             text_color: null,
           },
         });
@@ -50,14 +50,14 @@ export function toJSON(
 
       case 'DialogueNode':
         if (!characters.has(node.speaker)) {
-          throw errors.format_error(ErrorKind.CharacterDoesNotExist, node.lineNumber, node.speaker);
+          throw errors.formatError(ErrorKind.CharacterDoesNotExist, node.lineNumber, node.speaker);
         }
         result.story.lines.push({
           line_id: result.story.lines.length,
           dialogue: {
             name: node.speaker,
             portrait: 'default',
-            text: to_text(node.text),
+            text: toText(node.text),
             text_color: null,
           },
         });
@@ -74,7 +74,7 @@ export function toJSON(
         result.story.lines.push({
           line_id: result.story.lines.length,
           choice: node.options.map((option) => ({
-            goto_line: resolve_flag(flags, option.destination, option.lineNumber),
+            goto_line: resolveFlag(flags, option.destination, option.lineNumber),
             option_body: option.text,
             condition: null,
           })),
@@ -84,7 +84,7 @@ export function toJSON(
       case 'GotoNode':
         result.story.lines.push({
           line_id: result.story.lines.length,
-          goto_line: resolve_flag(flags, node.destination, node.lineNumber),
+          goto_line: resolveFlag(flags, node.destination, node.lineNumber),
         });
         break;
     }
@@ -96,12 +96,12 @@ export function toJSON(
 // ---------- Helpers ----------
 
 // every name that speaks in the script, e.g. so tests and examples can allow all of them
-export function speakers_of(story: StoryNode): string[] {
+export function speakersOf(story: StoryNode): string[] {
   return story.body.flatMap((node) => (node.kind === 'DialogueNode' ? [node.speaker] : []));
 }
 
 //returns flag name -> line_id of the line right after the flag
-function find_flags(story: StoryNode): Map<string, number> {
+function findFlags(story: StoryNode): Map<string, number> {
   const flags = new Map<string, number>();
 
   let count = 0;
@@ -113,7 +113,7 @@ function find_flags(story: StoryNode): Map<string, number> {
 
       //check for duplicate names of flags
       if (flags.has(name)) {
-        throw errors.format_error(ErrorKind.FlagAlreadyExists, node.lineNumber);
+        throw errors.formatError(ErrorKind.FlagAlreadyExists, node.lineNumber);
       }
 
       flags.set(name, count);
@@ -125,18 +125,18 @@ function find_flags(story: StoryNode): Map<string, number> {
 }
 
 //turns a choice destination (a flag name) into the line_id it jumps to
-function resolve_flag(flags: Map<string, number>, destination: string, lineNumber: number): number {
+function resolveFlag(flags: Map<string, number>, destination: string, lineNumber: number): number {
   const result = flags.get(destination.toLowerCase());
 
   if (result === undefined) {
-    throw errors.format_error(ErrorKind.FlagDoesNotExist, lineNumber);
+    throw errors.formatError(ErrorKind.FlagDoesNotExist, lineNumber);
   }
 
   return result;
 }
 
 //turns a line of text into { words: [...] }
-function to_text(text: string): Text {
+function toText(text: string): Text {
   //removes one quote mark  from each edge
   const unquoted = text.trim().replace(/^["“”]|["“”]$/g, '');
 

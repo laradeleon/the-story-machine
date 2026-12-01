@@ -1,11 +1,8 @@
 import Parser from './parser.ts';
-import { speakers_of, toJSON } from './to_json.ts';
+import { speakersOf, toJSON } from './to_json.ts';
 import { simpleStory, tresspassing } from './examples/stories.ts';
 import { StoryInfo, StoryJSON } from '../models/story.ts';
-import {
-  simple_story_expected,
-  tresspassing_expected,
-} from './examples/script_to_json.expected.ts';
+import { simpleStoryExpected, tresspassingExpected } from './examples/script_to_json.expected.ts';
 
 // Integration tests: a whole script goes through every stage (lexer -> parser -> toJSON)
 // the unit specs check each feature, these check that real stories come out the other end correctly
@@ -20,9 +17,9 @@ const info: StoryInfo = {
 //runs a script through the whole pipeline (lexer -> parser -> toJSON)
 //new Parser each time since it remembers the last speaker.
 //everyone who speaks counts as a character, these tests are about the parsing not the characters
-function script_to_json(source: string, info: StoryInfo): StoryJSON {
+function scriptToJson(source: string, info: StoryInfo): StoryJSON {
   const ast = new Parser().produceAST(source);
-  return toJSON(ast, info, speakers_of(ast));
+  return toJSON(ast, info, speakersOf(ast));
 }
 
 // ---------- Example stories ----------
@@ -30,12 +27,12 @@ function script_to_json(source: string, info: StoryInfo): StoryJSON {
 
 //story name, script, and the JSON it should turn into (see script_to_json.expected.ts)
 const stories: [string, string, StoryJSON['story']][] = [
-  ['simple_story', simpleStory, simple_story_expected],
-  ['tresspassing', tresspassing, tresspassing_expected],
+  ['simple_story', simpleStory, simpleStoryExpected],
+  ['tresspassing', tresspassing, tresspassingExpected],
 ];
 
 describe('script -> JSON (integration)', () => {
   it.each(stories)('%s converts to the expected JSON', (_, script, expected) => {
-    expect(script_to_json(script, info)).toEqual({ ...info, characters: {}, story: expected });
+    expect(scriptToJson(script, info)).toEqual({ ...info, characters: {}, story: expected });
   });
 });

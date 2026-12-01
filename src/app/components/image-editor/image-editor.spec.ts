@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ImageEditor } from './image-editor';
-import { default_placement, Placement } from '../../rules/placement';
+import { defaultPlacement, Placement } from '../../rules/placement';
 
 describe('ImageEditor', () => {
   let fixture: ComponentFixture<ImageEditor>;
@@ -25,7 +25,7 @@ describe('ImageEditor', () => {
 
     fixture = TestBed.createComponent(ImageEditor);
     editor = fixture.componentInstance;
-    fixture.componentRef.setInput('placement', { ...default_placement });
+    fixture.componentRef.setInput('placement', { ...defaultPlacement });
     fixture.componentRef.setInput('guide', true);
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
@@ -39,14 +39,14 @@ describe('ImageEditor', () => {
   });
 
   // shows a picture in the editor, the way the parent would
-  function show_picture(placement: Placement = { ...default_placement }) {
-    fixture.componentRef.setInput('image_url', picture);
+  function showPicture(placement: Placement = { ...defaultPlacement }) {
+    fixture.componentRef.setInput('imageUrl', picture);
     fixture.componentRef.setInput('placement', placement);
     fixture.detectChanges();
   }
 
   // finds a button by the words on it
-  function button_named(text: string): HTMLButtonElement {
+  function buttonNamed(text: string): HTMLButtonElement {
     return Array.from(compiled.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === text,
     ) as HTMLButtonElement;
@@ -63,7 +63,7 @@ describe('ImageEditor', () => {
   });
 
   it('should not open the file picker when a picture is already there', () => {
-    show_picture();
+    showPicture();
     const picker = vi
       .spyOn(HTMLInputElement.prototype, 'click')
       .mockImplementation(() => undefined);
@@ -82,11 +82,11 @@ describe('ImageEditor', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelector('.silhouette')).toBeNull();
-    expect(button_named('Hide outline')).toBeUndefined();
+    expect(buttonNamed('Hide outline')).toBeUndefined();
   });
 
   it('should hide the guide when the parent says the guide is not visible', () => {
-    fixture.componentRef.setInput('guide_visible', false);
+    fixture.componentRef.setInput('guideVisible', false);
     fixture.detectChanges();
 
     expect(compiled.querySelector('.silhouette')).toBeNull();
@@ -94,47 +94,47 @@ describe('ImageEditor', () => {
 
   it('should keep the zoom between 50% and 300%', () => {
     const changes: Placement[] = [];
-    editor.placement_changed.subscribe((p) => changes.push(p));
+    editor.placementChanged.subscribe((p) => changes.push(p));
 
-    editor.set_zoom('400');
-    editor.set_zoom('10');
-    editor.set_zoom('150');
+    editor.setZoom('400');
+    editor.setZoom('10');
+    editor.setZoom('150');
 
     expect(changes.map((p) => p.zoom)).toEqual([300, 50, 150]);
   });
 
   it('should ignore an empty zoom box instead of jumping to 50%', () => {
     const onChange = vi.fn();
-    editor.placement_changed.subscribe(onChange);
+    editor.placementChanged.subscribe(onChange);
 
-    editor.set_zoom('');
+    editor.setZoom('');
 
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('should ignore a huge offset such as 1e400 instead of passing Infinity on', () => {
     const onChange = vi.fn();
-    editor.placement_changed.subscribe(onChange);
+    editor.placementChanged.subscribe(onChange);
 
-    editor.set_offset('x', '1e400');
+    editor.setOffset('x', '1e400');
 
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('should show the offset and zoom in the boxes under the picture', () => {
-    show_picture({ x: 10, y: -5, zoom: 150 });
+    showPicture({ x: 10, y: -5, zoom: 150 });
 
-    const value_of = (label: string) =>
+    const valueOf = (label: string) =>
       (compiled.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement).value;
-    expect(value_of('Offset X')).toBe('10');
-    expect(value_of('Offset Y')).toBe('-5');
-    expect(value_of('Zoom')).toBe('150');
+    expect(valueOf('Offset X')).toBe('10');
+    expect(valueOf('Offset Y')).toBe('-5');
+    expect(valueOf('Zoom')).toBe('150');
   });
 
   it('should send a typed offset when its box changes', () => {
-    show_picture();
+    showPicture();
     const onChange = vi.fn();
-    editor.placement_changed.subscribe(onChange);
+    editor.placementChanged.subscribe(onChange);
 
     const box = compiled.querySelector('input[aria-label="Offset X"]') as HTMLInputElement;
     box.value = '25';
@@ -145,10 +145,10 @@ describe('ImageEditor', () => {
 
   it('should keep a typed offset within 100% of the area', () => {
     const changes: Placement[] = [];
-    editor.placement_changed.subscribe((p) => changes.push(p));
+    editor.placementChanged.subscribe((p) => changes.push(p));
 
-    editor.set_offset('x', '100000');
-    editor.set_offset('y', '-250');
+    editor.setOffset('x', '100000');
+    editor.setOffset('y', '-250');
 
     expect(changes[0].x).toBe(100);
     expect(changes[1].y).toBe(-100);
@@ -159,7 +159,7 @@ describe('ImageEditor', () => {
     const child = area.querySelector('.hint') as HTMLElement;
     editor.dragging.set(true);
 
-    editor.on_drag_leave({ relatedTarget: child } as unknown as DragEvent, area);
+    editor.onDragLeave({ relatedTarget: child } as unknown as DragEvent, area);
 
     expect(editor.dragging()).toBe(true);
   });
@@ -168,17 +168,17 @@ describe('ImageEditor', () => {
     const area = compiled.querySelector('.portrait-area') as HTMLElement;
     editor.dragging.set(true);
 
-    editor.on_drag_leave({ relatedTarget: document.body } as unknown as DragEvent, area);
+    editor.onDragLeave({ relatedTarget: document.body } as unknown as DragEvent, area);
 
     expect(editor.dragging()).toBe(false);
   });
 
   it('should not pass anything up when a drop has no file', () => {
     const onChosen = vi.fn();
-    editor.image_chosen.subscribe(onChosen);
+    editor.imageChosen.subscribe(onChosen);
     editor.dragging.set(true);
 
-    editor.on_drop({
+    editor.onDrop({
       preventDefault: () => undefined,
       dataTransfer: { files: [] },
     } as unknown as DragEvent);
@@ -200,7 +200,7 @@ describe('ImageEditor', () => {
 
   it('should pass a file dropped on the area up in the DOM', () => {
     const onChosen = vi.fn();
-    editor.image_chosen.subscribe(onChosen);
+    editor.imageChosen.subscribe(onChosen);
     const file = new File(['x'], 'hero.png', { type: 'image/png' });
     const drop = new Event('drop', { cancelable: true });
     Object.defineProperty(drop, 'dataTransfer', { value: { files: [file] } });
@@ -216,7 +216,7 @@ describe('ImageEditor', () => {
       return { clientX: x, clientY: y, pointerId: 1 } as unknown as PointerEvent;
     }
 
-    function sized_area(width: number, height: number): HTMLElement {
+    function sizedArea(width: number, height: number): HTMLElement {
       const area = compiled.querySelector('.portrait-area') as HTMLElement;
       Object.defineProperty(area, 'clientWidth', { value: width });
       Object.defineProperty(area, 'clientHeight', { value: height });
@@ -225,13 +225,13 @@ describe('ImageEditor', () => {
     }
 
     it('should move the picture by the pointer distance as a % of the area', () => {
-      show_picture({ x: 5, y: 0, zoom: 100 });
-      const area = sized_area(200, 400);
+      showPicture({ x: 5, y: 0, zoom: 100 });
+      const area = sizedArea(200, 400);
       const changes: Placement[] = [];
-      editor.placement_changed.subscribe((p) => changes.push(p));
+      editor.placementChanged.subscribe((p) => changes.push(p));
 
-      editor.on_pointer_down(pointer(100, 100), area);
-      editor.on_pointer_move(pointer(120, 140));
+      editor.onPointerDown(pointer(100, 100), area);
+      editor.onPointerMove(pointer(120, 140));
 
       // 20px of 200px is 10%, 40px of 400px is 10%, added to where the drag started
       expect(changes[0]).toEqual({ x: 15, y: 10, zoom: 100 });
@@ -239,59 +239,59 @@ describe('ImageEditor', () => {
     });
 
     it('should stop moving the picture once the pointer is let go', () => {
-      show_picture();
-      const area = sized_area(200, 400);
+      showPicture();
+      const area = sizedArea(200, 400);
       const onChange = vi.fn();
-      editor.placement_changed.subscribe(onChange);
+      editor.placementChanged.subscribe(onChange);
 
-      editor.on_pointer_down(pointer(0, 0), area);
-      editor.on_pointer_up();
-      editor.on_pointer_move(pointer(50, 50));
+      editor.onPointerDown(pointer(0, 0), area);
+      editor.onPointerUp();
+      editor.onPointerMove(pointer(50, 50));
 
       expect(onChange).not.toHaveBeenCalled();
     });
 
     it('should not move the picture when there is no picture to drag', () => {
-      const area = sized_area(200, 400);
+      const area = sizedArea(200, 400);
       const onChange = vi.fn();
-      editor.placement_changed.subscribe(onChange);
+      editor.placementChanged.subscribe(onChange);
 
-      editor.on_pointer_down(pointer(0, 0), area);
-      editor.on_pointer_move(pointer(50, 50));
+      editor.onPointerDown(pointer(0, 0), area);
+      editor.onPointerMove(pointer(50, 50));
 
       expect(onChange).not.toHaveBeenCalled();
       expect(area.setPointerCapture).not.toHaveBeenCalled();
     });
 
     it('should keep a dragged picture within 100% of the area', () => {
-      show_picture({ x: 90, y: -90, zoom: 100 });
-      const area = sized_area(100, 100);
+      showPicture({ x: 90, y: -90, zoom: 100 });
+      const area = sizedArea(100, 100);
       const changes: Placement[] = [];
-      editor.placement_changed.subscribe((p) => changes.push(p));
+      editor.placementChanged.subscribe((p) => changes.push(p));
 
-      editor.on_pointer_down(pointer(0, 0), area);
-      editor.on_pointer_move(pointer(100, -100));
+      editor.onPointerDown(pointer(0, 0), area);
+      editor.onPointerMove(pointer(100, -100));
 
       expect(changes[0]).toMatchObject({ x: 100, y: -100 });
     });
   });
 
   it('should set the zoom from the slider and the offsets from their boxes in the DOM', () => {
-    show_picture();
+    showPicture();
     const onChange = vi.fn();
-    editor.placement_changed.subscribe(onChange);
+    editor.placementChanged.subscribe(onChange);
 
     const slider = compiled.querySelector('input[type="range"]') as HTMLInputElement;
     slider.value = '200';
     slider.dispatchEvent(new Event('input'));
 
-    const zoom_number = compiled.querySelector('input[aria-label="Zoom"]') as HTMLInputElement;
-    zoom_number.value = '250';
-    zoom_number.dispatchEvent(new Event('change'));
+    const zoomNumber = compiled.querySelector('input[aria-label="Zoom"]') as HTMLInputElement;
+    zoomNumber.value = '250';
+    zoomNumber.dispatchEvent(new Event('change'));
 
-    const offset_y = compiled.querySelector('input[aria-label="Offset Y"]') as HTMLInputElement;
-    offset_y.value = '-15';
-    offset_y.dispatchEvent(new Event('change'));
+    const offsetY = compiled.querySelector('input[aria-label="Offset Y"]') as HTMLInputElement;
+    offsetY.value = '-15';
+    offsetY.dispatchEvent(new Event('change'));
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ zoom: 200 }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ y: -15 }));
@@ -300,13 +300,13 @@ describe('ImageEditor', () => {
   // pointerup is covered by 'should stop moving the picture once the pointer is let go'.
   // the browser sends pointercancel instead when it takes the pointer away (e.g. a touch turns into a scroll)
   it('should stop dragging the picture when the browser cancels the pointer', () => {
-    show_picture();
+    showPicture();
     const area = compiled.querySelector('.portrait-area') as HTMLElement;
     Object.defineProperty(area, 'clientWidth', { value: 200 });
     Object.defineProperty(area, 'clientHeight', { value: 400 });
     area.setPointerCapture = vi.fn();
     const onChange = vi.fn();
-    editor.placement_changed.subscribe(onChange);
+    editor.placementChanged.subscribe(onChange);
 
     const press = new Event('pointerdown');
     Object.assign(press, { clientX: 0, clientY: 0, pointerId: 1 });
@@ -332,7 +332,7 @@ describe('ImageEditor', () => {
 
   it('should pass a picked file up and clear the picker when the Upload input changes', () => {
     const onChosen = vi.fn();
-    editor.image_chosen.subscribe(onChosen);
+    editor.imageChosen.subscribe(onChosen);
     const file = new File(['x'], 'hero.png', { type: 'image/png' });
     const picker = compiled.querySelector('input[type="file"]') as HTMLInputElement;
     Object.defineProperty(picker, 'files', { value: [file] });
@@ -352,23 +352,23 @@ describe('ImageEditor', () => {
       );
     expect(boxes()).toEqual([true, true, true, true]);
 
-    fixture.componentRef.setInput('image_url', 'data:image/png;base64,AAAA');
+    fixture.componentRef.setInput('imageUrl', 'data:image/png;base64,AAAA');
     fixture.detectChanges();
 
     expect(boxes()).toEqual([false, false, false, false]);
   });
 
   it('should disable Delete image while there is no picture', () => {
-    const del = button_named('Delete image');
+    const del = buttonNamed('Delete image');
 
     expect(del.disabled).toBe(true);
   });
 
   it('should drop the delete popup when it closes without a confirm', () => {
-    show_picture();
-    button_named('Delete image').click();
+    showPicture();
+    buttonNamed('Delete image').click();
     fixture.detectChanges();
-    expect(editor.confirm_delete_open()).toBe(true);
+    expect(editor.confirmDeleteOpen()).toBe(true);
 
     // closing the popup (Cancel, Esc) fires the dialog's close event, which the parent listens for.
     // the test browser can't really close it, so the event is sent by hand
@@ -376,20 +376,20 @@ describe('ImageEditor', () => {
     confirm.dispatchEvent(new Event('close'));
     fixture.detectChanges();
 
-    expect(editor.confirm_delete_open()).toBe(false);
+    expect(editor.confirmDeleteOpen()).toBe(false);
   });
 
   it('should remove the picture only after the delete is confirmed', () => {
-    show_picture();
+    showPicture();
     const onDeleted = vi.fn();
-    editor.image_deleted.subscribe(onDeleted);
+    editor.imageDeleted.subscribe(onDeleted);
 
-    button_named('Delete image').click();
+    buttonNamed('Delete image').click();
     fixture.detectChanges();
     expect(onDeleted).not.toHaveBeenCalled();
 
     // the confirm popup's own Delete button
-    button_named('Delete').click();
+    buttonNamed('Delete').click();
     expect(onDeleted).toHaveBeenCalledTimes(1);
   });
 });

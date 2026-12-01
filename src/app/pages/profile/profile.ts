@@ -82,6 +82,28 @@ export class Profile {
     return this.stories.value();
   });
 
+  // your drafts
+  protected drafts = resource({
+    params: () => {
+      if (!this.isOwnProfile()) {
+        return undefined;
+      }
+      return this.userId();
+    },
+    loader: ({ params }) => this.profiles.getDrafts(params),
+  });
+
+  protected isDraftsLoading = computed(() => this.drafts.isLoading());
+  protected hasDraftsError = computed(() => this.drafts.error() !== undefined);
+
+  // the drafts to show as cards, empty while theyre loading or if they couldnt be loaded
+  protected draftStories = computed(() => {
+    if (!this.drafts.hasValue()) {
+      return [];
+    }
+    return this.drafts.value();
+  });
+
   // the story shown in the preview popup, null when it's closed
   protected selectedStory = signal<StoryDetails | null>(null);
 

@@ -37,7 +37,7 @@ export class PreviewService {
 
   // makes the chapter the reader plays from the script's story JSON (the writer has already
   // checked it for mistakes), with the title from the metadata popup
-  build_preview(script: StoryJSON['story']) {
+  buildPreview(script: StoryJSON['story']) {
     this.chapter.set({
       title: this.state.metadata().title || 'Untitled Story',
       lines: script.lines,

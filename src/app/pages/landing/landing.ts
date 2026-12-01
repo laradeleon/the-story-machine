@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { StoryService } from '../../services/story.service';
 import { ReadingProgressService } from '../../services/reading-progress.service';
 import { AuthService } from '../../services/auth.service';
-import { api_reason } from '../../services/api-errors';
+import { apiReason } from '../../services/api-errors';
 
 import { StoryDetails } from '../../../models/story-details';
 import { StoryPreview } from '../../components/story-preview/story-preview';
@@ -31,14 +31,14 @@ export class Landing {
   protected createError = signal<string | null>(null); // why the last new story couldn't be made
 
   // makes a new story on the backend and opens it in the writer
-  protected async write_story() {
+  protected async writeStory() {
     this.creating.set(true);
     this.createError.set(null);
     try {
-      const story = await this.storyService.create_story(NEW_STORY_TITLE, '');
+      const story = await this.storyService.createStory(NEW_STORY_TITLE, '');
       await this.router.navigate(['/write', story._id]);
     } catch (error) {
-      this.createError.set(`A new story couldn't be started. ${api_reason(error)}`);
+      this.createError.set(`A new story couldn't be started. ${apiReason(error)}`);
     } finally {
       this.creating.set(false);
     }

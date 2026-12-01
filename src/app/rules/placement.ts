@@ -6,29 +6,29 @@ export interface Placement {
 }
 
 // where a picture sits when it's first added: centred, at 100% zoom
-export const default_placement: Placement = { x: 0, y: 0, zoom: 100 };
+export const defaultPlacement: Placement = { x: 0, y: 0, zoom: 100 };
 
 // the zoom range the slider allows, in %
-export const min_zoom = 50;
-export const max_zoom = 300;
+export const minZoom = 50;
+export const maxZoom = 300;
 
 export function tidy(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-export function clamp_zoom(zoom: number): number {
-  return Math.min(max_zoom, Math.max(min_zoom, Math.round(zoom)));
+export function clampZoom(zoom: number): number {
+  return Math.min(maxZoom, Math.max(minZoom, Math.round(zoom)));
 }
 
 // how far a picture can move from the centre, in % of the box
-export const max_offset = 100;
+export const maxOffset = 100;
 
-export function clamp_offset(offset: number): number {
-  return tidy(Math.min(max_offset, Math.max(-max_offset, offset)));
+export function clampOffset(offset: number): number {
+  return tidy(Math.min(maxOffset, Math.max(-maxOffset, offset)));
 }
 
 // a number typed into a box, or null if empty, not a number or infinite (e.g. 1e400)
-export function number_from_box(value: string): number | null {
+export function numberFromBox(value: string): number | null {
   if (value.trim() === '') {
     return null;
   }
@@ -37,7 +37,7 @@ export function number_from_box(value: string): number | null {
 }
 
 // the CSS that places a picture in its box, in % so it keeps its place when resized
-export function placement_style(placement: Placement): string {
+export function placementStyle(placement: Placement): string {
   return (
     `left: calc(50% + ${placement.x}%); ` +
     `top: calc(50% + ${placement.y}%); ` +

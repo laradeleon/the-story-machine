@@ -12,7 +12,7 @@ import {
 } from '../../models/auth';
 import { AUTH_MESSAGES } from '../../models/auth-messages';
 import { TOKEN_KEY, clearToken, getToken, saveToken } from './auth-token';
-import { server_problem } from './api-errors';
+import { serverProblem } from './api-errors';
 
 // how long the app waits for the backend when it starts, after that the page shows as a guest
 const STARTUP_TIMEOUT_MS = 5000;
@@ -103,11 +103,11 @@ export function readApiError(error: unknown): {
   message: string;
   fieldErrors: Record<string, string>;
 } {
-  const problem = server_problem(error);
+  const problem = serverProblem(error);
   if (problem) {
     return { message: problem, fieldErrors: {} };
   }
-  const response = error as HttpErrorResponse; // server_problem only gives back null for these
+  const response = error as HttpErrorResponse; // serverProblem only gives back null for these
 
   // error for taken email or username
   if (response.status === 409) {

@@ -25,7 +25,7 @@
 
     <!-- one joined button: [ Choice | 1 | 2 | 3 | 4 ]
          "Choice" is just a label, clicking a number adds a choice with that many options
-         where the cursor is, see insert_choice() in writer.ts -->
+         where the cursor is, see insertChoice() in writer.ts -->
     <!-- title shows as a tooltip when hovering -->
     <div
       class="choice-tool"
@@ -35,35 +35,35 @@
     >
       <span class="choice-label">Choice</span>
       @for (count of choiceCounts; track count) {
-        <button type="button" class="choice-count-button" (click)="insert_choice(count)">
+        <button type="button" class="choice-count-button" (click)="insertChoice(count)">
           {{ count }}
         </button>
       }
     </div>
 
-    <!-- adds "# [put your flag name here]" where the cursor is, see insert_flag() in writer.ts -->
+    <!-- adds "# [put your flag name here]" where the cursor is, see insertFlag() in writer.ts -->
     <!-- title shows as a tooltip when hovering the button -->
     <button
       type="button"
       class="primary-button"
-      (click)="insert_flag()"
+      (click)="insertFlag()"
       title='Bookmarks a name for a place in lines, like "Morning starts at line_id 15".'
     >
       Flag
     </button>
 
-    <!-- adds "-> [flag name]" where the cursor is, see insert_goto() in writer.ts -->
+    <!-- adds "-> [flag name]" where the cursor is, see insertGoto() in writer.ts -->
     <button
       type="button"
       class="primary-button"
-      (click)="insert_goto()"
+      (click)="insertGoto()"
       title="Jumps straight to a flag, without asking the reader to pick"
     >
       Goto
     </button>
 
-    <!-- adds "END" where the cursor is, see insert_end() in writer.ts -->
-    <button type="button" class="primary-button" (click)="insert_end()" title="Ends the story here">
+    <!-- adds "END" where the cursor is, see insertEnd() in writer.ts -->
+    <button type="button" class="primary-button" (click)="insertEnd()" title="Ends the story here">
       End
     </button>
   </div>
@@ -79,9 +79,9 @@
   <!-- Page toolbar: leaving, previewing, publishing and saving the story -->
   <div class="writer-toolbar">
     <!-- Leaves the editor and goes back to the story browser (the landing page) -->
-    <!-- TODO: swap routerLink for (click)="go_back()" and write go_back() in writer.ts:
+    <!-- TODO: swap routerLink for (click)="goBack()" and write goBack() in writer.ts:
          1. keep track of whether the editor has unsaved edits
-            (e.g. an updateListener on the EditorView that sets a has_unsaved_edits flag,
+            (e.g. an updateListener on the EditorView that sets a hasUnsavedEdits flag,
             and save() clears it)
          2. if there are no unsaved edits, go straight to "/" (inject Router, router.navigate)
          3. if there are, ask the user if they want to save first
@@ -91,11 +91,11 @@
 
     <!-- these buttons are grouped so they can sit together on the right -->
     <div class="toolbar-right">
-      <!-- parses the script and shows the parser's AST in a popup, see show_ast() in writer.ts -->
+      <!-- parses the script and shows the parser's AST in a popup, see showAst() in writer.ts -->
       <button
         type="button"
         class="primary-button"
-        (click)="show_ast()"
+        (click)="showAst()"
         title="Show how the parser read the script, before it's turned into JSON"
       >
         AST
@@ -114,12 +114,12 @@
         {{ busy() === 'publishing' ? 'Publishing...' : 'Publish' }}
       </button>
 
-      <!-- sends the script, metadata and characters to the backend without publishing, see save_draft() in writer.ts -->
+      <!-- sends the script, metadata and characters to the backend without publishing, see saveDraft() in writer.ts -->
       <button
         type="button"
         class="primary-button save-draft-button"
         [disabled]="busy() !== null"
-        (click)="save_draft()"
+        (click)="saveDraft()"
       >
         {{ busy() === 'saving' ? 'Saving...' : 'Save Draft' }}
       </button>

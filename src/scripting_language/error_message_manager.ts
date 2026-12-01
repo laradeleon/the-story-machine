@@ -23,7 +23,7 @@ export enum ErrorKind {
   CharacterDoesNotExist = 'character_does_not_exist',
 }
 
-const message_templates: Record<ErrorKind, (line: number, ...details: string[]) => string> = {
+const messageTemplates: Record<ErrorKind, (line: number, ...details: string[]) => string> = {
   // lexer.ts
   [ErrorKind.MissingChoiceText]: (line) =>
     `Line ${line} is missing choice text. Choice syntax: choice text -> destination flag`,
@@ -57,14 +57,14 @@ const message_templates: Record<ErrorKind, (line: number, ...details: string[]) 
 };
 
 // the error the lexer, parser and to_json throw instead of a plain Error.
-// the message comes from message_templates, and line is stored as an integer so
+// the message comes from messageTemplates, and line is stored as an integer so
 // error-line.ts can read it without parsing the text
 export class ScriptError extends Error {
   readonly kind: ErrorKind;
   readonly line: number;
 
   constructor(kind: ErrorKind, line: number, ...details: string[]) {
-    super(message_templates[kind](line, ...details));
+    super(messageTemplates[kind](line, ...details));
     this.name = 'ScriptError';
     this.kind = kind;
     this.line = line;
@@ -76,13 +76,13 @@ export class ScriptError extends Error {
 // the one place the lexer, parser and to_json get their errors from, and where
 // error-line.ts reads the line number back out of them
 export class ErrorMessageManager {
-  // builds the error for a kind, the message text comes from message_templates
-  format_error(kind: ErrorKind, line: number, ...details: string[]): ScriptError {
+  // builds the error for a kind, the message text comes from messageTemplates
+  formatError(kind: ErrorKind, line: number, ...details: string[]): ScriptError {
     return new ScriptError(kind, line, ...details);
   }
 
   // the line number of a ScriptError, or null for any other error (e.g. a plain Error)
-  line_of(error: unknown): number | null {
+  lineOf(error: unknown): number | null {
     return error instanceof ScriptError ? error.line : null;
   }
 }

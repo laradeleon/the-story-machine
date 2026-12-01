@@ -1,15 +1,7 @@
-<!-- the linter requires every click to have a keyboard equivalent, but keyboard users can already do that with esc so the check is skipped for that line -->
-<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-<dialog
-  #dialog
-  class="story-preview"
-  (close)="closed.emit()"
-  (mousedown)="rememberPressStarted($event)"
-  (click)="closeOnBackdropClick($event)"
->
+<dialog appModal closeOnBackdrop #modal="appModal" class="story-preview" (closed)="closed.emit()">
   <div class="preview-content">
     <!-- close fires whenever esc is pressed, x is clicked or if clicking outside the popup -->
-    <button type="button" class="close-button" (click)="dialog.close()">x</button>
+    <button type="button" class="close-button" (click)="modal.close()">x</button>
 
     <h2 id="preview-title">{{ story().title }}</h2>
     <!-- the author's name goes to their profile -->
@@ -37,7 +29,7 @@
           type="button"
           class="preview-button edit-button"
           [disabled]="opening()"
-          (click)="edit_story()"
+          (click)="editStory()"
         >
           {{ opening() ? 'Opening...' : 'Edit' }}
         </button>
@@ -64,8 +56,8 @@
     <app-confirm-dialog
       title="Delete this story?"
       [message]="deleteMessage()"
-      confirm_label="Delete"
-      (confirmed)="delete_story()"
+      confirmLabel="Delete"
+      (confirmed)="deleteStory()"
       (closed)="confirmDeleteOpen.set(false)"
     />
   }
