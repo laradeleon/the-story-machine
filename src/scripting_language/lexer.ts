@@ -10,6 +10,7 @@ export enum TokenType {
   ChoiceOption,
   DialogueSpeaker,
   DialogueText,
+  DialogueEmotion, //used to control shown character portrait with dialogue
   Prose,
   Goto,
   Flag, // denoted by "#"
@@ -26,6 +27,8 @@ export interface Token {
 function token(lineNumber: number, value = '', type: TokenType): Token {
   return { lineNumber, value, type };
 }
+
+//[TODO]write an extractEmotion function here
 
 //a function to build multi line dialogue
 function buildDialogue(
@@ -170,11 +173,18 @@ export function tokenize(sourceCode: string): Token[] {
       if (dialogueMatch) {
         if (dialogueMatch && !dialogueMatch[2]) {
           //no dialogue text provided, this is only a speaker switch
+
+          //[TODO] CHECK HERE IF DIALOGUE HAS AN EMOTION CLAUSE IN SPEAKER STRING AND CHANGE THAT
+          //can contain is keyword
+          //DIALOGUEMATCH[1] MUST BE SPLIT ON "IS", PUSH THE SPEAKER NAEM ONLY AND THEN THE EMOTION IF THERE IS ONE
           tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
           src.shift();
         } else {
           //we have some dialogue
+
+          //[TODO] CHECK HERE IF DIALOGUE HAS AN EMOTION CLAUSE IN SPEAKER STRING AND CHANGE THAT
           tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+
           if (!dialogueMatch[2].startsWith('"')) {
             //make sure open quotations are used
             throw errors.format_error(ErrorKind.MissingOpenQuotation, lineNum);
