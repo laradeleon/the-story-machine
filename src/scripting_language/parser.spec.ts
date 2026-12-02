@@ -44,7 +44,25 @@ describe('Parser', () => {
 
   it('turns dialogue into a DialogueNode', () => {
     expect(parse('Grandpa: "Hello."').body).toEqual([
-      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Grandpa', text: '"Hello."' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Grandpa',
+        emotion: 'none',
+        text: '"Hello."',
+      },
+    ]);
+  });
+
+  it('turns dialogue into a DialogueNode with correct emotion', () => {
+    expect(parse('Grandpa is angry: "Hello."').body).toEqual([
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Grandpa',
+        emotion: 'angry',
+        text: '"Hello."',
+      },
     ]);
   });
 
@@ -68,8 +86,8 @@ describe('Parser', () => {
     const story = parse('Grandpa: "Hello."\nFisherman: "Huh?"');
 
     expect(story.body).toMatchObject([
-      { kind: 'DialogueNode', speaker: 'Grandpa', text: '"Hello."' },
-      { kind: 'DialogueNode', speaker: 'Fisherman', text: '"Huh?"' },
+      { kind: 'DialogueNode', speaker: 'Grandpa', emotion: 'none', text: '"Hello."' },
+      { kind: 'DialogueNode', speaker: 'Fisherman', emotion: 'none', text: '"Huh?"' },
     ]);
   });
 
@@ -79,6 +97,7 @@ describe('Parser', () => {
     expect(story.body[1]).toMatchObject({
       kind: 'DialogueNode',
       speaker: 'Grandpa',
+      emotion: 'none',
       text: '"Get off my lawn."',
     });
   });

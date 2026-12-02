@@ -29,6 +29,19 @@ function token(lineNumber: number, value = '', type: TokenType): Token {
 }
 
 //[TODO]write an extractEmotion function here
+function extractEmotion(characterString: string, tokens: Token[], lineNum: number): boolean {
+  const hasIs = /\bis\b/.test(characterString);
+  if (hasIs) {
+    const extraction = characterString.split(/\s*\bis\b\s*/); //splits on the word " is " including whitespace
+    //error checking here for unexpected emotion syntax
+
+    tokens.push(token(lineNum, extraction[0], TokenType.DialogueSpeaker));
+    tokens.push(token(lineNum, extraction[1], TokenType.DialogueEmotion));
+    return true;
+  } else {
+    return false;
+  }
+}
 
 //a function to build multi line dialogue
 function buildDialogue(
@@ -175,15 +188,19 @@ export function tokenize(sourceCode: string): Token[] {
           //no dialogue text provided, this is only a speaker switch
 
           //[TODO] CHECK HERE IF DIALOGUE HAS AN EMOTION CLAUSE IN SPEAKER STRING AND CHANGE THAT
-          //can contain is keyword
+
           //DIALOGUEMATCH[1] MUST BE SPLIT ON "IS", PUSH THE SPEAKER NAEM ONLY AND THEN THE EMOTION IF THERE IS ONE
-          tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          if (extractEmotion(dialogueMatch[1], tokens, lineNum) == false) {
+            tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          }
           src.shift();
         } else {
           //we have some dialogue
 
           //[TODO] CHECK HERE IF DIALOGUE HAS AN EMOTION CLAUSE IN SPEAKER STRING AND CHANGE THAT
-          tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          if (extractEmotion(dialogueMatch[1], tokens, lineNum) == false) {
+            tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          }
 
           if (!dialogueMatch[2].startsWith('"')) {
             //make sure open quotations are used
