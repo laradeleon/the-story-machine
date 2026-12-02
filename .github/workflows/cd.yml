@@ -25,6 +25,7 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # a stuck deploy fails instead of running for 6 hours
     env:
       # the exact commit CI tested
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -52,3 +53,23 @@ jobs:
             --name comp4350-frontend \
             --resource-group comp4350-rg \
             --image "comp4350acr.azurecr.io/comp4350-frontend:$SHA"
+
+      # smoke test
+      - name: Smoke test
+        run: |
+          URL="https://$(az containerapp show \
+            --name comp4350-frontend \
+            --resource-group comp4350-rg \
+            --query properties.configuration.ingress.fqdn -o tsv)"
+          for i in $(seq 1 10); do
+            if curl -fsS "$URL/" | grep -q "<app-root" \
+              && curl -fsS "$URL/read/some-story" | grep -q "<app-root" \
+              && curl -fsS "$URL/api/v1" > /dev/null; then
+              echo "Site is up at $URL"
+              exit 0
+            fi
+            echo "attempt $i failed, retrying in 15s"
+            sleep 15
+          done
+          echo "Site did not respond after the deploy"
+          exit 1

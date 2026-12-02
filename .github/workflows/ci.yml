@@ -2,9 +2,11 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, staging, main]
+    branches: [develop, main]
+  # CD waits for a passing CI run on a push to main before deploying
+  # and develop gets checked again after every merge so it stays working
   push:
-    branches: [develop, staging, main]
+    branches: [develop, main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +19,7 @@ jobs:
   ci:
     name: Lint, test and build
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # a stuck run fails instead of running for 6 hours
     env:
       HUSKY: 0
     steps:
@@ -26,15 +29,79 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      # every installed package has to be the real one from the npm registry
+      - run: npm audit signatures
+      # lint warnings fail CI too
+      - run: npm run lint:ci
       - run: npm run format:check
+      # type checks the app and the tests on their own
+      - run: npm run typecheck
+      # unit and integration tests, fails if coverage drops below 75%
       - run: npm run test:ci
+      # puts the coverage numbers on the run's summary page, so every run has its own evidence
+      - name: Coverage summary
+        if: always() && hashFiles('coverage/the-story-machine/coverage-summary.json') != ''
+        run: |
+          {
+            echo "## Coverage"
+            echo "| Metric | Covered | Total | % |"
+            echo "|---|---|---|---|"
+            jq -r '.total | to_entries[] | select(.key != "branchesTrue") | "| \(.key) | \(.value.covered) | \(.value.total) | \(.value.pct)% |"' coverage/the-story-machine/coverage-summary.json
+          } >> "$GITHUB_STEP_SUMMARY"
+      # keeps the full html report downloadable from the run page
+      - name: Upload coverage report
+        if: always() && hashFiles('coverage/the-story-machine/coverage-summary.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 30
       - run: npm run build
+      # known security problems in the packages that ship to users, fails on high or critical
       - run: npm audit --omit=dev --audit-level=high
+
+  # on pull requests, fails if the PR adds a package with a high or critical vulnerability
+  # including dev packages that npm audit above skips
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
   docker:
     name: Build Docker image
     needs: ci
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t story-machine-frontend:ci .
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true # keeps the image so the next step can run it
+          tags: story-machine-frontend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # runs the image the way Azure does and checks nginx serves the app
+      - name: Smoke test the image
+        run: |
+          docker run -d --name frontend -p 8080:80 story-machine-frontend:ci
+          for i in $(seq 1 10); do
+            if curl -fsS http://localhost:8080/ > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/ | grep -q "<app-root"
+          curl -fsS http://localhost:8080/read/some-story | grep -q "<app-root"
+          echo "nginx serves the app and deep links"
+      - name: Container logs
+        if: failure()
+        run: docker logs frontend
