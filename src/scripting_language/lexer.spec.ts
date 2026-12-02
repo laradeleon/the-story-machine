@@ -240,4 +240,16 @@ describe('tokenize', () => {
       errors.formatError(ErrorKind.MissingEmotion, 1).message,
     );
   });
+
+  it('throws an error when an emotion change has no speaker name', () => {
+    expect(() => tokenize('is happy: "Hello."')).toThrow(
+      errors.formatError(ErrorKind.EmotionWithoutSpeaker, 1).message,
+    );
+  });
+
+  it('throws an error when an emotion change has no speaker name even after another character spoke', () => {
+    expect(() => tokenize('Grandpa: "Hello."\nis angry: "Hey!"')).toThrow(
+      errors.formatError(ErrorKind.EmotionWithoutSpeaker, 2).message,
+    );
+  });
 });

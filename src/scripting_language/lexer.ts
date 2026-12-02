@@ -37,6 +37,9 @@ function extractEmotion(characterString: string, tokens: Token[], lineNum: numbe
     if (!extraction[2]?.trim()) {
       //throw no emotion provided here
       throw errors.formatError(ErrorKind.MissingEmotion, lineNum);
+    } else if (!extraction[1]?.trim()) {
+      //we tried to set an emotion without a speaker
+      throw errors.formatError(ErrorKind.EmotionWithoutSpeaker, lineNum);
     }
 
     tokens.push(token(lineNum, extraction[1].trim(), TokenType.DialogueSpeaker));
