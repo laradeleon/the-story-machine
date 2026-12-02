@@ -119,7 +119,7 @@ export default class Parser {
     const dialogueToken = this.pop(); //now the actual dialogue
 
     return {
-      lineNumber: speakerToken.lineNumber,
+      lineNumber: dialogueToken.lineNumber,
       kind: 'DialogueNode',
       speaker: speakerToken.value,
       emotion: this.emotionMap[speakerToken.value],

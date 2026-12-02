@@ -30,13 +30,17 @@ function token(lineNumber: number, value = '', type: TokenType): Token {
 
 //[TODO]write an extractEmotion function here
 function extractEmotion(characterString: string, tokens: Token[], lineNum: number): boolean {
-  const hasIs = /\bis\b/.test(characterString);
-  if (hasIs) {
-    const extraction = characterString.split(/\s*\bis\b\s*/); //splits on the word " is " including whitespace
+  const extraction = characterString.match(/^(.*?)\s*\bis\b\s*(.*)$/); //splits on the word " is " including whitespace
+  if (extraction) {
     //error checking here for unexpected emotion syntax
+    //if no emotion is provied but "is" keyword was there
+    if (!extraction[2]?.trim()) {
+      //throw no emotion provided here
+      throw errors.formatError(ErrorKind.MissingEmotion, lineNum);
+    }
 
-    tokens.push(token(lineNum, extraction[0], TokenType.DialogueSpeaker));
-    tokens.push(token(lineNum, extraction[1], TokenType.DialogueEmotion));
+    tokens.push(token(lineNum, extraction[1].trim(), TokenType.DialogueSpeaker));
+    tokens.push(token(lineNum, extraction[2].trim(), TokenType.DialogueEmotion));
     return true;
   } else {
     return false;
@@ -186,20 +190,14 @@ export function tokenize(sourceCode: string): Token[] {
       if (dialogueMatch) {
         if (dialogueMatch && !dialogueMatch[2]) {
           //no dialogue text provided, this is only a speaker switch
-
-          //[TODO] CHECK HERE IF DIALOGUE HAS AN EMOTION CLAUSE IN SPEAKER STRING AND CHANGE THAT
-
-          //DIALOGUEMATCH[1] MUST BE SPLIT ON "IS", PUSH THE SPEAKER NAEM ONLY AND THEN THE EMOTION IF THERE IS ONE
-          if (extractEmotion(dialogueMatch[1], tokens, lineNum) == false) {
-            tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          if (extractEmotion(dialogueMatch[1].trim(), tokens, lineNum) == false) {
+            tokens.push(token(lineNum, dialogueMatch[1].trim(), TokenType.DialogueSpeaker));
           }
           src.shift();
         } else {
           //we have some dialogue
-
-          //[TODO] CHECK HERE IF DIALOGUE HAS AN EMOTION CLAUSE IN SPEAKER STRING AND CHANGE THAT
-          if (extractEmotion(dialogueMatch[1], tokens, lineNum) == false) {
-            tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          if (extractEmotion(dialogueMatch[1].trim(), tokens, lineNum) == false) {
+            tokens.push(token(lineNum, dialogueMatch[1].trim(), TokenType.DialogueSpeaker));
           }
 
           if (!dialogueMatch[2].startsWith('"')) {
