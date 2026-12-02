@@ -10,7 +10,7 @@ import {
   ChapterSummaryResponse,
   CharacterRequest,
 } from '../../models/api';
-import { StoryDetails } from '../../models/story-details';
+import { StoryDetails, StoryStatus } from '../../models/story-details';
 import { Chapter } from '../../models/chapter';
 import { ChapterNotFoundError } from '../../models/errors';
 import { StoryJSON } from '../../models/story';
@@ -29,12 +29,14 @@ export function toStoryDetails(story: StoryResponse): StoryDetails {
     author_id: story.authorId,
     description: story.description,
     updatedAt: story.updatedAt,
+    status: story.status,
   };
 }
 
 // the fields of a story PATCH /story/:id can change
 export interface StoryChanges {
-  status?: 'draft' | 'published';
+  status?: StoryStatus; // 'draft' unpublishes, 'published' publishes
+
   title?: string; // can't be blank
   description?: string;
   characters?: CharacterRequest[]; // replaces the whole list

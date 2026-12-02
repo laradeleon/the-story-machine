@@ -69,5 +69,6 @@
     [story]="story"
     (closed)="selectedStory.set(null)"
     (deleted)="stories.reload()"
+    (unpublished)="stories.reload()"
   />
 }
