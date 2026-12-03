@@ -166,7 +166,7 @@ To run the frontend against it, start the backend on port `4563`, then run `npm 
 
 ## Architecture
 
-![Sprint 2 Architecture Diagram](./Sprint2-architecture-Diagram.jpg)
+![Sprint 2 Architecture Diagram](./architecture-diagram.jpg)
 
 ## Reflection & Risk
 
