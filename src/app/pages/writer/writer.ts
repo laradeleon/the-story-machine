@@ -106,6 +106,9 @@ export class Writer {
   //what's being sent to the backend, so Save Draft and Publish can't run at the same time
   protected busy = signal<'saving' | 'publishing' | null>(null);
 
+  //whether the story is already published, so the button says Publish Changes instead of Publish
+  protected isPublished = signal(false);
+
   //"Draft saved." or "Story published." after the last one worked
   protected statusMessage = signal<string | null>(null);
 
@@ -113,6 +116,8 @@ export class Writer {
   protected apiError = signal<{ title: string; message: string } | null>(null);
 
   constructor() {
+    void this.checkIfPublished();
+
     //a brand new story starts with the example, so it also needs the example's characters,
     //otherwise Preview would say they aren't one of the story's characters
     const isNewStory = this.state.script() === null && this.state.characters().length === 0;
@@ -142,6 +147,18 @@ export class Writer {
       //otherwise every visit to the writer leaves an old editor behind
       this.editorView?.destroy();
     });
+  }
+
+  //asks backend if story is already published
+  private async checkIfPublished() {
+    try {
+      if (await this.storyService.isPublished(this.state.storyId())) {
+        this.isPublished.set(true);
+      }
+    } catch (error) {
+      //not worth a popup since the button just says Publish and still works but logging anyways
+      console.error("Couldn't check if the story is published:", error);
+    }
   }
 
   //the text in the editor, empty if the editor hasn't been made yet
@@ -336,6 +353,7 @@ export class Writer {
       await this.storyService.saveChapter(storyId, script);
       //last, so readers can't see the story until its chapter is saved
       await this.storyService.updateStory(storyId, { status: 'published' });
+      this.isPublished.set(true);
       return 'Story published.';
     });
   }

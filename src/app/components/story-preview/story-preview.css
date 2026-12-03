@@ -1,5 +1,5 @@
 .story-preview {
-  --dialog-width: 480px;
+  --dialog-width: 680px;
   min-height: 500px;
   display: flex; /* make content stretch to full height of popup*/
 }

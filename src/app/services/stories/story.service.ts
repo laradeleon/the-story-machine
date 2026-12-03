@@ -92,6 +92,15 @@ export class StoryService {
     };
   }
 
+  // whether or not readers can see the story
+  // false if the story is a draft
+  async isPublished(storyId: string): Promise<boolean> {
+    const response = await firstValueFrom(
+      this.http.get<APIResponse<StoryResponse>>(`${this.storiesURL}/${storyId}`),
+    );
+    return response.data.status === 'published';
+  }
+
   // gets the story's .txt script, empty if none has been uploaded yet
   async getScript(storyId: string): Promise<string> {
     try {

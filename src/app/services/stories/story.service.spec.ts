@@ -346,6 +346,19 @@ describe('StoryService', () => {
     });
   });
 
+  // make sure that the writer properly changes between "Publish" and "Publish Changes" depending on whether the story is a draft or not
+  it('should say whether a story is published', async () => {
+    const published = service.isPublished('s1');
+    httpTesting
+      .expectOne('/api/v1/story/s1')
+      .flush({ success: true, data: { status: 'published' } });
+    expect(await published).toBe(true);
+
+    const draft = service.isPublished('s2');
+    httpTesting.expectOne('/api/v1/story/s2').flush({ success: true, data: { status: 'draft' } });
+    expect(await draft).toBe(false);
+  });
+
   it('should fail if the script request fails for another reason', async () => {
     const script = service.getScript('s1');
 
