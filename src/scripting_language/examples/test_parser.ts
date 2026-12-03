@@ -1,5 +1,5 @@
 import Parser from '../parser';
-import { speakers_of, toJSON } from '../to_json.ts';
+import { speakersOf, toJSON } from '../to_json.ts';
 import { simpleStory, tresspassing } from './stories.ts';
 
 function main() {
@@ -18,12 +18,12 @@ function main() {
   const json1 = toJSON(
     story1,
     { title: 'Team Beluga', author: 'mock-author', story_id: 'mock-id-1' },
-    speakers_of(story1),
+    speakersOf(story1),
   );
   const json2 = toJSON(
     story2,
     { title: 'Tresspassing', author: 'mock-author', story_id: 'mock-id-2' },
-    speakers_of(story2),
+    speakersOf(story2),
   );
 
   console.log('\nPRINTING THE FIRST STORY AS JSON NOW:\n\n');

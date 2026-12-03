@@ -44,14 +44,14 @@ function buildDialogue(
   while (true) {
     if (src.length === 0) {
       //at EOF, not good
-      throw errors.format_error(ErrorKind.UnterminatedDialogue, origLineNum, ...reservedStatements);
+      throw errors.formatError(ErrorKind.UnterminatedDialogue, origLineNum, ...reservedStatements);
     }
 
     const currentLine = src[0]; //extract current line
 
     if (checkReserved(currentLine.toLowerCase()) || checkDialogueStart(currentLine)) {
       //check if we encounter reserved tokens
-      throw errors.format_error(ErrorKind.UnterminatedDialogue, origLineNum, ...reservedStatements);
+      throw errors.formatError(ErrorKind.UnterminatedDialogue, origLineNum, ...reservedStatements);
     }
 
     if (currentLine.endsWith('"')) {
@@ -117,9 +117,9 @@ export function tokenize(sourceCode: string): Token[] {
         //if the line has a goto, we know it's a choice option, we add the option and the Goto token right after
         const choiceSplit = src[0].split('->').map((str) => str.trim()); //split the choice text and goto token
         if (choiceSplit[0].length <= 0) {
-          throw errors.format_error(ErrorKind.MissingChoiceText, lineNum);
+          throw errors.formatError(ErrorKind.MissingChoiceText, lineNum);
         } else if (choiceSplit[1].length <= 0) {
-          throw errors.format_error(ErrorKind.MissingChoiceDestination, lineNum);
+          throw errors.formatError(ErrorKind.MissingChoiceDestination, lineNum);
         }
         tokens.push(token(lineNum, choiceSplit[0], TokenType.ChoiceOption));
         tokens.push(token(lineNum++, choiceSplit[1], TokenType.Goto)); //lineNum++ again
@@ -128,41 +128,41 @@ export function tokenize(sourceCode: string): Token[] {
       } //when no choices remain, continue back to start of loop to preserve lineNum
       if (numChoices == 0) {
         //user made a choice clause but provided no choices
-        throw errors.format_error(ErrorKind.NoChoicesProvided, lineNum - 1);
+        throw errors.formatError(ErrorKind.NoChoicesProvided, lineNum - 1);
       }
       continue;
     } else if (lowercaseLine.startsWith('#')) {
       //this line is a flag that we can jump to
-      const flag_name = src.shift()?.slice(1).trim(); //remove the # and trim to be cleaner
-      if (flag_name == undefined || flag_name?.length <= 0) {
+      const flagName = src.shift()?.slice(1).trim(); //remove the # and trim to be cleaner
+      if (flagName == undefined || flagName?.length <= 0) {
         //check if we have a name
-        throw errors.format_error(ErrorKind.MissingFlagName, lineNum);
+        throw errors.formatError(ErrorKind.MissingFlagName, lineNum);
       }
-      tokens.push(token(lineNum, flag_name, TokenType.Flag));
+      tokens.push(token(lineNum, flagName, TokenType.Flag));
     } else if (lowercaseLine == 'end') {
       //this line is an END token if the whole line is "END/end"
       tokens.push(token(lineNum, src.shift(), TokenType.End));
     } else if (lowercaseLine.startsWith('->')) {
       //this line is a standalone goto token if the line starts with '->'
-      const cleaned_token = src[0].slice(2).trim();
-      if (cleaned_token?.length <= 0) {
+      const cleanedToken = src[0].slice(2).trim();
+      if (cleanedToken?.length <= 0) {
         //check if we have a destination
-        throw errors.format_error(ErrorKind.MissingGotoDestination, lineNum);
+        throw errors.formatError(ErrorKind.MissingGotoDestination, lineNum);
       }
-      tokens.push(token(lineNum, cleaned_token, TokenType.Goto));
+      tokens.push(token(lineNum, cleanedToken, TokenType.Goto));
       src.shift();
     } else if (lowercaseLine.startsWith('"')) {
       //this line is dialogue but now we need to look for the ending line.
       const dialogue = src[0]; //start the dialogue line
-      const original_line_num = lineNum;
+      const originalLineNum = lineNum;
       //function to build dialogue line
       const { linesTraversed, dialogue: completeDialogue } = buildDialogue(
         dialogue,
         src,
-        original_line_num,
+        originalLineNum,
       );
       lineNum += linesTraversed;
-      tokens.push(token(original_line_num, completeDialogue, TokenType.DialogueText));
+      tokens.push(token(originalLineNum, completeDialogue, TokenType.DialogueText));
       src.shift();
     } else {
       //we want to check now that its dialogue by ensuring it follows dialogue format of: Colin: "heyo guys"
@@ -177,18 +177,18 @@ export function tokenize(sourceCode: string): Token[] {
           tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
           if (!dialogueMatch[2].startsWith('"')) {
             //make sure open quotations are used
-            throw errors.format_error(ErrorKind.MissingOpenQuotation, lineNum);
+            throw errors.formatError(ErrorKind.MissingOpenQuotation, lineNum);
           }
 
-          const original_line_num = lineNum;
+          const originalLineNum = lineNum;
           const { linesTraversed, dialogue: completeDialogue } = buildDialogue(
             dialogueMatch[2],
             src,
-            original_line_num,
+            originalLineNum,
           );
 
           lineNum += linesTraversed;
-          tokens.push(token(original_line_num, completeDialogue, TokenType.DialogueText));
+          tokens.push(token(originalLineNum, completeDialogue, TokenType.DialogueText));
           src.shift();
         }
       } else {
@@ -202,60 +202,3 @@ export function tokenize(sourceCode: string): Token[] {
   tokens.push(token(lineNum, 'EndOfFile', TokenType.EOF));
   return tokens;
 }
-
-// const simpleStory = `Team Beluga arrives at the classroom on time for their meeting with Lauren.
-
-// Arthur: "Good morning Lauren, welcome to Interactive fiction!"
-// Paul: "We worked very hard on this, Adejare and I got zero sleep!"
-// Adejare looks at you with sleepless eyes.
-// Krupal: "Wake up dude.."
-
-// Choice:
-// Ignore the group -> end of presentation
-// Say goodmorning -> continue presentation
-// Immediately give the group an A -> The correct option
-
-// # end of presentation
-// The group looks worried that you are unresponsive and calls medical.
-// END
-
-// # continue presentation
-// Lara: "Thank goodness this isn’t a carpooling app am I right?"
-
-// Carsten:"We literally had that same idea Lara… We aren’t any better."
-
-// Choice:
-// Give team Beluga an F -> fight lara
-// Give team Beluga an A -> the correct option
-
-// # fight lara
-// Lara: "Hey! You can’t do that! I have to fight you now."
-// You get into a physical altercation with Lara..
-// You win without a scratch.
-// END
-
-// # the correct option
-// Everyone celebrates.
-
-// Colin wakes up. It was all a dream
-
-// Arthur:
-// "what the freak"
-
-// Colin:"I worked
-// it was all
-// sas
-
-// sasd a dream"
-
-// "
-// all a dream
-// cuh
-// "
-// END
-// `;
-
-// //can run the file with "tsx lexer.ts" if you have tsx installed, it will tokenize the whole story we wrote and print it out
-// for (const token of tokenize(simpleStory)) {
-//   console.log(token);
-// }

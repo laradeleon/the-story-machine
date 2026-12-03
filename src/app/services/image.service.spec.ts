@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { ImageService, max_side, scaled_size } from './image.service';
+import { ImageService, maxSide, scaledSize } from './image.service';
 
 // stands in for the browser decoding and drawing a picture of this size,
 // with toBlob giving back `result` (what a real browser would make from the canvas)
-function fake_browser(width: number, height: number, result: Blob | null) {
+function fakeBrowser(width: number, height: number, result: Blob | null) {
   const close = vi.fn();
   vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width, height, close }));
   const drawImage = vi.fn();
@@ -15,7 +15,7 @@ function fake_browser(width: number, height: number, result: Blob | null) {
 }
 
 // a png file big enough that the fake WebP below is smaller than it
-function big_png() {
+function bigPng() {
   return new File(['x'.repeat(100)], 'hero.png', { type: 'image/png' });
 }
 
@@ -31,104 +31,104 @@ describe('ImageService', () => {
 
   it('accepts a png under the size limit', () => {
     const file = new File(['x'], 'hero.png', { type: 'image/png' });
-    expect(service.check_image(file)).toBeNull();
+    expect(service.checkImage(file)).toBeNull();
   });
 
   it('accepts a jpeg under the size limit', () => {
     const file = new File(['x'], 'hero.jpg', { type: 'image/jpeg' });
-    expect(service.check_image(file)).toBeNull();
+    expect(service.checkImage(file)).toBeNull();
   });
 
   it('rejects other file types', () => {
     const file = new File(['x'], 'notes.txt', { type: 'text/plain' });
-    expect(service.check_image(file)).toBe('Please choose a jpg or png file.');
+    expect(service.checkImage(file)).toBe('Please choose a jpg or png file.');
   });
 
   it('rejects files over 5 MB', () => {
     const file = new File(['x'], 'big.png', { type: 'image/png' });
     Object.defineProperty(file, 'size', { value: 6 * 1024 * 1024 });
-    expect(service.check_image(file)).toBe('The file must be 5 MB or smaller.');
+    expect(service.checkImage(file)).toBe('The file must be 5 MB or smaller.');
   });
 
-  it('prepare_image rejects a bad file', async () => {
+  it('prepareImage rejects a bad file', async () => {
     const file = new File(['x'], 'notes.txt', { type: 'text/plain' });
-    await expect(service.prepare_image(file)).rejects.toThrow('Please choose a jpg or png file.');
+    await expect(service.prepareImage(file)).rejects.toThrow('Please choose a jpg or png file.');
   });
 
-  describe('prepare_image conversion', () => {
+  describe('prepareImage conversion', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
     });
 
     it('gives back a WebP copy of the picture', async () => {
-      fake_browser(800, 600, webp);
+      fakeBrowser(800, 600, webp);
 
-      expect(await service.prepare_image(big_png())).toBe(webp);
+      expect(await service.prepareImage(bigPng())).toBe(webp);
     });
 
     it('shrinks a picture that is too big, keeping its shape', async () => {
-      const { drawImage } = fake_browser(4096, 2048, webp);
+      const { drawImage } = fakeBrowser(4096, 2048, webp);
 
-      await service.prepare_image(big_png());
+      await service.prepareImage(bigPng());
 
-      expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, max_side, max_side / 2);
+      expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, maxSide, maxSide / 2);
     });
 
     it('turns a phone photo the right way up', async () => {
-      fake_browser(800, 600, webp);
-      const file = big_png();
+      fakeBrowser(800, 600, webp);
+      const file = bigPng();
 
-      await service.prepare_image(file);
+      await service.prepareImage(file);
 
       expect(createImageBitmap).toHaveBeenCalledWith(file, { imageOrientation: 'from-image' });
     });
 
     it('frees the decoded picture once it is drawn', async () => {
-      const { close } = fake_browser(800, 600, webp);
+      const { close } = fakeBrowser(800, 600, webp);
 
-      await service.prepare_image(big_png());
+      await service.prepareImage(bigPng());
 
       expect(close).toHaveBeenCalled();
     });
 
     it('keeps the original when the browser makes a png instead of WebP', async () => {
-      fake_browser(800, 600, new Blob(['png'], { type: 'image/png' }));
-      const file = big_png();
+      fakeBrowser(800, 600, new Blob(['png'], { type: 'image/png' }));
+      const file = bigPng();
 
-      expect(await service.prepare_image(file)).toBe(file);
+      expect(await service.prepareImage(file)).toBe(file);
     });
 
     it('keeps the original when the WebP is not smaller', async () => {
-      fake_browser(800, 600, new Blob(['x'.repeat(500)], { type: 'image/webp' }));
-      const file = big_png();
+      fakeBrowser(800, 600, new Blob(['x'.repeat(500)], { type: 'image/webp' }));
+      const file = bigPng();
 
-      expect(await service.prepare_image(file)).toBe(file);
+      expect(await service.prepareImage(file)).toBe(file);
     });
 
     it('keeps the original when the browser cannot decode pictures', async () => {
       vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('not supported')));
-      const file = big_png();
+      const file = bigPng();
 
-      expect(await service.prepare_image(file)).toBe(file);
+      expect(await service.prepareImage(file)).toBe(file);
     });
   });
 });
 
-describe('scaled_size', () => {
+describe('scaledSize', () => {
   it('keeps a picture that is small enough the same size', () => {
-    expect(scaled_size(800, 600)).toEqual({ width: 800, height: 600 });
+    expect(scaledSize(800, 600)).toEqual({ width: 800, height: 600 });
   });
 
   it('shrinks a wide picture so its width is the largest allowed', () => {
-    expect(scaled_size(4096, 1024)).toEqual({ width: max_side, height: 512 });
+    expect(scaledSize(4096, 1024)).toEqual({ width: maxSide, height: 512 });
   });
 
   it('shrinks a tall picture so its height is the largest allowed', () => {
-    expect(scaled_size(1000, 4000)).toEqual({ width: 512, height: max_side });
+    expect(scaledSize(1000, 4000)).toEqual({ width: 512, height: maxSide });
   });
 
   it('never makes a picture bigger', () => {
-    expect(scaled_size(100, 50)).toEqual({ width: 100, height: 50 });
+    expect(scaledSize(100, 50)).toEqual({ width: 100, height: 50 });
   });
 });

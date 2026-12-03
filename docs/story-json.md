@@ -1,37 +1,40 @@
 # Story Script JSON
 
-This follows the "Parser to reader" section of our planning notes.
+This is the format a chapter of a story is written in. The writer page turns the author's script into it (see `src/scripting_language/`), the backend checks and saves it, and the reader page plays it. The types are in `src/models/story.ts`.
 
 ---
 
 ## 1. Shape
 
-Each story would have five fields at the top level: `title`, `author` and `story_id` say which story it is, `characters` would list all characters in the story and then `story` would hold the story content itself.
+This is what the backend sends the reader for one chapter (`GET /api/v1/story/:storyId/chapter/:chapterId`, inside the usual `{ success, message, data }`). It has seven fields at the top level: `title`, `author`, `story_id`, `chapter_id` and `chapter_name` say which story and chapter this is, `characters` lists all characters in the story and then `story` holds the chapter's content itself.
 
-| Part                          | What it is                                                                                                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `title`, `author`, `story_id` | Which story this is and who wrote it. The reader shows the title and author on the first page.                                                                                                         |
-| `characters`                  | All the characters in the story, with their emotions. Dialogue lines refer to these by name.                                                                                                           |
-| `story`                       | The story itself. It's just a box holding the three things below, grouped together the way the planning notes grouped them.                                                                            |
-| `story.lines`                 | **The actual story content in order.** Every sentence, choice and background change in the order they appear in the story. The reader would walk through this list from the top.                       |
-| `story.flags`                 | Bookmarks: a name for a place in `lines`, like "Morning starts at `line_id` 15".                                                                                                                       |
-| `story.variables`             | For a later feature where the story remembers things, like "the cat is dead" and only shows some choices if they're true. Always `[]` for now as this is not something we're implementing this sprint. |
+| Part                          | What it is                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `author`, `story_id` | Which story this is and who wrote it. `author` is the author's username.                                                                                              |
+| `chapter_id`, `chapter_name`  | Which chapter this is. The reader shows `chapter_name` on the chapter's first page.                                                                                   |
+| `characters`                  | All the characters in the story, keyed by name, with their emotions. Dialogue lines refer to these by name. The author sets them up in the writer's Characters popup. |
+| `story`                       | The chapter's content. It's just a box holding the three things below. This is the part the writer sends when it saves a chapter.                                     |
+| `story.lines`                 | **The actual content in order.** Every sentence and choice in the order they appear in the chapter. The reader walks through this list from the top.                  |
+| `story.flags`                 | Bookmarks: a name for a place in `lines`, like "Morning starts at `line_id` 15". Flag names are saved in lowercase.                                                   |
+| `story.variables`             | For a later feature where the story remembers things, like "the cat is dead" and only shows some choices if they're true. Always `[]` for now.                        |
 
-See [section 4](#4-full-example) for a complete story.
+See [section 4](#4-full-example) for a complete chapter.
 
 ```json
 {
   "title": "The Lion at the Door",
   "author": "username",
   "story_id": "6650f1c2a1b2c3d4e5f60718",
+  "chapter_id": "6650f1c2a1b2c3d4e5f60719",
+  "chapter_name": "Chapter 1",
   "characters": {
     "Dave": {
       "name": "Dave",
       "description": null,
       "emotions": [
-        { "emotion": "default", "portrait_x": 0, "portrait_y": 0, "zoom": 100 },
-        { "emotion": "thinking", "portrait_x": 0, "portrait_y": 0, "zoom": 100 },
-        { "emotion": "angry", "portrait_x": 0, "portrait_y": 0, "zoom": 100 }
+        { "emotion": "default", "portrait_x": null, "portrait_y": null },
+        { "emotion": "thinking", "portrait_x": null, "portrait_y": null },
+        { "emotion": "angry", "portrait_x": null, "portrait_y": null }
       ]
     }
   },
@@ -53,13 +56,15 @@ See [section 4](#4-full-example) for a complete story.
 }
 ```
 
-Portraits and text colour are null as that would be in a future sprint.
+Portrait positions and text colour are always `null` for now. The backend doesn't store portraits yet (see below).
 
 ---
 
 ## 2. Entries in `lines`
 
 These are the kinds of entries that can be in `lines`: `dialogue`, `prose`, `choice`, `background`, `goto_line` and `end`.
+
+The scripting language can write all of them except `background`. The backend accepts `background` entries, but nothing makes them yet and the reader doesn't play them (see [section 3](#3-how-the-reader-plays-it)).
 
 Every entry also has a `line_id`: its position in `lines`, starting from 0. `goto_line` and `flags` point to these numbers, so you can always see where a jump goes.
 
@@ -77,15 +82,14 @@ Every entry also has a `line_id`: its position in `lines`, starting from 0. `got
 }
 ```
 
-`name` would be a key into `characters`. `portrait` is the name of one of that character's emotions. It's `"default"` when an emotion hasnt been set yet.
+`name` is a key into `characters`, and the backend turns a chapter away if the speaker isn't one of the story's characters. `portrait` is the name of one of that character's emotions. The scripting language doesn't have a way to pick an emotion yet, so it's always `"default"`.
 
-Each emotion has:
+Each emotion the backend sends has:
 
-- `emotion`: the name the script uses, such as `"angry"`.
-- `portrait_x` and `portrait_y`: how far the picture is moved, as a % of the picture area. `0` is centred, and the value can go from `-100` to `100`.
-- `zoom`: how big the picture is, as a %. `100` fits the picture area, and the value can go from `50` to `300`.
+- `emotion`: its name, such as `"angry"`. Every character has a `"default"` one.
+- `portrait_x` and `portrait_y`: where the portrait goes. Always `null` for now.
 
-The picture itself isn't in this shape yet.
+In the writer's Characters popup, authors can already add a picture to each emotion and move and zoom it. That picture and its position are only saved in the author's browser (IndexedDB) for now, because the backend doesn't store them yet. Once it does, each emotion will also have the picture's url, `portrait_x` and `portrait_y` (how far the picture is moved, as a % of the picture area, from `-100` to `100`) and `zoom` (how big it is, as a %, from `50` to `300`). The reader doesn't show portraits yet.
 
 ### `prose`
 
@@ -128,32 +132,34 @@ The picture itself isn't in this shape yet.
 
 ---
 
-## 3. How the reader would play it
+## 3. How the reader plays it
 
-Start at `lines[0]` with no background, then depending on what the type is:
+The reader first shows a page with the `chapter_name`, then starts at `lines[0]`. Depending on what the type is:
 
-| Entry        | What the reader does                                                                           |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| `prose`      | Show `words` joined with spaces and wait for a click or Space/Enter, then go to the next line. |
-| `dialogue`   | Show `name`, the portrait and `words` joined with spaces, and wait. Then go to the next line.  |
-| `choice`     | Show each `option_body` and wait for one to be picked, then go to that option's `goto_line`.   |
-| `background` | Change the background and go straight to the next line without waiting.                        |
-| `goto_line`  | Go straight to that line without waiting.                                                      |
-| `end`        | Show the ending screen.                                                                        |
+| Entry        | What the reader does                                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prose`      | Show `words` joined with spaces and wait for a click or Space/Enter, then go to the next line.                                                                              |
+| `dialogue`   | Show `name` and `words` joined with spaces, and wait. Then go to the next line.                                                                                             |
+| `choice`     | Show the line just before it again, with each `option_body` under it as a button. Wait for one to be clicked (or its number pressed), then go to that option's `goto_line`. |
+| `background` | **Not supported yet.** The reader shows the ending screen instead.                                                                                                          |
+| `goto_line`  | Go straight to that line without waiting.                                                                                                                                   |
+| `end`        | Show the ending screen. If the story has another chapter, it offers to go on to it.                                                                                         |
 
-Going past the last line also shows the ending screen.
+Going past the last line also shows the ending screen. The reader remembers which chapter and line each reader is on, so opening the story again carries on from there.
 
 ---
 
 ## 4. Full example
 
-This is a complete story and written out as the JSON the reader would receive.
+This is a complete chapter, written out as the JSON the reader would receive. It shows every kind of entry, including `background`, which the reader doesn't play yet. Without the `background` lines, this is what the reader would show.
 
 ```json
 {
   "title": "The Lion at the Door",
   "author": "mock-author",
   "story_id": "6650f1c2a1b2c3d4e5f60718",
+  "chapter_id": "6650f1c2a1b2c3d4e5f60719",
+  "chapter_name": "Chapter 1",
   "characters": {
     "Dave": {
       "name": "Dave",
@@ -161,27 +167,23 @@ This is a complete story and written out as the JSON the reader would receive.
       "emotions": [
         {
           "emotion": "default",
-          "portrait_x": 0,
-          "portrait_y": 0,
-          "zoom": 100
+          "portrait_x": null,
+          "portrait_y": null
         },
         {
           "emotion": "thinking",
-          "portrait_x": 0,
-          "portrait_y": 0,
-          "zoom": 100
+          "portrait_x": null,
+          "portrait_y": null
         },
         {
           "emotion": "angry",
-          "portrait_x": 0,
-          "portrait_y": 0,
-          "zoom": 100
+          "portrait_x": null,
+          "portrait_y": null
         },
         {
           "emotion": "happy",
-          "portrait_x": 0,
-          "portrait_y": 0,
-          "zoom": 100
+          "portrait_x": null,
+          "portrait_y": null
         }
       ]
     },
@@ -191,21 +193,18 @@ This is a complete story and written out as the JSON the reader would receive.
       "emotions": [
         {
           "emotion": "default",
-          "portrait_x": 0,
-          "portrait_y": 0,
-          "zoom": 100
+          "portrait_x": null,
+          "portrait_y": null
         },
         {
           "emotion": "thinking",
-          "portrait_x": 0,
-          "portrait_y": 0,
-          "zoom": 100
+          "portrait_x": null,
+          "portrait_y": null
         },
         {
           "emotion": "worried",
-          "portrait_x": 0,
-          "portrait_y": 0,
-          "zoom": 100
+          "portrait_x": null,
+          "portrait_y": null
         }
       ]
     }
@@ -381,7 +380,7 @@ This is a complete story and written out as the JSON the reader would receive.
 
 ### What the reader sees
 
-Reading it top to bottom would look like the following (note: Click would just go to next line):
+Reading it top to bottom would look like the following, once `background` is supported (note: Click would just go to next line). First the reader shows "Chapter 1". _Click._
 
 | `line_id` | Entry                                 | On screen                                                                                       |
 | --------- | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -413,8 +412,8 @@ Reading it top to bottom would look like the following (note: Click would just g
 
 **Both paths end the same way:**
 
-| `line_id` | Entry                              | On screen                                        |
-| --------- | ---------------------------------- | ------------------------------------------------ |
-| 15        | `background`                       | Background becomes `forest-morning.jpg`.         |
-| 16        | `dialogue`, Dave, portrait "happy" | **Dave:** "We made it." _Click._                 |
-| 17        | `end`                              | Ending screen: "The Lion at the Door" by author. |
+| `line_id` | Entry                              | On screen                                |
+| --------- | ---------------------------------- | ---------------------------------------- |
+| 15        | `background`                       | Background becomes `forest-morning.jpg`. |
+| 16        | `dialogue`, Dave, portrait "happy" | **Dave:** "We made it." _Click._         |
+| 17        | `end`                              | Ending screen.                           |

@@ -59,4 +59,18 @@ export class ProfileService {
     );
     return response.data.map(toStoryDetails);
   }
+
+  // only asked for on your own profile
+  async getDrafts(userId: string): Promise<StoryDetails[]> {
+    if (!USER_ID_PATTERN.test(userId)) {
+      return [];
+    }
+
+    const response = await firstValueFrom(
+      this.http.get<APIResponse<StoryResponse[]>>(this.storiesURL, {
+        params: { authorId: userId, status: 'draft', limit: MAX_STORIES },
+      }),
+    );
+    return response.data.map(toStoryDetails);
+  }
 }

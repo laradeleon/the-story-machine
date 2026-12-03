@@ -32,16 +32,16 @@ describe('MetadataDialog', () => {
   });
 
   // types into the title box, description box, etc. the same way a writer would
-  function type_title(value: string) {
+  function typeTitle(value: string) {
     (compiled.querySelector('#metadata-title') as HTMLInputElement).value = value;
   }
 
-  function type_description(value: string) {
+  function typeDescription(value: string) {
     (compiled.querySelector('textarea') as HTMLTextAreaElement).value = value;
   }
 
   // presses Save (the form's submit)
-  function press_save() {
+  function pressSave() {
     compiled.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   }
 
@@ -64,9 +64,9 @@ describe('MetadataDialog', () => {
     const onSaved = vi.fn();
     fixture.componentInstance.saved.subscribe(onSaved);
 
-    type_title('The Lighthouse');
-    type_description('A keeper and a storm');
-    press_save();
+    typeTitle('The Lighthouse');
+    typeDescription('A keeper and a storm');
+    pressSave();
 
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -80,9 +80,9 @@ describe('MetadataDialog', () => {
     const onSaved = vi.fn();
     fixture.componentInstance.saved.subscribe(onSaved);
 
-    type_title('   The Lighthouse  ');
-    type_description('\n  A keeper and a storm \n');
-    press_save();
+    typeTitle('   The Lighthouse  ');
+    typeDescription('\n  A keeper and a storm \n');
+    pressSave();
 
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -93,8 +93,8 @@ describe('MetadataDialog', () => {
   });
 
   it('should close the popup after Save', () => {
-    type_title('The Lighthouse');
-    press_save();
+    typeTitle('The Lighthouse');
+    pressSave();
 
     expect(HTMLDialogElement.prototype.close).toHaveBeenCalled();
   });
@@ -103,7 +103,7 @@ describe('MetadataDialog', () => {
     const onSaved = vi.fn();
     fixture.componentInstance.saved.subscribe(onSaved);
 
-    type_title('The Lighthouse');
+    typeTitle('The Lighthouse');
     (compiled.querySelector('.cancel-button') as HTMLButtonElement).click();
 
     expect(onSaved).not.toHaveBeenCalled();

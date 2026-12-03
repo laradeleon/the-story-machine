@@ -1,12 +1,9 @@
-<!-- the linter requires every click to have a keyboard equivalent, but keyboard users can already do that with esc so the check is skipped for that line -->
-<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
 <dialog
-  #dialog
+  appModal
+  closeOnBackdrop
   class="sign-in-popup"
   aria-labelledby="sign-in-title"
-  (close)="closed.emit()"
-  (mousedown)="rememberPressStarted($event)"
-  (click)="closeOnBackdropClick($event)"
+  (closed)="closed.emit()"
 >
   <div class="popup-content">
     <button type="button" class="close-button" aria-label="Close" (click)="close()">x</button>
@@ -27,7 +24,8 @@
 
         <label class="field">
           <span class="field-label">Email</span>
-          <input type="email" formControlName="email" autocomplete="username" />
+          <!-- autofocus so it opens in the email box instead of on the x -->
+          <input type="email" formControlName="email" autocomplete="username" autofocus />
           @if (
             signInForm.controls.email.touched && signInForm.controls.email.hasError('required')
           ) {
@@ -80,7 +78,7 @@
         <label class="field">
           <span class="field-label">Email</span>
           <!-- "username" tells password managers this is what you sign in with -->
-          <input type="email" formControlName="email" autocomplete="username" />
+          <input type="email" formControlName="email" autocomplete="username" autofocus />
           @if (
             createAccountForm.controls.email.touched &&
             createAccountForm.controls.email.hasError('required')

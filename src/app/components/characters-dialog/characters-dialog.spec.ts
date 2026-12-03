@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ImageService } from '../../services/image.service';
-import { clear_all } from '../../services/saved-values';
+import { clearAll } from '../../services/saved-values';
 import { WriterStateService } from '../../services/writer-state.service';
 import { CharactersDialog } from './characters-dialog';
 
@@ -15,7 +15,7 @@ describe('CharactersDialog', () => {
   const realClose = HTMLDialogElement.prototype.close;
 
   beforeEach(async () => {
-    await clear_all();
+    await clearAll();
     // the test browser can't open or close popups, so we give it fake versions we can check
     HTMLDialogElement.prototype.showModal = vi.fn();
     HTMLDialogElement.prototype.close = vi.fn();
@@ -44,13 +44,13 @@ describe('CharactersDialog', () => {
   }
 
   // makes two characters with the same name, the case that stops the popup closing
-  function two_characters_named(name: string) {
-    dialog.add_character();
-    const first = dialog.selected_character_id()!;
-    dialog.add_character();
-    const second = dialog.selected_character_id()!;
-    dialog.rename_character(first, name);
-    dialog.rename_character(second, name);
+  function twoCharactersNamed(name: string) {
+    dialog.addCharacter();
+    const first = dialog.selectedCharacterId()!;
+    dialog.addCharacter();
+    const second = dialog.selectedCharacterId()!;
+    dialog.renameCharacter(first, name);
+    dialog.renameCharacter(second, name);
   }
 
   it('should say there are no characters yet', () => {
@@ -58,7 +58,7 @@ describe('CharactersDialog', () => {
   });
 
   it('should not close while two characters share a name', () => {
-    two_characters_named('Dave');
+    twoCharactersNamed('Dave');
 
     dialog.close();
 
@@ -67,17 +67,17 @@ describe('CharactersDialog', () => {
   });
 
   it('should clear the error once a character is changed', () => {
-    two_characters_named('Dave');
+    twoCharactersNamed('Dave');
     dialog.close();
 
-    dialog.rename_character(state.characters()[1].id, 'Eve');
+    dialog.renameCharacter(state.characters()[1].id, 'Eve');
 
     expect(dialog.error()).toBeNull();
   });
 
   it('should close once the duplicate has been renamed', () => {
-    two_characters_named('Dave');
-    dialog.rename_character(state.characters()[1].id, 'Sam');
+    twoCharactersNamed('Dave');
+    dialog.renameCharacter(state.characters()[1].id, 'Sam');
 
     dialog.close();
 
@@ -85,7 +85,7 @@ describe('CharactersDialog', () => {
   });
 
   it('should stop Esc while there are problems', () => {
-    two_characters_named('Dave');
+    twoCharactersNamed('Dave');
     const esc = new Event('cancel', { cancelable: true });
 
     compiled.querySelector('dialog')!.dispatchEvent(esc);
@@ -94,7 +94,7 @@ describe('CharactersDialog', () => {
   });
 
   it('should let Esc close the popup when there are no problems', () => {
-    dialog.add_character();
+    dialog.addCharacter();
     const esc = new Event('cancel', { cancelable: true });
 
     compiled.querySelector('dialog')!.dispatchEvent(esc);
@@ -103,27 +103,27 @@ describe('CharactersDialog', () => {
   });
 
   it('should select an emotion as soon as it is added', () => {
-    dialog.add_character();
+    dialog.addCharacter();
 
-    dialog.add_emotion();
-    dialog.add_emotion();
+    dialog.addEmotion();
+    dialog.addEmotion();
 
-    expect(dialog.selected_emotion_id()).toBe(state.characters()[0].emotions[1].id);
+    expect(dialog.selectedEmotionId()).toBe(state.characters()[0].emotions[1].id);
   });
 
   it('should flag two emotions with the same name and stop the popup closing', () => {
-    dialog.add_character();
-    dialog.add_emotion();
-    dialog.add_emotion();
+    dialog.addCharacter();
+    dialog.addEmotion();
+    dialog.addEmotion();
     const [first, second] = state.characters()[0].emotions;
 
-    dialog.select_emotion(first.id);
-    dialog.rename_emotion('happy');
-    dialog.select_emotion(second.id);
-    dialog.rename_emotion(' Happy ');
+    dialog.selectEmotion(first.id);
+    dialog.renameEmotion('happy');
+    dialog.selectEmotion(second.id);
+    dialog.renameEmotion(' Happy ');
     dialog.close();
 
-    expect(dialog.duplicate_emotion_keys().has('happy')).toBe(true);
+    expect(dialog.duplicateEmotionKeys().has('happy')).toBe(true);
     expect(dialog.problems()).toContain(
       'An emotion has no name, or a character has two emotions with the same name.',
     );
@@ -131,48 +131,48 @@ describe('CharactersDialog', () => {
   });
 
   it('should put a dropped or uploaded image on the selected emotion', async () => {
-    dialog.add_character();
-    dialog.add_emotion();
+    dialog.addCharacter();
+    dialog.addEmotion();
 
-    expect(await dialog.set_image_from_file(png())).toBe(true);
+    expect(await dialog.setImageFromFile(png())).toBe(true);
 
     // the story only holds a reference with no url yet, the picture is shown from a local blob: URL
     const image = state.characters()[0].emotions[0].image;
     expect(image).toEqual({ asset_id: expect.any(String), url: null });
-    expect(dialog.image_url_of(state.characters()[0].emotions[0])!.startsWith('blob:')).toBe(true);
+    expect(dialog.imageUrlOf(state.characters()[0].emotions[0])!.startsWith('blob:')).toBe(true);
   });
 
   it('should leave the picture out when another story is opened while it is stored', async () => {
-    dialog.add_character();
-    dialog.add_emotion();
+    dialog.addCharacter();
+    dialog.addEmotion();
     const images = TestBed.inject(ImageService);
-    vi.spyOn(images, 'prepare_image').mockImplementation(async (file) => {
-      await state.open_story('story-2'); // the writer switches stories during the conversion
+    vi.spyOn(images, 'prepareImage').mockImplementation(async (file) => {
+      await state.openStory('story-2'); // the writer switches stories during the conversion
       return file;
     });
 
-    expect(await dialog.set_image_from_file(png())).toBe(false);
-    expect(state.story_id()).toBe('story-2');
+    expect(await dialog.setImageFromFile(png())).toBe(false);
+    expect(state.storyId()).toBe('story-2');
     expect(state.characters()).toEqual([]);
   });
 
   it('should reject an image that is not a jpg or png', async () => {
-    dialog.add_character();
-    dialog.add_emotion();
+    dialog.addCharacter();
+    dialog.addEmotion();
     const text = new File(['x'], 'notes.txt', { type: 'text/plain' });
 
-    expect(await dialog.set_image_from_file(text)).toBe(false);
+    expect(await dialog.setImageFromFile(text)).toBe(false);
     expect(dialog.error()).toBe('Please choose a jpg or png file.');
     expect(state.characters()[0].emotions[0].image).toBeNull();
   });
 
   it('should start a new picture centred at 100% when one replaces another', async () => {
-    dialog.add_character();
-    dialog.add_emotion();
-    await dialog.set_image_from_file(png());
-    dialog.set_placement({ x: 20, y: 20, zoom: 200 });
+    dialog.addCharacter();
+    dialog.addEmotion();
+    await dialog.setImageFromFile(png());
+    dialog.setPlacement({ x: 20, y: 20, zoom: 200 });
 
-    await dialog.set_image_from_file(png('another.png'));
+    await dialog.setImageFromFile(png('another.png'));
 
     expect(state.characters()[0].emotions[0]).toMatchObject({
       portrait_x: 0,
@@ -182,10 +182,10 @@ describe('CharactersDialog', () => {
   });
 
   it('should store the placement the image editor reports on the selected emotion', () => {
-    dialog.add_character();
-    dialog.add_emotion();
+    dialog.addCharacter();
+    dialog.addEmotion();
 
-    dialog.set_placement({ x: -7.5, y: 12, zoom: 220 });
+    dialog.setPlacement({ x: -7.5, y: 12, zoom: 220 });
 
     expect(state.characters()[0].emotions[0]).toMatchObject({
       portrait_x: -7.5,
@@ -195,11 +195,11 @@ describe('CharactersDialog', () => {
   });
 
   it('should remove the portrait but keep the emotion', async () => {
-    dialog.add_character();
-    dialog.add_emotion();
-    await dialog.set_image_from_file(png());
+    dialog.addCharacter();
+    dialog.addEmotion();
+    await dialog.setImageFromFile(png());
 
-    dialog.delete_image();
+    dialog.deleteImage();
 
     expect(state.characters()[0].emotions[0]).toMatchObject({
       emotion: 'Emotion 1',
@@ -209,50 +209,50 @@ describe('CharactersDialog', () => {
 
   describe('picture problems', () => {
     // the red message under the picture, or null if there isn't one
-    function problem_text() {
+    function problemText() {
       fixture.detectChanges();
       return compiled.querySelector('.image-problem')?.textContent ?? null;
     }
 
     it('should show no message under a picture that was saved', async () => {
-      dialog.add_character();
-      dialog.add_emotion();
-      await dialog.set_image_from_file(png());
+      dialog.addCharacter();
+      dialog.addEmotion();
+      await dialog.setImageFromFile(png());
 
-      expect(problem_text()).toBeNull();
+      expect(problemText()).toBeNull();
     });
 
     it('should say so in red under the picture when it could not be saved', async () => {
-      dialog.add_character();
-      dialog.add_emotion();
+      dialog.addCharacter();
+      dialog.addEmotion();
       vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
         throw new Error('full');
       });
 
-      await dialog.set_image_from_file(png());
+      await dialog.setImageFromFile(png());
       vi.restoreAllMocks();
 
-      expect(problem_text()).toContain("couldn't be saved");
+      expect(problemText()).toContain("couldn't be saved");
     });
 
     it('should say so when the picture could not be found', () => {
-      dialog.add_character();
-      dialog.add_emotion();
+      dialog.addCharacter();
+      dialog.addEmotion();
       // e.g. it was never saved, and the page has been reloaded since
-      const emotion_id = state.characters()[0].emotions[0].id;
+      const emotionId = state.characters()[0].emotions[0].id;
       state.characters.update(([c]) => [
         { ...c, emotions: [{ ...c.emotions[0], image: { asset_id: 'lost', url: null } }] },
       ]);
-      dialog.select_emotion(emotion_id);
+      dialog.selectEmotion(emotionId);
 
-      expect(problem_text()).toContain('could not be found');
+      expect(problemText()).toContain('could not be found');
     });
   });
 
   it('should show the first emotion portrait as the character thumbnail', async () => {
-    dialog.add_character();
-    dialog.add_emotion();
-    await dialog.set_image_from_file(png());
+    dialog.addCharacter();
+    dialog.addEmotion();
+    await dialog.setImageFromFile(png());
     fixture.detectChanges();
 
     const thumbnail = compiled.querySelector(
@@ -262,10 +262,10 @@ describe('CharactersDialog', () => {
   });
 
   it('should draw the emotion thumbnail with the same offset and zoom', async () => {
-    dialog.add_character();
-    dialog.add_emotion();
-    await dialog.set_image_from_file(png());
-    dialog.set_placement({ x: 10, y: -5, zoom: 150 });
+    dialog.addCharacter();
+    dialog.addEmotion();
+    await dialog.setImageFromFile(png());
+    dialog.setPlacement({ x: 10, y: -5, zoom: 150 });
     fixture.detectChanges();
 
     // the centre (50%) plus the offsets: 50 + 10 = 60% across, 50 - 5 = 45% down
@@ -276,26 +276,26 @@ describe('CharactersDialog', () => {
   });
 
   it('should remove the selected character once the delete is confirmed', () => {
-    dialog.add_character();
-    dialog.add_character();
-    dialog.select_character(state.characters()[0].id);
+    dialog.addCharacter();
+    dialog.addCharacter();
+    dialog.selectCharacter(state.characters()[0].id);
 
-    dialog.remove_selected_character();
+    dialog.removeSelectedCharacter();
 
     expect(state.characters().map((c) => c.name)).toEqual(['Character 2']);
-    expect(dialog.selected_character_id()).toBeNull();
+    expect(dialog.selectedCharacterId()).toBeNull();
   });
 
   describe('through the buttons and boxes', () => {
     // finds a button by the words on it
-    function button_named(text: string): HTMLButtonElement | undefined {
+    function buttonNamed(text: string): HTMLButtonElement | undefined {
       return Array.from(compiled.querySelectorAll('button')).find(
         (button) => button.textContent?.trim() === text,
       ) as HTMLButtonElement | undefined;
     }
 
     function click(text: string) {
-      button_named(text)!.click();
+      buttonNamed(text)!.click();
       fixture.detectChanges();
     }
 
@@ -329,7 +329,7 @@ describe('CharactersDialog', () => {
       first.click();
       fixture.detectChanges();
 
-      expect(dialog.selected_character_id()).toBe(state.characters()[0].id);
+      expect(dialog.selectedCharacterId()).toBe(state.characters()[0].id);
     });
 
     it('should rename a character and describe it from the boxes in the middle column', () => {
@@ -375,15 +375,15 @@ describe('CharactersDialog', () => {
       first.click();
       fixture.detectChanges();
 
-      expect(dialog.selected_emotion_id()).toBe(state.characters()[0].emotions[0].id);
+      expect(dialog.selectedEmotionId()).toBe(state.characters()[0].emotions[0].id);
     });
 
     it('should tell the writer when two characters share a name', () => {
       click('Add character');
       click('Add character');
 
-      dialog.rename_character(state.characters()[0].id, 'Dave');
-      dialog.rename_character(state.characters()[1].id, 'Dave');
+      dialog.renameCharacter(state.characters()[0].id, 'Dave');
+      dialog.renameCharacter(state.characters()[1].id, 'Dave');
       fixture.detectChanges();
 
       expect(compiled.querySelector('.modal-warning')!.textContent).toContain(
@@ -432,7 +432,7 @@ describe('CharactersDialog', () => {
       click('Add character');
       click('Add emotion');
       click('Add emotion');
-      dialog.select_emotion(state.characters()[0].emotions[0].id);
+      dialog.selectEmotion(state.characters()[0].emotions[0].id);
       fixture.detectChanges();
       click('Delete emotion');
 
@@ -440,7 +440,7 @@ describe('CharactersDialog', () => {
       click('Delete');
 
       expect(rows('.emotion-list')).toEqual(['Emotion 2']);
-      expect(dialog.selected_emotion_id()).toBeNull();
+      expect(dialog.selectedEmotionId()).toBeNull();
       expect(state.characters()).toHaveLength(1);
     });
 
@@ -451,7 +451,7 @@ describe('CharactersDialog', () => {
 
       click('Hide outline');
       expect(compiled.querySelector('.silhouette')).toBeNull();
-      expect(button_named('Show outline')).toBeDefined();
+      expect(buttonNamed('Show outline')).toBeDefined();
 
       click('Show outline');
       expect(compiled.querySelector('.silhouette')).not.toBeNull();
@@ -466,11 +466,11 @@ describe('CharactersDialog', () => {
 
     it('should show the picture error when the file cannot be read', async () => {
       const images = TestBed.inject(ImageService);
-      vi.spyOn(images, 'prepare_image').mockRejectedValue(new Error('The file is damaged.'));
+      vi.spyOn(images, 'prepareImage').mockRejectedValue(new Error('The file is damaged.'));
       click('Add character');
       click('Add emotion');
 
-      await dialog.set_image_from_file(png());
+      await dialog.setImageFromFile(png());
       fixture.detectChanges();
 
       expect(compiled.querySelector('.modal-error')!.textContent).toContain('The file is damaged.');
@@ -478,11 +478,11 @@ describe('CharactersDialog', () => {
 
     it('should use a general message when the read fails with something that is not an error', async () => {
       const images = TestBed.inject(ImageService);
-      vi.spyOn(images, 'prepare_image').mockRejectedValue('oops');
+      vi.spyOn(images, 'prepareImage').mockRejectedValue('oops');
       click('Add character');
       click('Add emotion');
 
-      await dialog.set_image_from_file(png());
+      await dialog.setImageFromFile(png());
 
       expect(dialog.error()).toBe('Could not read the image.');
     });
@@ -491,20 +491,20 @@ describe('CharactersDialog', () => {
       click('Add character');
       const before = JSON.stringify(state.characters());
 
-      dialog.rename_emotion('x');
-      dialog.delete_image();
-      dialog.remove_selected_emotion();
-      dialog.set_placement({ x: 5, y: 5, zoom: 200 });
+      dialog.renameEmotion('x');
+      dialog.deleteImage();
+      dialog.removeSelectedEmotion();
+      dialog.setPlacement({ x: 5, y: 5, zoom: 200 });
 
       expect(JSON.stringify(state.characters())).toBe(before);
     });
 
     it('should do nothing for emotion actions when no character is selected', () => {
-      dialog.add_emotion();
-      dialog.rename_emotion('x');
-      dialog.delete_image();
-      dialog.remove_selected_emotion();
-      dialog.remove_selected_character();
+      dialog.addEmotion();
+      dialog.renameEmotion('x');
+      dialog.deleteImage();
+      dialog.removeSelectedEmotion();
+      dialog.removeSelectedCharacter();
 
       expect(state.characters()).toEqual([]);
     });
@@ -512,17 +512,17 @@ describe('CharactersDialog', () => {
     it('should not put a picture on a character with no emotion selected', async () => {
       click('Add character');
 
-      expect(await dialog.set_image_from_file(png())).toBe(false);
+      expect(await dialog.setImageFromFile(png())).toBe(false);
       expect(state.characters()[0].emotions).toEqual([]);
     });
   });
 
   it('should close the popup when Close is pressed and there are no problems', () => {
-    const close_button = Array.from(compiled.querySelectorAll('button')).find(
+    const closeButton = Array.from(compiled.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'Close',
     )!;
 
-    close_button.click();
+    closeButton.click();
 
     expect(HTMLDialogElement.prototype.close).toHaveBeenCalled();
   });

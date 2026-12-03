@@ -33,7 +33,7 @@
       type="button"
       class="primary-button write-story-button"
       [disabled]="creating()"
-      (click)="isSignedIn() ? write_story() : accountMenu.openSignIn('signIn')"
+      (click)="isSignedIn() ? writeStory() : accountMenu.openSignIn('signIn')"
     >
       {{ creating() ? 'Creating...' : 'Write Story' }}
     </button>

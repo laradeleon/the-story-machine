@@ -203,7 +203,7 @@ describe('toJSON', () => {
 
     //the arrow function matters, without it the error is thrown before expect can catch it
     expect(() => toJSON(input, info, characters)).toThrow(
-      errors.format_error(ErrorKind.FlagAlreadyExists, 3).message,
+      errors.formatError(ErrorKind.FlagAlreadyExists, 3).message,
     );
   });
 
@@ -211,7 +211,7 @@ describe('toJSON', () => {
     const input = story([{ kind: 'GotoNode', lineNumber: 1, destination: 'nowhere' }]);
 
     expect(() => toJSON(input, info, characters)).toThrow(
-      errors.format_error(ErrorKind.FlagDoesNotExist, 1).message,
+      errors.formatError(ErrorKind.FlagDoesNotExist, 1).message,
     );
   });
 
@@ -228,7 +228,7 @@ describe('toJSON', () => {
 
     //the error uses the option's line number, not the choice's
     expect(() => toJSON(input, info, characters)).toThrow(
-      errors.format_error(ErrorKind.FlagDoesNotExist, 2).message,
+      errors.formatError(ErrorKind.FlagDoesNotExist, 2).message,
     );
   });
 
@@ -239,7 +239,7 @@ describe('toJSON', () => {
     ]);
 
     expect(() => toJSON(input, info, characters)).toThrow(
-      errors.format_error(ErrorKind.CharacterDoesNotExist, 2, 'Arthur').message,
+      errors.formatError(ErrorKind.CharacterDoesNotExist, 2, 'Arthur').message,
     );
   });
 
@@ -247,7 +247,7 @@ describe('toJSON', () => {
     const input = story([{ kind: 'DialogueNode', lineNumber: 1, speaker: 'logan', text: '"Hi!"' }]);
 
     expect(() => toJSON(input, info, characters)).toThrow(
-      errors.format_error(ErrorKind.CharacterDoesNotExist, 1, 'logan').message,
+      errors.formatError(ErrorKind.CharacterDoesNotExist, 1, 'logan').message,
     );
   });
 
