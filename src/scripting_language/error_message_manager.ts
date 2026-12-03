@@ -12,6 +12,8 @@ export enum ErrorKind {
   UnterminatedDialogue = 'unterminated_dialogue',
   MissingEmotion = 'missing_emotion',
   EmotionWithoutSpeaker = 'emotion_without_speaker',
+  MissingClosingParen = 'missing_closing_parentheses',
+  MalformedEnterOrExit = 'malformed_enter_or_exit',
 
   // parser.ts
   UnexpectedToken = 'unexpected_token',
@@ -45,6 +47,10 @@ const messageTemplates: Record<ErrorKind, (line: number, ...details: string[]) =
     `Line ${line} starts a dialogue and expects an emotion after "is", please add an emotion or remove "is". Emotion syntax: Character name is emotion: "dialogue"'`,
   [ErrorKind.EmotionWithoutSpeaker]: (line) =>
     `Line ${line} starts a dialogue and expects a character name preceeding "is", please add a name or remove "is" and emotion. Emotion syntax: Character name is emotion: "dialogue"'`,
+  [ErrorKind.MissingClosingParen]: (line) =>
+    `Line ${line} starts a Enter/Exit scene action but is missing a closing parentheses. Enter/Exit syntax: (enter Character_Name) OR (exit Character_name)'`,
+  [ErrorKind.MalformedEnterOrExit]: (line) =>
+    `Line ${line} starts a Enter/Exit scene action but is malformed, please refer to the valid syntax. Enter/Exit syntax: (enter Character_Name) OR (exit Character_name)'`,
 
   // parser.ts
   [ErrorKind.UnexpectedToken]: (line, token) => `Line ${line} has an unexpected token: '${token}'`,

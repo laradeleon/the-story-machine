@@ -174,13 +174,31 @@ describe('tokenize', () => {
 
   it('throws an error when dialogue is missing its closing quote at EOF', () => {
     expect(() => tokenize('Grandpa: "Hello')).toThrow(
-      errors.formatError(ErrorKind.UnterminatedDialogue, 1, 'choice:', '->', '#', 'end').message,
+      errors.formatError(
+        ErrorKind.UnterminatedDialogue,
+        1,
+        'choice:',
+        '->',
+        '#',
+        'end',
+        '(',
+        'background:',
+      ).message,
     );
   });
 
   it('throws an error when dialogue is cut off by a reserved statement', () => {
     expect(() => tokenize('Grandpa: "Hello\n# flag')).toThrow(
-      errors.formatError(ErrorKind.UnterminatedDialogue, 1, 'choice:', '->', '#', 'end').message,
+      errors.formatError(
+        ErrorKind.UnterminatedDialogue,
+        1,
+        'choice:',
+        '->',
+        '#',
+        'end',
+        '(',
+        'background:',
+      ).message,
     );
   });
 

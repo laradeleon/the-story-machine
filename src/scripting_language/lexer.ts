@@ -2,7 +2,7 @@ import { ErrorKind, ErrorMessageManager } from './error_message_manager.ts';
 
 const errors = new ErrorMessageManager();
 
-const reservedStatements: string[] = ['choice:', '->', '#', 'end']; //keep all lowercase for case insenitivity, these strings can never be used to start dialogue in multiline dialogue
+const reservedStatements: string[] = ['choice:', '->', '#', 'end', '(', 'background:']; //keep all lowercase for case insenitivity, these strings can never be used to start dialogue in multiline dialogue
 //TokenType: All of the types of data that we want present in our scripting language,
 //in this case we want things like characters, dialogue, prose, backgrounds, bgm, etc...
 export enum TokenType {
@@ -11,6 +11,9 @@ export enum TokenType {
   DialogueSpeaker,
   DialogueText,
   DialogueEmotion, //used to control shown character portrait with dialogue
+  Exit, //used to make characters leave the scene
+  Enter, //used to make characters leave the scene
+  Background, //used to change the scene background
   Prose,
   Goto,
   Flag, // denoted by "#"
@@ -130,7 +133,9 @@ export function tokenize(sourceCode: string): Token[] {
 
     const lowercaseLine = src[0].toLowerCase(); //make sure we are case insensitive
 
-    if (lowercaseLine.startsWith('choice:')) {
+    if (lowercaseLine.startsWith('//')) {
+      src.shift(); //skip right over comment line
+    } else if (lowercaseLine.startsWith('choice:')) {
       let numChoices = 0;
       //this line is the start of a choice selection
       tokens.push(token(lineNum++, src.shift(), TokenType.ChoiceStart)); //need lineNum++ since we evaluate choices next and linenumber will not be accurate without updating
@@ -161,6 +166,33 @@ export function tokenize(sourceCode: string): Token[] {
         throw errors.formatError(ErrorKind.MissingFlagName, lineNum);
       }
       tokens.push(token(lineNum, flagName, TokenType.Flag));
+    } else if (lowercaseLine.startsWith('(')) {
+      //this line contains a enter/exit token: (exit character_name)
+      //check clause is closed
+      if (!lowercaseLine.endsWith(')')) {
+        //throw missing closing paren error
+        throw errors.formatError(ErrorKind.MissingClosingParen, lineNum);
+      }
+      //check proper enter/exit format
+      const information = src[0].substring(1, lowercaseLine.length - 1).trim(); //get rid of parentheses
+      const actionAndName = information.match(/^(\S*)\s+(.*)$/);
+
+      //make sure non-null match
+      if (!actionAndName || !actionAndName[1] || !actionAndName[2]) {
+        throw errors.formatError(ErrorKind.MalformedEnterOrExit, lineNum);
+      }
+      const action = actionAndName[1];
+      const characterName = actionAndName[2];
+
+      //check if allowed action is present
+      if (action === 'exit') {
+        tokens.push(token(lineNum, characterName, TokenType.Exit));
+      } else if (action === 'enter') {
+        tokens.push(token(lineNum, characterName, TokenType.Enter));
+      } else {
+        throw errors.formatError(ErrorKind.MalformedEnterOrExit, lineNum);
+      }
+      src.shift(); //move array forward in happy path
     } else if (lowercaseLine == 'end') {
       //this line is an END token if the whole line is "END/end"
       tokens.push(token(lineNum, src.shift(), TokenType.End));
