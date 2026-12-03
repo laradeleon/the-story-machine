@@ -10,6 +10,7 @@ export enum TokenType {
   ChoiceOption,
   DialogueSpeaker,
   DialogueText,
+  DialogueEmotion, //used to control shown character portrait with dialogue
   Prose,
   Goto,
   Flag, // denoted by "#"
@@ -25,6 +26,27 @@ export interface Token {
 
 function token(lineNumber: number, value = '', type: TokenType): Token {
   return { lineNumber, value, type };
+}
+
+function extractEmotion(characterString: string, tokens: Token[], lineNum: number): boolean {
+  const extraction = characterString.match(/^(.*?)\s*\bis\b\s*(.*)$/); //splits on the word " is " including whitespace
+  if (extraction) {
+    //error checking here for unexpected emotion syntax
+    //if no emotion is provied but "is" keyword was there
+    if (!extraction[2]?.trim()) {
+      //throw no emotion provided here
+      throw errors.formatError(ErrorKind.MissingEmotion, lineNum);
+    } else if (!extraction[1]?.trim()) {
+      //we tried to set an emotion without a speaker
+      throw errors.formatError(ErrorKind.EmotionWithoutSpeaker, lineNum);
+    }
+
+    tokens.push(token(lineNum, extraction[1].trim(), TokenType.DialogueSpeaker));
+    tokens.push(token(lineNum, extraction[2].trim(), TokenType.DialogueEmotion));
+    return true;
+  } else {
+    return false;
+  }
 }
 
 //a function to build multi line dialogue
@@ -170,11 +192,16 @@ export function tokenize(sourceCode: string): Token[] {
       if (dialogueMatch) {
         if (dialogueMatch && !dialogueMatch[2]) {
           //no dialogue text provided, this is only a speaker switch
-          tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          if (extractEmotion(dialogueMatch[1].trim(), tokens, lineNum) == false) {
+            tokens.push(token(lineNum, dialogueMatch[1].trim(), TokenType.DialogueSpeaker));
+          }
           src.shift();
         } else {
           //we have some dialogue
-          tokens.push(token(lineNum, dialogueMatch[1], TokenType.DialogueSpeaker));
+          if (extractEmotion(dialogueMatch[1].trim(), tokens, lineNum) == false) {
+            tokens.push(token(lineNum, dialogueMatch[1].trim(), TokenType.DialogueSpeaker));
+          }
+
           if (!dialogueMatch[2].startsWith('"')) {
             //make sure open quotations are used
             throw errors.formatError(ErrorKind.MissingOpenQuotation, lineNum);

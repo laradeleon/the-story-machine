@@ -10,6 +10,8 @@ export enum ErrorKind {
   MissingGotoDestination = 'missing_goto_destination',
   MissingOpenQuotation = 'missing_open_quotation',
   UnterminatedDialogue = 'unterminated_dialogue',
+  MissingEmotion = 'missing_emotion',
+  EmotionWithoutSpeaker = 'emotion_without_speaker',
 
   // parser.ts
   UnexpectedToken = 'unexpected_token',
@@ -39,6 +41,10 @@ const messageTemplates: Record<ErrorKind, (line: number, ...details: string[]) =
     `Line ${line} has dialogue that is missing a closing quotation mark. Also make sure no dialogue line begins with reserved statements: '${reservedStatements.join(', ')}'`,
   [ErrorKind.NoChoicesProvided]: (line) =>
     `Line ${line} starts a choice block but has zero choices, please add choices. Choice syntax: choice text -> destination flag'`,
+  [ErrorKind.MissingEmotion]: (line) =>
+    `Line ${line} starts a dialogue and expects an emotion after "is", please add an emotion or remove "is". Emotion syntax: Character name is emotion: "dialogue"'`,
+  [ErrorKind.EmotionWithoutSpeaker]: (line) =>
+    `Line ${line} starts a dialogue and expects a character name preceeding "is", please add a name or remove "is" and emotion. Emotion syntax: Character name is emotion: "dialogue"'`,
 
   // parser.ts
   [ErrorKind.UnexpectedToken]: (line, token) => `Line ${line} has an unexpected token: '${token}'`,

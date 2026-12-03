@@ -189,4 +189,67 @@ describe('tokenize', () => {
       errors.formatError(ErrorKind.NoChoicesProvided, 1).message,
     );
   });
+
+  // ---------- Emotions ----------
+
+  it('extracts character and emotion from the speaker prefix before the colon', () => {
+    const tokens = tokenize('Alice is happy: "Hello."');
+
+    expect(tokens).toEqual([
+      tok(1, 'Alice', TokenType.DialogueSpeaker),
+      tok(1, 'happy', TokenType.DialogueEmotion),
+      tok(1, '"Hello."', TokenType.DialogueText),
+      tok(2, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('splits only on the first "is" when the emotion phrase contains "is"', () => {
+    const tokens = tokenize('Alice is sure this is fine: "Totally fine."');
+
+    expect(tokens).toEqual([
+      tok(1, 'Alice', TokenType.DialogueSpeaker),
+      tok(1, 'sure this is fine', TokenType.DialogueEmotion),
+      tok(1, '"Totally fine."', TokenType.DialogueText),
+      tok(2, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('keeps line numbers consistent when dialogue with an emotion spans multiple lines', () => {
+    const tokens = tokenize('Alice is happy: "Hello\nthere."\nThe sun rises.');
+
+    expect(tokens).toEqual([
+      tok(1, 'Alice', TokenType.DialogueSpeaker),
+      tok(1, 'happy', TokenType.DialogueEmotion),
+      tok(1, '"Hello there."', TokenType.DialogueText),
+      tok(3, 'The sun rises.', TokenType.Prose),
+      tok(4, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('treats lines with "is" but no colon as plain prose', () => {
+    const tokens = tokenize('Alice is happy');
+
+    expect(tokens).toEqual([
+      tok(1, 'Alice is happy', TokenType.Prose),
+      tok(2, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('throws an error when "is" is present in the speaker section with no emotion before the colon', () => {
+    expect(() => tokenize('Alice is: "Hello."')).toThrow(
+      errors.formatError(ErrorKind.MissingEmotion, 1).message,
+    );
+  });
+
+  it('throws an error when an emotion change has no speaker name', () => {
+    expect(() => tokenize('is happy: "Hello."')).toThrow(
+      errors.formatError(ErrorKind.EmotionWithoutSpeaker, 1).message,
+    );
+  });
+
+  it('throws an error when an emotion change has no speaker name even after another character spoke', () => {
+    expect(() => tokenize('Grandpa: "Hello."\nis angry: "Hey!"')).toThrow(
+      errors.formatError(ErrorKind.EmotionWithoutSpeaker, 2).message,
+    );
+  });
 });

@@ -24,6 +24,7 @@ export interface StoryNode extends BaseNode {
 export interface DialogueNode extends BaseNode {
   kind: 'DialogueNode';
   speaker: string;
+  emotion: string;
   text: string;
 }
 
