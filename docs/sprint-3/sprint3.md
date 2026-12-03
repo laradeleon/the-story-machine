@@ -31,6 +31,13 @@ Dependabot reported a [critical vulnerability in `cross-spawn`](https://github.c
 
 We didn't reject any findings as false positives.
 
+### Updates we decided not to address
+
+Dependabot also opened pull requests to update things that had no open security alerts. We closed two of them:
+
+- **TypeScript 6 to 7 ([#135](https://github.com/laradeleon/the-story-machine/pull/135)):** our version of Angular only works with TypeScript 6 so `npm ci` failed with TypeScript 7. We can't update until Angular supports it.
+- **`azure/login` v2 to v3 ([#129](https://github.com/laradeleon/the-story-machine/pull/129)):** our CD workflow uses this action to log in to Azure and deploy the live site. v2 still works, so we believe it is best to just keep it instead of risking a failed deployment right before the deadline.
+
 ### Backend
 
 [TODO]
