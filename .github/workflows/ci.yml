@@ -51,7 +51,7 @@ jobs:
       # keeps the full html report downloadable from the run page
       - name: Upload coverage report
         if: always() && hashFiles('coverage/the-story-machine/coverage-summary.json') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: coverage/
