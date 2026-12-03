@@ -2,22 +2,22 @@
 import { CharacterRequest, CharacterResponse, EmotionResponse } from '../../models/api';
 import { AssetRef } from '../../models/asset';
 import { Character, Emotion } from '../../models/story';
-import { default_placement, Placement } from './placement';
+import { defaultPlacement, Placement } from './placement';
 
-export function new_id(): string {
+export function newId(): string {
   return crypto.randomUUID();
 }
 
-export function name_key(name: string): string {
+export function nameKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
-// the name_keys that appear more than once
-export function duplicated_keys(names: string[]): Set<string> {
+// the nameKeys that appear more than once
+export function duplicatedKeys(names: string[]): Set<string> {
   const seen = new Set<string>();
   const duplicates = new Set<string>();
   for (const name of names) {
-    const key = name_key(name);
+    const key = nameKey(name);
     if (seen.has(key)) {
       duplicates.add(key);
     }
@@ -27,32 +27,32 @@ export function duplicated_keys(names: string[]): Set<string> {
 }
 
 // the first free name, e.g. "Character 2" when "Character 1" and "Character 3" exist
-export function next_name(prefix: string, existing: string[]): string {
-  const taken = new Set(existing.map(name_key));
+export function nextName(prefix: string, existing: string[]): string {
+  const taken = new Set(existing.map(nameKey));
   let number = 1;
-  while (taken.has(name_key(`${prefix} ${number}`))) {
+  while (taken.has(nameKey(`${prefix} ${number}`))) {
     number++;
   }
   return `${prefix} ${number}`;
 }
 
 // an emotion's portrait_x, portrait_y and zoom as the image editor's placement
-export function placement_of(emotion?: Emotion): Placement {
+export function placementOf(emotion?: Emotion): Placement {
   if (!emotion) {
-    return { ...default_placement };
+    return { ...defaultPlacement };
   }
   return { x: emotion.portrait_x, y: emotion.portrait_y, zoom: emotion.zoom };
 }
 
-export function placement_fields(placement: Placement) {
+export function placementFields(placement: Placement) {
   return { portrait_x: placement.x, portrait_y: placement.y, zoom: placement.zoom };
 }
 
 // a new character called "Character 1", "Character 2", ...
-export function new_character(characters: Character[]): Character {
+export function newCharacter(characters: Character[]): Character {
   return {
-    id: new_id(),
-    name: next_name(
+    id: newId(),
+    name: nextName(
       'Character',
       characters.map((c) => c.name),
     ),
@@ -62,21 +62,21 @@ export function new_character(characters: Character[]): Character {
 }
 
 // a new emotion called "Emotion 1", "Emotion 2", ... with no picture
-export function new_emotion(emotions: Emotion[]): Emotion {
+export function newEmotion(emotions: Emotion[]): Emotion {
   return {
-    id: new_id(),
-    emotion: next_name(
+    id: newId(),
+    emotion: nextName(
       'Emotion',
       emotions.map((e) => e.emotion),
     ),
     image: null,
-    ...placement_fields(default_placement),
+    ...placementFields(defaultPlacement),
   };
 }
 
 // ---- changes: each gives back a new list so signals notice, an unknown id changes nothing
 
-export function update_character(
+export function updateCharacter(
   characters: Character[],
   id: string,
   change: (character: Character) => Character,
@@ -85,57 +85,57 @@ export function update_character(
 }
 
 // changes one emotion of one character
-export function update_emotion(
+export function updateEmotion(
   characters: Character[],
-  character_id: string,
-  emotion_id: string,
+  characterId: string,
+  emotionId: string,
   change: (emotion: Emotion) => Emotion,
 ): Character[] {
-  return update_character(characters, character_id, (character) => ({
+  return updateCharacter(characters, characterId, (character) => ({
     ...character,
-    emotions: character.emotions.map((e) => (e.id === emotion_id ? change(e) : e)),
+    emotions: character.emotions.map((e) => (e.id === emotionId ? change(e) : e)),
   }));
 }
 
-export function remove_character(characters: Character[], id: string): Character[] {
+export function removeCharacter(characters: Character[], id: string): Character[] {
   return characters.filter((c) => c.id !== id);
 }
 
 // takes an emotion out of a character
-export function remove_emotion(
+export function removeEmotion(
   characters: Character[],
-  character_id: string,
-  emotion_id: string,
+  characterId: string,
+  emotionId: string,
 ): Character[] {
-  return update_character(characters, character_id, (character) => ({
+  return updateCharacter(characters, characterId, (character) => ({
     ...character,
-    emotions: character.emotions.filter((e) => e.id !== emotion_id),
+    emotions: character.emotions.filter((e) => e.id !== emotionId),
   }));
 }
 
 // gives the picture its Azure url wherever it's used
-export function set_image_url(characters: Character[], asset_id: string, url: string): Character[] {
+export function setImageUrl(characters: Character[], assetId: string, url: string): Character[] {
   return characters.map((character) => ({
     ...character,
     emotions: character.emotions.map((e) =>
-      e.image?.asset_id === asset_id ? { ...e, image: { asset_id, url } } : e,
+      e.image?.asset_id === assetId ? { ...e, image: { asset_id: assetId, url } } : e,
     ),
   }));
 }
 
 // ---- reading the list
 
-export function find_emotion(
+export function findEmotion(
   characters: Character[],
-  character_id: string,
-  emotion_id: string,
+  characterId: string,
+  emotionId: string,
 ): Emotion | null {
-  const character = characters.find((c) => c.id === character_id);
-  return character?.emotions.find((e) => e.id === emotion_id) ?? null;
+  const character = characters.find((c) => c.id === characterId);
+  return character?.emotions.find((e) => e.id === emotionId) ?? null;
 }
 
 // every picture the characters use
-export function images_of(characters: Character[]): AssetRef[] {
+export function imagesOf(characters: Character[]): AssetRef[] {
   return characters.flatMap((character) =>
     character.emotions.flatMap((emotion) => (emotion.image ? [emotion.image] : [])),
   );
@@ -160,14 +160,14 @@ export function portrait_of(
 
 // the characters as PATCH /story/:id takes them. names are trimmed because the backend trims
 // them too, and the script's dialogue has to match them exactly.
-// blank or repeated names get a 400, character_problems stops the popup closing with those.
+// blank or repeated names get a 400, characterProblems stops the popup closing with those.
 // what changes once the backend has emotions:
 // - id: stays out, the backend finds characters by name and emotions by their emotion name
 // - description: no change, '' is sent as null like the story JSON docs
 // - image: becomes the Azure url, waiting for any picture still only stored locally (no url yet)
 // - portrait_x, portrait_y, zoom: sent as they are, the backend only allows null for now
 // - "default": stays out, the backend adds it to every character itself
-export function to_character_requests(characters: Character[]): CharacterRequest[] {
+export function toCharacterRequests(characters: Character[]): CharacterRequest[] {
   return characters.map((character) => ({
     name: character.name.trim(),
     description: character.description.trim() || null,
@@ -180,64 +180,64 @@ export function to_character_requests(characters: Character[]): CharacterRequest
 // the emotion the backend adds to every character
 export const DEFAULT_EMOTION = 'default';
 
-// the characters from GET /story/:id as the popup holds them, the reverse of to_character_requests.
+// the characters from GET /story/:id as the popup holds them, the reverse of toCharacterRequests.
 // the backend has no ids or pictures yet, so a character or emotion with the same name in existing
 // keeps its id, picture and placement. "default" is left out unless the writer made it themselves
-export function from_character_responses(
+export function fromCharacterResponses(
   responses: CharacterResponse[],
   existing: Character[] = [],
 ): Character[] {
   return responses.map((response) => {
-    const old = existing.find((c) => name_key(c.name) === name_key(response.name));
-    const old_emotions = old?.emotions ?? [];
+    const old = existing.find((c) => nameKey(c.name) === nameKey(response.name));
+    const oldEmotions = old?.emotions ?? [];
     return {
-      id: old?.id ?? new_id(),
+      id: old?.id ?? newId(),
       name: response.name,
       description: response.description ?? '',
       emotions: response.emotions
         .filter(
           (e) =>
-            name_key(e.emotion) !== DEFAULT_EMOTION ||
-            old_emotions.some((o) => name_key(o.emotion) === DEFAULT_EMOTION),
+            nameKey(e.emotion) !== DEFAULT_EMOTION ||
+            oldEmotions.some((o) => nameKey(o.emotion) === DEFAULT_EMOTION),
         )
-        .map((e) => from_emotion_response(e, old_emotions)),
+        .map((e) => fromEmotionResponse(e, oldEmotions)),
     };
   });
 }
 
 // one emotion from the backend, keeping the matching old emotion's id, picture and placement
-function from_emotion_response(response: EmotionResponse, existing: Emotion[]): Emotion {
-  const old = existing.find((e) => name_key(e.emotion) === name_key(response.emotion));
+function fromEmotionResponse(response: EmotionResponse, existing: Emotion[]): Emotion {
+  const old = existing.find((e) => nameKey(e.emotion) === nameKey(response.emotion));
   if (old) {
     return { ...old, emotion: response.emotion };
   }
   return {
-    id: new_id(),
+    id: newId(),
     emotion: response.emotion,
     image: null,
-    ...placement_fields(default_placement),
-    portrait_x: response.portrait_x ?? default_placement.x,
-    portrait_y: response.portrait_y ?? default_placement.y,
+    ...placementFields(defaultPlacement),
+    portrait_x: response.portrait_x ?? defaultPlacement.x,
+    portrait_y: response.portrait_y ?? defaultPlacement.y,
   };
 }
 
 // the problems that stop the popup closing
-export function character_problems(
+export function characterProblems(
   characters: Character[],
-  duplicate_names: ReadonlySet<string> = duplicated_keys(characters.map((c) => c.name)),
+  duplicateNames: ReadonlySet<string> = duplicatedKeys(characters.map((c) => c.name)),
 ): string[] {
   const messages: string[] = [];
 
-  if (characters.some((character) => name_key(character.name) === '')) {
+  if (characters.some((character) => nameKey(character.name) === '')) {
     messages.push('A character has no name.');
   }
-  if (duplicate_names.size > 0) {
+  if (duplicateNames.size > 0) {
     messages.push('Two or more characters share a name.');
   }
   if (
     characters.some((character) => {
       const names = character.emotions.map((emotion) => emotion.emotion);
-      return names.some((name) => name_key(name) === '') || duplicated_keys(names).size > 0;
+      return names.some((name) => nameKey(name) === '') || duplicatedKeys(names).size > 0;
     })
   ) {
     messages.push('An emotion has no name, or a character has two emotions with the same name.');
@@ -246,7 +246,7 @@ export function character_problems(
 }
 
 // TODO: return the characters the lexer won't allow in an emotion name, once that rule is decided
-export function unapproved_characters(name: string): string[] {
+export function unapprovedCharacters(name: string): string[] {
   void name;
   return [];
 }

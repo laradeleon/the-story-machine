@@ -3,8 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { AuthService, readApiError } from '../../services/auth.service';
-import { ProfileService } from '../../services/profile.service';
+import { AuthService, readApiError } from '../../services/account/auth.service';
+import { ProfileService } from '../../services/account/profile.service';
 import { AccountMenu } from '../../components/account-menu/account-menu';
 import { StoryCard } from '../../components/story-card/story-card';
 import { StoryPreview } from '../../components/story-preview/story-preview';
@@ -80,6 +80,28 @@ export class Profile {
       return [];
     }
     return this.stories.value();
+  });
+
+  // your drafts
+  protected drafts = resource({
+    params: () => {
+      if (!this.isOwnProfile()) {
+        return undefined;
+      }
+      return this.userId();
+    },
+    loader: ({ params }) => this.profiles.getDrafts(params),
+  });
+
+  protected isDraftsLoading = computed(() => this.drafts.isLoading());
+  protected hasDraftsError = computed(() => this.drafts.error() !== undefined);
+
+  // the drafts to show as cards, empty while theyre loading or if they couldnt be loaded
+  protected draftStories = computed(() => {
+    if (!this.drafts.hasValue()) {
+      return [];
+    }
+    return this.drafts.value();
   });
 
   // the story shown in the preview popup, null when it's closed

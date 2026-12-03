@@ -1,7 +1,10 @@
 name: CD
 
+# runs only after the CI workflow finishes on main, so a change that fails lint, tests or the build doesnt get to production
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch: # lets you redeploy manually from the Actions tab
 
@@ -16,13 +19,22 @@ permissions:
 jobs:
   deploy:
     name: Deploy to Azure
+    # deploy only if CI passed on a push to main or when started by hand
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # a stuck deploy fails instead of running for 6 hours
     env:
-      IMAGE: comp4350acr.azurecr.io/comp4350-frontend:${{ github.sha }}
+      # the exact commit CI tested
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
 
-      - uses: azure/login@v2
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -30,6 +42,7 @@ jobs:
 
       - name: Build and push image to ACR
         run: |
+          IMAGE="comp4350acr.azurecr.io/comp4350-frontend:$SHA"
           az acr login --name comp4350acr
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
@@ -39,4 +52,24 @@ jobs:
           az containerapp update \
             --name comp4350-frontend \
             --resource-group comp4350-rg \
-            --image "$IMAGE"
+            --image "comp4350acr.azurecr.io/comp4350-frontend:$SHA"
+
+      # smoke test
+      - name: Smoke test
+        run: |
+          URL="https://$(az containerapp show \
+            --name comp4350-frontend \
+            --resource-group comp4350-rg \
+            --query properties.configuration.ingress.fqdn -o tsv)"
+          for i in $(seq 1 10); do
+            if curl -fsS "$URL/" | grep -q "<app-root" \
+              && curl -fsS "$URL/read/some-story" | grep -q "<app-root" \
+              && curl -fsS "$URL/api/v1" > /dev/null; then
+              echo "Site is up at $URL"
+              exit 0
+            fi
+            echo "attempt $i failed, retrying in 15s"
+            sleep 15
+          done
+          echo "Site did not respond after the deploy"
+          exit 1

@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import Parser from '../../scripting_language/parser';
-import { toJSON } from '../../scripting_language/to_json';
-import { clear_all, load } from './saved-values';
+import Parser from '../../../scripting_language/parser';
+import { toJSON } from '../../../scripting_language/to_json';
+import { clearAll, load } from '../shared/saved-values';
 import { PreviewService } from './preview.service';
 import { WriterStateService } from './writer-state.service';
 
 // the key PreviewService saves the chapter under (not exported from preview.service.ts, so it's copied here)
 const CHAPTER_KEY = 'story-machine:preview-chapter';
 
-// turns a script into the story JSON build_preview() expects, the same way the writer does
+// turns a script into the story JSON buildPreview() expects, the same way the writer does
 function parse(script: string) {
   // these scripts have no dialogue, so no characters are needed
   return toJSON(new Parser().produceAST(script), { title: '', author: '', story_id: 's1' }, [])
@@ -16,14 +16,14 @@ function parse(script: string) {
 }
 
 // IndexedDB saves are async and the effects don't wait for them, so give them a moment to finish
-function saves_finished() {
+function savesFinished() {
   return new Promise((resolve) => setTimeout(resolve, 10));
 }
 
 describe('PreviewService', () => {
   beforeEach(async () => {
     // clear storage so every test starts the same
-    await clear_all();
+    await clearAll();
   });
 
   it('should have no chapter when nothing has been previewed', () => {
@@ -33,7 +33,7 @@ describe('PreviewService', () => {
   it('should build the chapter from the parsed script', () => {
     const preview = TestBed.inject(PreviewService);
 
-    preview.build_preview(parse('Hello, world.'));
+    preview.buildPreview(parse('Hello, world.'));
 
     const chapter = preview.chapter()!;
     expect(chapter.lines.length).toBeGreaterThan(0);
@@ -48,7 +48,7 @@ describe('PreviewService', () => {
     });
     const preview = TestBed.inject(PreviewService);
 
-    preview.build_preview(parse('Hello, world.'));
+    preview.buildPreview(parse('Hello, world.'));
 
     expect(preview.chapter()!.title).toBe('The Lighthouse');
   });
@@ -66,7 +66,7 @@ describe('PreviewService', () => {
   it('should fall back to "Untitled Story" when the title is blank', () => {
     const preview = TestBed.inject(PreviewService);
 
-    preview.build_preview(parse('Hello, world.'));
+    preview.buildPreview(parse('Hello, world.'));
 
     expect(preview.chapter()!.title).toBe('Untitled Story');
   });
@@ -75,9 +75,9 @@ describe('PreviewService', () => {
     const preview = TestBed.inject(PreviewService);
     await preview.restore();
 
-    preview.build_preview(parse('Hello, world.'));
+    preview.buildPreview(parse('Hello, world.'));
     TestBed.tick(); // the save happens in an effect, so run the effects first
-    await saves_finished();
+    await savesFinished();
 
     expect(await load(CHAPTER_KEY, null)).not.toBeNull();
   });
@@ -85,9 +85,9 @@ describe('PreviewService', () => {
   it('should restore the chapter when the service is created again', async () => {
     const first = TestBed.inject(PreviewService);
     await first.restore();
-    first.build_preview(parse('Hello, world.'));
+    first.buildPreview(parse('Hello, world.'));
     TestBed.tick();
-    await saves_finished();
+    await savesFinished();
 
     // a new service is only made when the old one is thrown away, so reset TestBed first
     TestBed.resetTestingModule();
@@ -101,7 +101,7 @@ describe('PreviewService', () => {
     const preview = TestBed.inject(PreviewService);
 
     const restoring = preview.restore();
-    preview.build_preview(parse('Newer text.'));
+    preview.buildPreview(parse('Newer text.'));
     await restoring;
 
     expect(preview.chapter()!.lines.length).toBeGreaterThan(0);

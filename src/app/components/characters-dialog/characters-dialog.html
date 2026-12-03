@@ -1,10 +1,10 @@
-<!-- appModal opens this as a popup. Esc is stopped while there are problems, see on_cancel -->
+<!-- appModal opens this as a popup. Esc is stopped while there are problems, see onCancel -->
 <dialog
   appModal
   #modal="appModal"
   class="characters-dialog"
   (closed)="closed.emit()"
-  (cancel)="on_cancel($event)"
+  (cancel)="onCancel($event)"
 >
   <div class="characters-content">
     <h2>Characters</h2>
@@ -25,7 +25,7 @@
       <!-- left: the add button stays at the top, only the list scrolls -->
       <section class="column column-characters">
         <div class="column-top">
-          <button type="button" class="primary-button add-button" (click)="add_character()">
+          <button type="button" class="primary-button add-button" (click)="addCharacter()">
             Add character
           </button>
         </div>
@@ -37,12 +37,12 @@
               <button
                 type="button"
                 class="item"
-                [class.selected]="character.id === selected_character_id()"
-                (click)="select_character(character.id)"
+                [class.selected]="character.id === selectedCharacterId()"
+                (click)="selectCharacter(character.id)"
               >
-                <app-image-thumbnail [image_url]="image_url_of(first)" [emotion]="first" />
+                <app-image-thumbnail [imageUrl]="imageUrlOf(first)" [emotion]="first" />
                 <span class="item-name">{{ character.name.trim() || 'Unnamed' }}</span>
-                @if (duplicate_character_names().has(name_key(character.name))) {
+                @if (duplicateCharacterNames().has(nameKey(character.name))) {
                   <span class="tag tag-warning">duplicate</span>
                 }
               </button>
@@ -55,7 +55,7 @@
 
       <!-- middle: name, description and add emotion stay at the top, only the emotion list scrolls -->
       <section class="column column-character">
-        @if (selected_character(); as character) {
+        @if (selectedCharacter(); as character) {
           <div class="column-top">
             <label class="modal-field">
               Character name
@@ -63,7 +63,7 @@
                 #nameBox
                 type="text"
                 [value]="character.name"
-                (input)="rename_character(character.id, nameBox.value)"
+                (input)="renameCharacter(character.id, nameBox.value)"
               />
             </label>
 
@@ -73,11 +73,11 @@
                 #descriptionBox
                 rows="3"
                 [value]="character.description"
-                (input)="set_description(character.id, descriptionBox.value)"
+                (input)="setDescription(character.id, descriptionBox.value)"
               ></textarea>
             </label>
 
-            <button type="button" class="primary-button add-button" (click)="add_emotion()">
+            <button type="button" class="primary-button add-button" (click)="addEmotion()">
               Add emotion
             </button>
           </div>
@@ -88,12 +88,12 @@
                 <button
                   type="button"
                   class="item"
-                  [class.selected]="emotion.id === selected_emotion_id()"
-                  (click)="select_emotion(emotion.id)"
+                  [class.selected]="emotion.id === selectedEmotionId()"
+                  (click)="selectEmotion(emotion.id)"
                 >
-                  <app-image-thumbnail [image_url]="image_url_of(emotion)" [emotion]="emotion" />
+                  <app-image-thumbnail [imageUrl]="imageUrlOf(emotion)" [emotion]="emotion" />
                   <span class="item-name">{{ emotion.emotion.trim() || 'Unnamed' }}</span>
-                  @if (duplicate_emotion_keys().has(name_key(emotion.emotion))) {
+                  @if (duplicateEmotionKeys().has(nameKey(emotion.emotion))) {
                     <span class="tag tag-warning">duplicate</span>
                   }
                 </button>
@@ -119,7 +119,7 @@
 
       <!-- right: the selected emotion's name at the top, its picture below -->
       <section class="column column-emotion">
-        @if (selected_emotion(); as emotion) {
+        @if (selectedEmotion(); as emotion) {
           <div class="column-top">
             <div class="name-row">
               <label class="modal-field">
@@ -128,36 +128,36 @@
                   #emotionName
                   type="text"
                   [value]="emotion.emotion"
-                  (input)="rename_emotion(emotionName.value)"
+                  (input)="renameEmotion(emotionName.value)"
                 />
               </label>
               <button
                 type="button"
                 class="cancel-button"
-                [attr.aria-pressed]="!outline_visible()"
-                (click)="outline_visible.set(!outline_visible())"
+                [attr.aria-pressed]="!outlineVisible()"
+                (click)="outlineVisible.set(!outlineVisible())"
               >
-                {{ outline_visible() ? 'Hide outline' : 'Show outline' }}
+                {{ outlineVisible() ? 'Hide outline' : 'Show outline' }}
               </button>
             </div>
           </div>
 
           <app-image-editor
-            [image_url]="image_url_of(emotion)"
-            [placement]="selected_placement()"
-            [alt_text]="emotion.emotion"
+            [imageUrl]="imageUrlOf(emotion)"
+            [placement]="selectedPlacement()"
+            [altText]="emotion.emotion"
             [guide]="true"
-            [guide_visible]="outline_visible()"
-            (image_chosen)="set_image_from_file($event)"
-            (placement_changed)="set_placement($event)"
-            (image_deleted)="delete_image()"
+            [guideVisible]="outlineVisible()"
+            (imageChosen)="setImageFromFile($event)"
+            (placementChanged)="setPlacement($event)"
+            (imageDeleted)="deleteImage()"
           >
             <!-- sits to the right of Delete image in the editor's button row -->
             <button type="button" class="cancel-button" (click)="confirming.set('emotion')">
               Delete emotion
             </button>
           </app-image-editor>
-          @if (image_problem(emotion); as problem) {
+          @if (imageProblem(emotion); as problem) {
             <p class="modal-error image-problem" role="alert">{{ problem }}</p>
           }
         } @else {
@@ -178,8 +178,8 @@
     <app-confirm-dialog
       title="Delete this character?"
       message="Its emotions and portraits are removed too."
-      confirm_label="Delete"
-      (confirmed)="remove_selected_character()"
+      confirmLabel="Delete"
+      (confirmed)="removeSelectedCharacter()"
       (closed)="confirming.set(null)"
     />
   }
@@ -187,8 +187,8 @@
     <app-confirm-dialog
       title="Delete this emotion?"
       message="Its portrait is removed too."
-      confirm_label="Delete"
-      (confirmed)="remove_selected_emotion()"
+      confirmLabel="Delete"
+      (confirmed)="removeSelectedEmotion()"
       (closed)="confirming.set(null)"
     />
   }

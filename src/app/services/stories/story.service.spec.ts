@@ -3,7 +3,7 @@ import { ApplicationRef, Injector, runInInjectionContext } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FIRST_CHAPTER_NAME, StoryService } from './story.service';
-import { ChapterNotFoundError } from '../../models/errors';
+import { ChapterNotFoundError } from '../../../models/errors';
 
 describe('StoryService', () => {
   let service: StoryService;
@@ -252,7 +252,7 @@ describe('StoryService', () => {
   }
 
   it('should get the saved script, metadata and characters for editing', async () => {
-    const saved = service.get_saved_story('s1');
+    const saved = service.getSavedStory('s1');
 
     answerStory();
     const file = httpTesting.expectOne('/api/v1/story/s1/file');
@@ -268,7 +268,7 @@ describe('StoryService', () => {
   });
 
   it('should give back an empty script if the story has no file yet', async () => {
-    const saved = service.get_saved_story('s1');
+    const saved = service.getSavedStory('s1');
 
     answerStory();
     httpTesting
@@ -279,7 +279,7 @@ describe('StoryService', () => {
   });
 
   it('should send only the fields given when changing a story', async () => {
-    const patched = service.update_story('s1', { status: 'published', title: 'The Lighthouse' });
+    const patched = service.updateStory('s1', { status: 'published', title: 'The Lighthouse' });
 
     const request = httpTesting.expectOne({ method: 'PATCH', url: '/api/v1/story/s1' });
     expect(request.request.body).toEqual({ status: 'published', title: 'The Lighthouse' });
@@ -291,7 +291,7 @@ describe('StoryService', () => {
   it('should upload the script as a plain text file in the "file" field', async () => {
     // the test browser's FormData gives files back as text, so check what's put into it instead
     const append = vi.spyOn(FormData.prototype, 'append');
-    const uploaded = service.upload_script('s1', 'Hello, world.');
+    const uploaded = service.uploadScript('s1', 'Hello, world.');
 
     const request = httpTesting.expectOne({ method: 'PUT', url: '/api/v1/story/s1/file' });
     expect(request.request.body).toBeInstanceOf(FormData);
@@ -305,21 +305,21 @@ describe('StoryService', () => {
     append.mockRestore();
   });
 
-  describe('save_chapter', () => {
+  describe('saveChapter', () => {
     const script = {
       flags: {},
       variables: [] as [],
       lines: [{ line_id: 0, end: true as const }],
     };
 
-    // lets save_chapter() send its next request after the last one was answered
-    const next_request = () => new Promise((resolve) => setTimeout(resolve));
+    // lets saveChapter() send its next request after the last one was answered
+    const nextRequest = () => new Promise((resolve) => setTimeout(resolve));
 
     it('should make the first chapter with the script when the story has none', async () => {
-      const saved = service.save_chapter('s1', script);
+      const saved = service.saveChapter('s1', script);
 
       httpTesting.expectOne('/api/v1/story/s1/chapter').flush({ success: true, data: [] });
-      await next_request();
+      await nextRequest();
       const create = httpTesting.expectOne({ method: 'POST', url: '/api/v1/story/s1/chapter' });
       expect(create.request.body).toEqual({ chapter_name: FIRST_CHAPTER_NAME, story: script });
       create.flush({ success: true, data: {} });
@@ -328,13 +328,13 @@ describe('StoryService', () => {
     });
 
     it("should replace the first chapter's script instead of adding another chapter", async () => {
-      const saved = service.save_chapter('s1', script);
+      const saved = service.saveChapter('s1', script);
 
       httpTesting.expectOne('/api/v1/story/s1/chapter').flush({
         success: true,
         data: [{ chapter_id: 'c1', chapter_name: 'Chapter 1' }],
       });
-      await next_request();
+      await nextRequest();
       const replace = httpTesting.expectOne({
         method: 'PUT',
         url: '/api/v1/story/s1/chapter/c1/script',
@@ -347,7 +347,7 @@ describe('StoryService', () => {
   });
 
   it('should fail if the script request fails for another reason', async () => {
-    const script = service.get_script('s1');
+    const script = service.getScript('s1');
 
     httpTesting
       .expectOne('/api/v1/story/s1/file')

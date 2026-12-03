@@ -10,6 +10,11 @@ export enum ErrorKind {
   MissingGotoDestination = 'missing_goto_destination',
   MissingOpenQuotation = 'missing_open_quotation',
   UnterminatedDialogue = 'unterminated_dialogue',
+  MissingEmotion = 'missing_emotion',
+  EmotionWithoutSpeaker = 'emotion_without_speaker',
+  MissingClosingParen = 'missing_closing_parentheses',
+  MalformedEnterOrExit = 'malformed_enter_or_exit',
+  MissingBackgroundName = 'missing_background_name',
 
   // parser.ts
   UnexpectedToken = 'unexpected_token',
@@ -23,7 +28,7 @@ export enum ErrorKind {
   CharacterDoesNotExist = 'character_does_not_exist',
 }
 
-const message_templates: Record<ErrorKind, (line: number, ...details: string[]) => string> = {
+const messageTemplates: Record<ErrorKind, (line: number, ...details: string[]) => string> = {
   // lexer.ts
   [ErrorKind.MissingChoiceText]: (line) =>
     `Line ${line} is missing choice text. Choice syntax: choice text -> destination flag`,
@@ -39,6 +44,16 @@ const message_templates: Record<ErrorKind, (line: number, ...details: string[]) 
     `Line ${line} has dialogue that is missing a closing quotation mark. Also make sure no dialogue line begins with reserved statements: '${reservedStatements.join(', ')}'`,
   [ErrorKind.NoChoicesProvided]: (line) =>
     `Line ${line} starts a choice block but has zero choices, please add choices. Choice syntax: choice text -> destination flag'`,
+  [ErrorKind.MissingEmotion]: (line) =>
+    `Line ${line} starts a dialogue and expects an emotion after "is", please add an emotion or remove "is". Emotion syntax: Character name is emotion: "dialogue"'`,
+  [ErrorKind.EmotionWithoutSpeaker]: (line) =>
+    `Line ${line} starts a dialogue and expects a character name preceeding "is", please add a name or remove "is" and emotion. Emotion syntax: Character name is emotion: "dialogue"'`,
+  [ErrorKind.MissingClosingParen]: (line) =>
+    `Line ${line} starts a Enter/Exit scene action but is missing a closing parentheses. Enter/Exit syntax: (enter Character_Name) OR (exit Character_name)'`,
+  [ErrorKind.MalformedEnterOrExit]: (line) =>
+    `Line ${line} starts a Enter/Exit scene action but is malformed, please refer to the valid syntax. Enter/Exit syntax: (enter Character_Name) OR (exit Character_name)'`,
+  [ErrorKind.MissingBackgroundName]: (line) =>
+    `Line ${line} starts a background change but no background name is provided, please add a background name. Background syntax: background: background name'`,
 
   // parser.ts
   [ErrorKind.UnexpectedToken]: (line, token) => `Line ${line} has an unexpected token: '${token}'`,
@@ -57,14 +72,14 @@ const message_templates: Record<ErrorKind, (line: number, ...details: string[]) 
 };
 
 // the error the lexer, parser and to_json throw instead of a plain Error.
-// the message comes from message_templates, and line is stored as an integer so
+// the message comes from messageTemplates, and line is stored as an integer so
 // error-line.ts can read it without parsing the text
 export class ScriptError extends Error {
   readonly kind: ErrorKind;
   readonly line: number;
 
   constructor(kind: ErrorKind, line: number, ...details: string[]) {
-    super(message_templates[kind](line, ...details));
+    super(messageTemplates[kind](line, ...details));
     this.name = 'ScriptError';
     this.kind = kind;
     this.line = line;
@@ -76,13 +91,13 @@ export class ScriptError extends Error {
 // the one place the lexer, parser and to_json get their errors from, and where
 // error-line.ts reads the line number back out of them
 export class ErrorMessageManager {
-  // builds the error for a kind, the message text comes from message_templates
-  format_error(kind: ErrorKind, line: number, ...details: string[]): ScriptError {
+  // builds the error for a kind, the message text comes from messageTemplates
+  formatError(kind: ErrorKind, line: number, ...details: string[]): ScriptError {
     return new ScriptError(kind, line, ...details);
   }
 
   // the line number of a ScriptError, or null for any other error (e.g. a plain Error)
-  line_of(error: unknown): number | null {
+  lineOf(error: unknown): number | null {
     return error instanceof ScriptError ? error.line : null;
   }
 }

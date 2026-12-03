@@ -2,12 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, resource, signal } from '@angular/core';
 import { Landing, NEW_STORY_TITLE } from './landing';
 import { provideRouter, Router } from '@angular/router';
-import { StoryService } from '../../services/story.service';
-import { AuthService } from '../../services/auth.service';
+import { StoryService } from '../../services/stories/story.service';
+import { AuthService } from '../../services/account/auth.service';
 import { StoryDetails } from '../../../models/story-details';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ReadingProgressService } from '../../services/reading-progress.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 
 // fake stories for the landing page to show
 const mockStories: StoryDetails[] = [
@@ -195,14 +195,14 @@ describe('Landing Write Story', () => {
   let fixture: ComponentFixture<Landing>;
   let compiled: HTMLElement;
   const signedIn = signal(true);
-  const create_story = vi.fn();
+  const createStory = vi.fn();
 
   const realShowModal = HTMLDialogElement.prototype.showModal;
 
   beforeEach(async () => {
     HTMLDialogElement.prototype.showModal = vi.fn(); // the sign in popup opens with this
     signedIn.set(true);
-    create_story.mockReset();
+    createStory.mockReset();
 
     await TestBed.configureTestingModule({
       imports: [Landing],
@@ -219,7 +219,7 @@ describe('Landing Write Story', () => {
           provide: StoryService,
           useValue: {
             getStories: () => resource({ defaultValue: [], loader: async () => [] }),
-            create_story,
+            createStory: createStory,
           },
         },
       ],
@@ -234,11 +234,11 @@ describe('Landing Write Story', () => {
     HTMLDialogElement.prototype.showModal = realShowModal;
   });
 
-  function write_button() {
+  function writeButton() {
     return compiled.querySelector('.write-story-button') as HTMLButtonElement;
   }
 
-  // lets write_story() finish after its faked request, then shows the result
+  // lets writeStory() finish after its faked request, then shows the result
   async function settle() {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
@@ -248,29 +248,29 @@ describe('Landing Write Story', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     // held until the test lets it finish, so the button can be checked while it's creating
     let finish!: (story: { _id: string }) => void;
-    create_story.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    createStory.mockReturnValue(new Promise((resolve) => (finish = resolve)));
 
-    write_button().click();
+    writeButton().click();
     fixture.detectChanges();
-    expect(write_button().disabled).toBe(true);
-    expect(write_button().textContent).toContain('Creating...');
+    expect(writeButton().disabled).toBe(true);
+    expect(writeButton().textContent).toContain('Creating...');
 
     finish({ _id: 'new-id' });
     await settle();
 
-    expect(create_story).toHaveBeenCalledWith(NEW_STORY_TITLE, '');
+    expect(createStory).toHaveBeenCalledWith(NEW_STORY_TITLE, '');
     expect(navigate).toHaveBeenCalledWith(['/write', 'new-id']);
   });
 
   it('should show an error and let them try again if the story cannot be made', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    create_story.mockRejectedValue(new Error('Server Error'));
+    createStory.mockRejectedValue(new Error('Server Error'));
 
-    write_button().click();
+    writeButton().click();
     await settle();
 
     expect(compiled.querySelector('.create-error')).not.toBeNull();
-    expect(write_button().disabled).toBe(false);
+    expect(writeButton().disabled).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -278,10 +278,10 @@ describe('Landing Write Story', () => {
     signedIn.set(false);
     await fixture.whenStable();
 
-    write_button().click();
+    writeButton().click();
     await fixture.whenStable();
 
-    expect(create_story).not.toHaveBeenCalled();
+    expect(createStory).not.toHaveBeenCalled();
     expect(compiled.querySelector('app-sign-in-popup #sign-in-title')).not.toBeNull();
   });
 });

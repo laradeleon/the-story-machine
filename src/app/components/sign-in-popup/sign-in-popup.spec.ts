@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthFormMode, SignInPopup } from './sign-in-popup';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../services/account/auth.service';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
 
 // a password that passes every rule
@@ -25,9 +25,10 @@ describe('SignInPopup', () => {
 
   // opens the popup on the sign in form, or on the form given
   async function openPopup(startMode?: AuthFormMode) {
-    // marks the popup as open like the real one, so the boxes inside it can get focus
+    // marks the popup as open
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
       this.setAttribute('open', '');
+      this.querySelector<HTMLElement>('[autofocus]')?.focus();
     });
     // a real popup fires "close" when it closes, so the fake one does too
     HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {

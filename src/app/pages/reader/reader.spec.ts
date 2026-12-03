@@ -2,9 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, resource } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { ReadingProgressService } from '../../services/reading-progress.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 import { Reader } from './reader';
-import { StoryService } from '../../services/story.service';
+import { StoryService } from '../../services/stories/story.service';
 import { Chapter } from '../../../models/chapter';
 import { ChapterNotFoundError } from '../../../models/errors';
 

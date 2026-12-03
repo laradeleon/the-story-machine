@@ -2,6 +2,9 @@ import {
   StoryNode,
   DialogueNode,
   ProseNode,
+  BackgroundNode,
+  EnterNode,
+  ExitNode,
   ChoiceNode,
   ChoiceOptionNode,
   FlagNode,
@@ -18,10 +21,11 @@ const errors = new ErrorMessageManager();
 
 export default class Parser {
   private tokens: Token[] = [];
-  private current_speaker: Token | null = null;
+  private currentSpeaker: Token | null = null;
+  private emotionMap: Record<string, string> = {};
 
   //checks to see if we got to end of file
-  private not_eof(): boolean {
+  private notEof(): boolean {
     return this.tokens[0].type != TokenType.EOF;
   }
 
@@ -45,126 +49,162 @@ export default class Parser {
     };
 
     //loop to parse till EOF
-    while (this.not_eof()) {
-      story.body.push(this.parse_node());
+    while (this.notEof()) {
+      story.body.push(this.parseNode());
     }
     return story;
   }
 
-  private parse_node(): ASTNode {
+  private parseNode(): ASTNode {
     const token = this.at();
 
     switch (token.type) {
       case TokenType.Prose:
-        return this.parse_prose();
+        return this.parseProse();
 
       case TokenType.DialogueSpeaker:
-        this.switch_Speaker();
-        return this.parse_node();
+        this.switchSpeaker();
+        return this.parseNode();
 
       case TokenType.DialogueText:
-        return this.parse_Dialogue();
+        return this.parseDialogue();
+
+      case TokenType.Background:
+        return this.parseBackground();
+
+      case TokenType.Enter:
+        return this.parseEnter();
+
+      case TokenType.Exit:
+        return this.parseExit();
 
       case TokenType.ChoiceStart:
-        return this.parse_choice();
+        return this.parseChoice();
 
       case TokenType.Flag:
-        return this.parse_flag();
+        return this.parseFlag();
 
       case TokenType.End:
-        return this.parse_end();
+        return this.parseEnd();
 
       case TokenType.Goto:
-        return this.parse_goto();
+        return this.parseGoto();
 
       default:
-        throw errors.format_error(ErrorKind.UnexpectedToken, token.lineNumber, token.value);
+        throw errors.formatError(ErrorKind.UnexpectedToken, token.lineNumber, token.value);
     }
   }
 
-  private parse_prose(): ProseNode {
+  private parseProse(): ProseNode {
     const token = this.pop();
     return { lineNumber: token.lineNumber, kind: 'ProseNode', text: token.value };
   }
 
-  private parse_goto(): GotoNode {
+  private parseGoto(): GotoNode {
     const token = this.pop();
     return { lineNumber: token.lineNumber, kind: 'GotoNode', destination: token.value };
   }
 
-  private switch_Speaker() {
-    const speaker_token = this.pop();
-    this.current_speaker = speaker_token;
+  private switchSpeaker() {
+    const speakerToken = this.pop();
+    this.currentSpeaker = speakerToken;
+    //need to see if writer assigned this speaker an emotion
+    if (this.at().type == TokenType.DialogueEmotion) {
+      const emotionToken = this.pop();
+      this.emotionMap[speakerToken.value] = emotionToken.value;
+    } else {
+      //check if this speaker has had an emotion assigned before
+      //if not, add them to our dictionary of emotions and assign them the default value of "none"
+      if (this.emotionMap[speakerToken.value] == undefined) {
+        this.emotionMap[speakerToken.value] = 'none';
+      }
+    }
   }
 
   //construct a dialogue node by popping off the speaker token and dialogue text token
-  private parse_Dialogue(): DialogueNode {
-    const speaker_token = this.current_speaker;
-
-    if (speaker_token == null) {
-      throw errors.format_error(ErrorKind.DialogueMissingSpeaker, this.at().lineNumber);
+  private parseDialogue(): DialogueNode {
+    const speakerToken = this.currentSpeaker;
+    if (speakerToken == null) {
+      throw errors.formatError(ErrorKind.DialogueMissingSpeaker, this.at().lineNumber);
     }
 
-    const dialogue_token = this.pop(); //now the actual dialogue
+    const dialogueToken = this.pop(); //now the actual dialogue
+
     return {
-      lineNumber: speaker_token.lineNumber,
+      lineNumber: dialogueToken.lineNumber,
       kind: 'DialogueNode',
-      speaker: speaker_token.value,
-      text: dialogue_token.value,
+      speaker: speakerToken.value,
+      emotion: this.emotionMap[speakerToken.value],
+      text: dialogueToken.value,
     };
   }
 
   //construct a choice node by popping off the choice start and adding all the subsequent choice option nodes tokens to its array
-  private parse_choice(): ChoiceNode {
-    const choice_start_token = this.pop();
-    const chioce_options: ChoiceOptionNode[] = [];
-    let num_options = 0;
+  private parseChoice(): ChoiceNode {
+    const choiceStartToken = this.pop();
+    const chioceOptions: ChoiceOptionNode[] = [];
+    let numOptions = 0;
     //loop to parse each option we have for this specific choice
     while (this.at().type == TokenType.ChoiceOption) {
-      num_options++;
-      const option_token = this.pop(); //get the option information
+      numOptions++;
+      const optionToken = this.pop(); //get the option information
       //check to see if we have a destination for the choice or if we have too many choices
       if (this.at().type != TokenType.Goto) {
-        throw errors.format_error(
+        throw errors.formatError(
           ErrorKind.ChoiceOptionMissingDestination,
           this.at().lineNumber,
           this.at().value,
-          option_token.value,
+          optionToken.value,
         );
-      } else if (num_options > MAX_OPTIONS) {
-        throw errors.format_error(
+      } else if (numOptions > MAX_OPTIONS) {
+        throw errors.formatError(
           ErrorKind.TooManyChoiceOptions,
           this.at().lineNumber,
           this.at().value,
-          option_token.value,
+          optionToken.value,
           String(MAX_OPTIONS),
         );
       }
 
-      const option_destination = this.pop(); //get the choice destination
+      const optionDestination = this.pop(); //get the choice destination
 
-      chioce_options.push({
-        lineNumber: option_token.lineNumber,
+      chioceOptions.push({
+        lineNumber: optionToken.lineNumber,
         kind: 'ChoiceOptionNode',
-        text: option_token.value,
-        destination: option_destination.value,
+        text: optionToken.value,
+        destination: optionDestination.value,
       });
     }
     return {
-      lineNumber: choice_start_token.lineNumber,
+      lineNumber: choiceStartToken.lineNumber,
       kind: 'ChoiceNode',
-      options: chioce_options,
+      options: chioceOptions,
     };
   }
 
   //parse the flag our gotos will go to
-  private parse_flag(): FlagNode {
+  private parseFlag(): FlagNode {
     const token = this.pop();
     return { lineNumber: token.lineNumber, kind: 'FlagNode', name: token.value };
   }
 
-  private parse_end(): EndNode {
+  private parseEnd(): EndNode {
     const token = this.pop();
     return { lineNumber: token.lineNumber, kind: 'EndNode' };
+  }
+
+  private parseBackground(): BackgroundNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'BackgroundNode', background: token.value };
+  }
+
+  private parseExit(): ExitNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'ExitNode', character: token.value };
+  }
+
+  private parseEnter(): EnterNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'EnterNode', character: token.value };
   }
 }

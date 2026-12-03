@@ -5,8 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { routes } from './app.routes';
-import { clear_all, save_draft } from './services/saved-values';
-import { WriterStateService } from './services/writer-state.service';
+import { clearAll, saveDraft } from './services/shared/saved-values';
+import { WriterStateService } from './services/writer/writer-state.service';
 
 describe('Integration: finding and reading a story', () => {
   let harness: RouterTestingHarness;
@@ -180,8 +180,8 @@ describe('Integration: finding and reading a story', () => {
 
   it('should open the editor with the script of the story in the url', async () => {
     // like refreshing the writer page while editing story s1
-    await clear_all();
-    await save_draft({
+    await clearAll();
+    await saveDraft({
       story_id: 's1',
       script: 'Someone knocks.',
       metadata: { title: '', genres: [], description: '' },
@@ -192,7 +192,7 @@ describe('Integration: finding and reading a story', () => {
     await harness.navigateByUrl('/write/s1');
     await waitForPage();
 
-    expect(TestBed.inject(WriterStateService).story_id()).toBe('s1');
+    expect(TestBed.inject(WriterStateService).storyId()).toBe('s1');
     expect(page().querySelector('.cm-content')?.textContent).toContain('Someone knocks.');
   });
 

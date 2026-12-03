@@ -8,60 +8,58 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PreviewService } from '../../services/preview.service';
-import { WriterStateService } from '../../services/writer-state.service';
+import { PreviewService } from '../../services/writer/preview.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
 import { MetadataDialog } from '../../components/metadata-dialog/metadata-dialog';
 import { CharactersDialog } from '../../components/characters-dialog/characters-dialog';
 import { ErrorDialog } from '../../components/error-dialog/error-dialog';
 import { AstDialog } from '../../components/ast-dialog/ast-dialog';
 import Parser, { MAX_OPTIONS } from '../../../scripting_language/parser';
 import { StoryNode } from '../../../scripting_language/ast';
-import { line_from_error, set_error_line } from './error-line';
-import { create_editor } from './editor-setup';
-import { choice_snippet, insert_on_own_line, SNIPPETS } from './editor-commands';
+import { lineFromError, setErrorLine } from './error-line';
+import { createEditor } from './editor-setup';
+import { choiceSnippet, insertOnOwnLine, SNIPPETS } from './editor-commands';
 import { EditorView } from '@codemirror/view';
-import { StoryService } from '../../services/story.service';
-import { to_character_requests } from '../../rules/characters-rules';
+import { StoryService } from '../../services/stories/story.service';
+import { newId, toCharacterRequests } from '../../rules/characters-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
-import { api_reason } from '../../services/api-errors';
+import { apiReason } from '../../services/shared/api-errors';
 
-const exampleStory = `Welcome to The Story Machine.
+const exampleStory = `Welcome to The Story Machine!
 
-This is a platform for writing, reading and sharing interactive fiction.
+This is where you write your interactive story. Any line written on its own like this one is narration.
 
-You can just have text show up by just writing it on its own like so
+Dialogue is the character's name, then a colon, then their words in quotes.
+Everyone who speaks has to be in Characters (the button above). We already added the ones below for you.
 
-Hello, world.
-
-Dialogue is shown with quotes and by specifying the character before
-
-For example
 Arthur: "Good morning Lauren, welcome to Interactive fiction!"
 Paul: "We worked very hard on this, Adejare and I got zero sleep!"
 Adejare looks at you with sleepless eyes.
 Krupal: "Wake up dude.."
 
-You can define flags, these are points in the story we can jump to
-
-# [a flag]
-
-You can users make a choice like so
+A choice lets the reader decide what happens next. Each option jumps to a flag.
 
 Choice:
-[what goes in the text box] -> [a flag]
-move on -> continue
+Say good morning -> good morning
+Stay quiet -> stay quiet
 
-# continue
+# good morning
+A line starting with # is a flag, a place in the story you can jump to.
+Arthur: "Good morning to you too!"
+-> the end
 
-Finally, to end the story, we use the END keyword.
+# stay quiet
+Krupal: "Tough crowd..."
+-> the end
 
+# the end
+That's the whole story! Press Preview to play through it, and try both choices.
 END
-
-For now we only support a few keywords, but down the line, we intend to have far more functionality.
-Sprint 1 was about getting the foundation planted.
-
 `;
+
+// the characters who speak in the example story, so a new story can be previewed right away
+const exampleCharacters = ['Arthur', 'Paul', 'Krupal'];
 
 //setup for writer component
 @Component({
@@ -71,9 +69,9 @@ Sprint 1 was about getting the foundation planted.
   templateUrl: './writer.html',
   host: {
     //the browser is refreshing or closing the page, which skips onDestroy, so save here too
-    '(window:pagehide)': 'save_script()',
+    '(window:pagehide)': 'saveScript()',
     //the tab was hidden. fires earlier and more reliably than pagehide, especially on phones
-    '(document:visibilitychange)': 'save_script_if_hidden()',
+    '(document:visibilitychange)': 'saveScriptIfHidden()',
   },
 })
 export class Writer {
@@ -115,9 +113,18 @@ export class Writer {
   protected apiError = signal<{ title: string; message: string } | null>(null);
 
   constructor() {
+    //a brand new story starts with the example, so it also needs the example's characters,
+    //otherwise Preview would say they aren't one of the story's characters
+    const isNewStory = this.state.script() === null && this.state.characters().length === 0;
+    if (isNewStory) {
+      this.state.characters.set(
+        exampleCharacters.map((name) => ({ id: newId(), name, description: '', emotions: [] })),
+      );
+    }
+
     //the editor div only exists once the page has rendered
     afterNextRender(() => {
-      this.editorView = create_editor(
+      this.editorView = createEditor(
         this.editorHost().nativeElement,
         //the open story's script (opened by the route before this page), or the example for a new story
         this.state.script() ?? exampleStory,
@@ -130,7 +137,7 @@ export class Writer {
     //runs when the writer page closes, however the writer leaves (Back, Preview, browser back...)
     this.destroyRef.onDestroy(() => {
       //keep the latest script (has to happen before destroy, the text can't be read after that)
-      this.save_script();
+      this.saveScript();
       //remove CodeMirror's listeners and free its copy of the document,
       //otherwise every visit to the writer leaves an old editor behind
       this.editorView?.destroy();
@@ -138,53 +145,53 @@ export class Writer {
   }
 
   //the text in the editor, empty if the editor hasn't been made yet
-  private current_script(): string {
+  private currentScript(): string {
     return this.editorView?.state.doc.toString() ?? '';
   }
 
   //saves the editor's text straight away (on leave, refresh, hiding the tab or Preview), skipping the autosave's wait
-  protected save_script() {
+  protected saveScript() {
     if (this.editorView) {
-      this.state.save_script_now(this.current_script());
+      this.state.saveScriptNow(this.currentScript());
     }
   }
 
-  protected save_script_if_hidden() {
+  protected saveScriptIfHidden() {
     if (document.hidden) {
-      this.save_script();
+      this.saveScript();
     }
   }
 
   //adds a flag where the cursor is in the editor, with a placeholder for the writer to replace
-  protected insert_flag() {
+  protected insertFlag() {
     this.insert(SNIPPETS.flag);
   }
 
   //adds a goto (jumps to a flag) where the cursor is in the editor
-  protected insert_goto() {
+  protected insertGoto() {
     this.insert(SNIPPETS.goto);
   }
 
   //adds an end (the story finishes here) where the cursor is in the editor
-  protected insert_end() {
+  protected insertEnd() {
     this.insert(SNIPPETS.end);
   }
 
   //adds a choice with this many options where the cursor is in the editor
-  protected insert_choice(count: number) {
-    this.insert(choice_snippet(count));
+  protected insertChoice(count: number) {
+    this.insert(choiceSnippet(count));
   }
 
   //puts text on its own line where the cursor is, see editor-commands.ts
   private insert(text: string) {
     if (this.editorView) {
-      insert_on_own_line(this.editorView, text);
+      insertOnOwnLine(this.editorView, text);
     }
   }
 
   //parse the script in the editor and show the AST the parser made, before it's turned into JSON
-  protected show_ast() {
-    const ast = this.parse_script();
+  protected showAst() {
+    const ast = this.parseScript();
     if (ast) {
       this.astOutput.set(JSON.stringify(ast, null, 2)); //indented 2 spaces so it's readable
     }
@@ -192,60 +199,60 @@ export class Writer {
 
   //turn the script in the editor into story JSON and open it in the reader to play through it
   protected preview() {
-    const script = this.script_json();
+    const script = this.scriptJson();
     if (!script) {
       return; //the mistake is already showing under the editor
     }
 
-    this.previewService.build_preview(script);
-    this.save_script();
-    this.router.navigate(['/preview', this.state.story_id()]);
+    this.previewService.buildPreview(script);
+    this.saveScript();
+    this.router.navigate(['/preview', this.state.storyId()]);
   }
 
   //runs the parser on the script in the editor.
   //the parser throws an Error when the script has a mistake in it, so that message is shown
   //to the writer and null is given back. otherwise any old error is cleared
-  private parse_script(): StoryNode | null {
+  private parseScript(): StoryNode | null {
     try {
-      const ast = new Parser().produceAST(this.current_script());
-      this.clear_parse_error();
+      const ast = new Parser().produceAST(this.currentScript());
+      this.clearParseError();
       return ast;
     } catch (error) {
-      this.show_parse_error(error);
+      this.showParseError(error);
       return null;
     }
   }
 
   //shows the parser's error message under the editor and colours the line it's on,
   //if the message says which line
-  private show_parse_error(error: unknown) {
+  private showParseError(error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     this.previewError.set(message);
-    this.editorView?.dispatch({ effects: set_error_line.of(line_from_error(error)) });
+    this.editorView?.dispatch({ effects: setErrorLine.of(lineFromError(error)) });
   }
 
   //hides the error message and the line colouring once the script parses again
-  private clear_parse_error() {
+  private clearParseError() {
     this.previewError.set(null);
-    this.editorView?.dispatch({ effects: set_error_line.of(null) });
+    this.editorView?.dispatch({ effects: setErrorLine.of(null) });
   }
 
   //a story needs a title to be published, genres and description can be left blank.
   //spaces don't count, the backend trims them and would turn the title away
-  private has_title(): boolean {
+  private hasTitle(): boolean {
     return this.state.metadata().title.trim() !== '';
   }
 
   //shows why the story can't be published under the editor, where Preview's mistakes go
-  private show_problem(message: string) {
-    this.clear_parse_error(); //an old line highlight would point at the wrong thing
+  private showProblem(message: string) {
+    this.clearParseError(); //an old line highlight would point at the wrong thing
     this.previewError.set(message);
   }
 
   //turns the script into story JSON, the one place Preview and Publish both check it.
   //a mistake is shown under the editor with its line coloured, and null is given back
-  private script_json(): StoryJSON['story'] | null {
-    const ast = this.parse_script();
+  private scriptJson(): StoryJSON['story'] | null {
+    const ast = this.parseScript();
     if (!ast) {
       return null;
     }
@@ -253,53 +260,53 @@ export class Writer {
     try {
       //only the story part is kept, so the title and author don't matter here.
       //names are trimmed like Save Draft sends them, so the check matches the backend's
-      const character_names = this.state.characters().map((c) => c.name.trim());
-      const info = { title: '', author: '', story_id: this.state.story_id() };
-      return toJSON(ast, info, character_names).story;
+      const characterNames = this.state.characters().map((c) => c.name.trim());
+      const info = { title: '', author: '', story_id: this.state.storyId() };
+      return toJSON(ast, info, characterNames).story;
     } catch (error) {
-      this.show_parse_error(error);
+      this.showParseError(error);
       return null;
     }
   }
 
   //sends the title, description, characters and script to the backend. throws if any of it fails
-  private async save_to_backend(story_id: string) {
+  private async saveToBackend(storyId: string) {
     const metadata = this.state.metadata();
-    await this.storyService.update_story(story_id, {
+    await this.storyService.updateStory(storyId, {
       //the backend won't take a blank title, so the story keeps the one it has
-      ...(this.has_title() ? { title: metadata.title } : {}),
+      ...(this.hasTitle() ? { title: metadata.title } : {}),
       description: metadata.description,
-      characters: to_character_requests(this.state.characters()),
+      characters: toCharacterRequests(this.state.characters()),
     });
-    await this.storyService.upload_script(story_id, this.current_script());
+    await this.storyService.uploadScript(storyId, this.currentScript());
   }
 
   //runs Save Draft's or Publish's requests for the open story. only one runs at a time, or their
   //requests would mix. shows the done message when it works and a popup when the backend doesn't
-  private async send_to_backend(
+  private async sendToBackend(
     busy: 'saving' | 'publishing',
-    failed_title: string,
-    send: (story_id: string) => Promise<string>, //gives back the message for when it worked
+    failedTitle: string,
+    send: (storyId: string) => Promise<string>, //gives back the message for when it worked
   ) {
     if (this.busy() !== null) {
       return;
     }
-    this.save_script(); //keep a local copy first, like Preview does
+    this.saveScript(); //keep a local copy first, like Preview does
     this.busy.set(busy);
     this.statusMessage.set(null);
     try {
-      this.statusMessage.set(await send(this.state.story_id()));
+      this.statusMessage.set(await send(this.state.storyId()));
     } catch (error) {
-      this.apiError.set({ title: failed_title, message: api_reason(error) });
+      this.apiError.set({ title: failedTitle, message: apiReason(error) });
     } finally {
       this.busy.set(null);
     }
   }
 
   //saves the script, title, description and characters to the backend without publishing
-  protected save_draft() {
-    return this.send_to_backend('saving', "Couldn't save the draft", async (story_id) => {
-      await this.save_to_backend(story_id);
+  protected saveDraft() {
+    return this.sendToBackend('saving', "Couldn't save the draft", async (storyId) => {
+      await this.saveToBackend(storyId);
       return 'Draft saved.';
     });
   }
@@ -310,25 +317,25 @@ export class Writer {
     if (this.busy() !== null) {
       return; //checked before the checks too, so they don't show problems while it's busy
     }
-    if (!this.has_title()) {
-      this.show_problem('Give the story a title in Metadata before publishing it.');
+    if (!this.hasTitle()) {
+      this.showProblem('Give the story a title in Metadata before publishing it.');
       return;
     }
-    const script = this.script_json();
+    const script = this.scriptJson();
     if (!script) {
       return; //the mistake is already showing under the editor
     }
     if (script.lines.length === 0) {
-      this.show_problem('Write the story before publishing it.');
+      this.showProblem('Write the story before publishing it.');
       return;
     }
 
-    return this.send_to_backend('publishing', "Couldn't publish the story", async (story_id) => {
+    return this.sendToBackend('publishing', "Couldn't publish the story", async (storyId) => {
       //the characters are saved before the chapter, the backend checks its dialogue against them
-      await this.save_to_backend(story_id);
-      await this.storyService.save_chapter(story_id, script);
+      await this.saveToBackend(storyId);
+      await this.storyService.saveChapter(storyId, script);
       //last, so readers can't see the story until its chapter is saved
-      await this.storyService.update_story(story_id, { status: 'published' });
+      await this.storyService.updateStory(storyId, { status: 'published' });
       return 'Story published.';
     });
   }

@@ -2,9 +2,9 @@ import { Component, computed, effect, signal, inject } from '@angular/core';
 
 import { ChoiceOption, Line } from '../../../models/story';
 import { Chapter } from '../../../models/chapter';
-import { StoryService } from '../../services/story.service';
-import { PreviewService } from '../../services/preview.service';
-import { ReadingProgressService } from '../../services/reading-progress.service';
+import { StoryService } from '../../services/stories/story.service';
+import { PreviewService } from '../../services/writer/preview.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 import { ChapterNotFoundError } from '../../../models/errors';
 import { ExitReaderDialog } from '../../components/exit-reader-dialog/exit-reader-dialog';
 import { AssetService } from '../../services/asset.service';

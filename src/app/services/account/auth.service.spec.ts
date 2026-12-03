@@ -3,8 +3,8 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService, readApiError } from './auth.service';
 import { clearToken, getToken, saveToken } from './auth-token';
-import { GUEST_USER, User } from '../../models/auth';
-import { AUTH_MESSAGES } from '../../models/auth-messages';
+import { GUEST_USER, User } from '../../../models/auth';
+import { AUTH_MESSAGES } from '../../../models/auth-messages';
 
 // a fake signed in user, like the backend would send
 const mockUser: User = {

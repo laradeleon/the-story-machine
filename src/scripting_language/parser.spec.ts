@@ -44,7 +44,25 @@ describe('Parser', () => {
 
   it('turns dialogue into a DialogueNode', () => {
     expect(parse('Grandpa: "Hello."').body).toEqual([
-      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Grandpa', text: '"Hello."' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Grandpa',
+        emotion: 'none',
+        text: '"Hello."',
+      },
+    ]);
+  });
+
+  it('turns dialogue into a DialogueNode with correct emotion', () => {
+    expect(parse('Grandpa is angry: "Hello."').body).toEqual([
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Grandpa',
+        emotion: 'angry',
+        text: '"Hello."',
+      },
     ]);
   });
 
@@ -68,8 +86,8 @@ describe('Parser', () => {
     const story = parse('Grandpa: "Hello."\nFisherman: "Huh?"');
 
     expect(story.body).toMatchObject([
-      { kind: 'DialogueNode', speaker: 'Grandpa', text: '"Hello."' },
-      { kind: 'DialogueNode', speaker: 'Fisherman', text: '"Huh?"' },
+      { kind: 'DialogueNode', speaker: 'Grandpa', emotion: 'none', text: '"Hello."' },
+      { kind: 'DialogueNode', speaker: 'Fisherman', emotion: 'none', text: '"Huh?"' },
     ]);
   });
 
@@ -79,6 +97,7 @@ describe('Parser', () => {
     expect(story.body[1]).toMatchObject({
       kind: 'DialogueNode',
       speaker: 'Grandpa',
+      emotion: 'none',
       text: '"Get off my lawn."',
     });
   });
@@ -121,18 +140,124 @@ describe('Parser', () => {
     expect((story.body[0] as { options: unknown[] }).options.length).toBe(MAX_OPTIONS);
   });
 
+  // ---------- Dialogue emotions ----------
+
+  it('defaults emotion to "none" for a character who has never had an emotion assigned', () => {
+    const story = parse('Grandpa: "Hello."\nFisherman: "Morning."');
+
+    expect(story.body).toMatchObject([
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Grandpa',
+        emotion: 'none',
+        text: '"Hello."',
+      },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 2,
+        speaker: 'Fisherman',
+        emotion: 'none',
+        text: '"Morning."',
+      },
+    ]);
+  });
+
+  it('persists a character emotion across subsequent dialogue lines by the same speaker', () => {
+    const story = parse('Grandpa is angry: "Hello."\nGrandpa: "Get off my lawn."');
+
+    expect(story.body).toMatchObject([
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Grandpa',
+        emotion: 'angry',
+        text: '"Hello."',
+      },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 2,
+        speaker: 'Grandpa',
+        emotion: 'angry',
+        text: '"Get off my lawn."',
+      },
+    ]);
+  });
+
+  it('persists both speaker and emotion onto speakerless dialogue', () => {
+    const story = parse('Grandpa is sad: "Hello."\n"It has been a long day."');
+
+    expect(story.body).toMatchObject([
+      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Grandpa', emotion: 'sad', text: '"Hello."' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 2,
+        speaker: 'Grandpa',
+        emotion: 'sad',
+        text: '"It has been a long day."',
+      },
+    ]);
+  });
+
+  it('tracks emotions independently per character in the dictionary', () => {
+    const story = parse(
+      'Grandpa is angry: "Hello."\nFisherman: "Huh?"\nGrandpa: "You heard me."\nFisherman is confused: "Wait what?"\n"Say that again?"',
+    );
+
+    expect(story.body).toMatchObject([
+      { speaker: 'Grandpa', emotion: 'angry', text: '"Hello."' },
+      { speaker: 'Fisherman', emotion: 'none', text: '"Huh?"' },
+      { speaker: 'Grandpa', emotion: 'angry', text: '"You heard me."' },
+      { speaker: 'Fisherman', emotion: 'confused', text: '"Wait what?"' },
+      { speaker: 'Fisherman', emotion: 'confused', text: '"Say that again?"' },
+    ]);
+  });
+
+  it('updates a character emotion when a new emotion is assigned and persists the new one', () => {
+    const story = parse(
+      'Grandpa is angry: "Get out!"\nGrandpa is happy: "Oh, it is just you."\n"Come on in."',
+    );
+
+    expect(story.body).toMatchObject([
+      { lineNumber: 1, speaker: 'Grandpa', emotion: 'angry', text: '"Get out!"' },
+      { lineNumber: 2, speaker: 'Grandpa', emotion: 'happy', text: '"Oh, it is just you."' },
+      { lineNumber: 3, speaker: 'Grandpa', emotion: 'happy', text: '"Come on in."' },
+    ]);
+  });
+
+  it('preserves multi-word emotions containing "is" and keeps line numbers accurate', () => {
+    const story = parse('Grandpa is sure this is fine: "No problem."\n\nGrandpa: "Really."');
+
+    expect(story.body).toEqual([
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Grandpa',
+        emotion: 'sure this is fine',
+        text: '"No problem."',
+      },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 3,
+        speaker: 'Grandpa',
+        emotion: 'sure this is fine',
+        text: '"Really."',
+      },
+    ]);
+  });
+
   // ---------- Errors ----------
 
   it('throws an error when dialogue has no speaker and no one has spoken yet', () => {
     expect(() => parse('"Hello."')).toThrow(
-      errors.format_error(ErrorKind.DialogueMissingSpeaker, 1).message,
+      errors.formatError(ErrorKind.DialogueMissingSpeaker, 1).message,
     );
   });
 
   it('throws an error when the first speaker is only named after speakerless dialogue', () => {
     //the speaker has to come before, not after
     expect(() => parse('"Hello."\nGrandpa: "Hi."')).toThrow(
-      errors.format_error(ErrorKind.DialogueMissingSpeaker, 1).message,
+      errors.formatError(ErrorKind.DialogueMissingSpeaker, 1).message,
     );
   });
 
@@ -144,7 +269,7 @@ describe('Parser', () => {
 
     expect(() => parse('Choice:\n' + options.join('\n'))).toThrow(
       // the error points at the goto after the extra option, which is on line MAX_OPTIONS + 2
-      errors.format_error(
+      errors.formatError(
         ErrorKind.TooManyChoiceOptions,
         MAX_OPTIONS + 2,
         `f${MAX_OPTIONS + 1}`,
@@ -152,5 +277,72 @@ describe('Parser', () => {
         String(MAX_OPTIONS),
       ).message,
     );
+  });
+
+  // ---------- Backgrounds ----------
+
+  it('turns a background statement into a BackgroundNode', () => {
+    expect(parse('background: Forest_Night').body).toEqual([
+      { kind: 'BackgroundNode', lineNumber: 1, background: 'Forest_Night' },
+    ]);
+  });
+
+  it('preserves line numbers accurately across blank lines with backgrounds', () => {
+    const story = parse('background: Cabin\n\nThe sun rises.');
+
+    expect(story.body).toEqual([
+      { kind: 'BackgroundNode', lineNumber: 1, background: 'Cabin' },
+      { kind: 'ProseNode', lineNumber: 3, text: 'The sun rises.' },
+    ]);
+  });
+
+  // ---------- Enter and Exit ----------
+
+  it('turns an enter statement into an EnterNode and preserves name casing', () => {
+    expect(parse('(enter Alice)').body).toEqual([
+      { kind: 'EnterNode', lineNumber: 1, character: 'Alice' },
+    ]);
+  });
+
+  it('turns an exit statement into an ExitNode and preserves name casing', () => {
+    expect(parse('(exit Grandpa)').body).toEqual([
+      { kind: 'ExitNode', lineNumber: 1, character: 'Grandpa' },
+    ]);
+  });
+
+  it('preserves multi-word names and original casing in enter and exit nodes', () => {
+    const story = parse('(enter Captain Jack)\n(exit Old Man)');
+
+    expect(story.body).toEqual([
+      { kind: 'EnterNode', lineNumber: 1, character: 'Captain Jack' },
+      { kind: 'ExitNode', lineNumber: 2, character: 'Old Man' },
+    ]);
+  });
+
+  it('keeps background, enter, and exit nodes in script order alongside other nodes', () => {
+    const story = parse('background: Beach_Day\n(enter Alice)\nAlice: "Hello."\n(exit Alice)\nEND');
+
+    expect(story.body).toEqual([
+      { kind: 'BackgroundNode', lineNumber: 1, background: 'Beach_Day' },
+      { kind: 'EnterNode', lineNumber: 2, character: 'Alice' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 3,
+        speaker: 'Alice',
+        emotion: 'none',
+        text: '"Hello."',
+      },
+      { kind: 'ExitNode', lineNumber: 4, character: 'Alice' },
+      { kind: 'EndNode', lineNumber: 5 },
+    ]);
+  });
+
+  it('preserves line numbers accurately across blank lines with enter and exit nodes', () => {
+    const story = parse('(enter Grandpa)\n\n(exit Grandpa)');
+
+    expect(story.body).toEqual([
+      { kind: 'EnterNode', lineNumber: 1, character: 'Grandpa' },
+      { kind: 'ExitNode', lineNumber: 3, character: 'Grandpa' },
+    ]);
   });
 });

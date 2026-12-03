@@ -1,7 +1,5 @@
 import {
   Component,
-  ElementRef,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -19,9 +17,10 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { AuthService, readApiError } from '../../services/auth.service';
+import { AuthService, readApiError } from '../../services/account/auth.service';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
 import { GUEST_USER } from '../../../models/auth';
+import { ModalDialog } from '../../directives/modal-dialog';
 
 // the symbols the backend accepts
 const PASSWORD_SYMBOLS = /[-#!$@£%^&*()_+|~=`{}[\]:";'<>?,./\\ ]/;
@@ -88,7 +87,7 @@ const passwordsMatch: ValidatorFn = (form) =>
  * Closes the same ways as the story preview: the x, esc, or clicking the background.
  */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ModalDialog],
   selector: 'app-sign-in-popup',
   styleUrls: ['../../styles/auth-form.css', './sign-in-popup.css'],
   templateUrl: './sign-in-popup.html',
@@ -98,8 +97,7 @@ export class SignInPopup {
   closed = output<void>(); // tells the landing page it was closed
 
   private auth = inject(AuthService);
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog'); // popup
-  private pressStartedOutside = false; // whether the mouse was pressed down outside the popup
+  private modal = viewChild.required(ModalDialog); // the popup, opened by the appModal directive
 
   protected readonly messages = AUTH_MESSAGES; // shared error messages
 
@@ -151,12 +149,6 @@ export class SignInPopup {
   protected fieldErrors = signal<Record<string, string>>({}); // backend messages under each field
 
   constructor() {
-    afterNextRender(() => {
-      this.dialog().nativeElement.showModal(); // show popup once it exists
-      // start in the email box instead of on the x button, so you can type straight away
-      this.dialog().nativeElement.querySelector('input')?.focus();
-    });
-
     // once backend says a field is invalid and the user edits the field to fix it, don't show the error anymore
     for (const [field, control] of Object.entries(this.createAccountForm.controls)) {
       control.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.clearFieldError(field));
@@ -174,7 +166,7 @@ export class SignInPopup {
   }
 
   protected close() {
-    this.dialog().nativeElement.close(); // fires (close), which tells the landing page
+    this.modal().close(); // fires (closed), which tells the landing page
   }
 
   // swaps between the sign in and create account forms
@@ -254,30 +246,6 @@ export class SignInPopup {
       this.noticeMessage.set(AUTH_MESSAGES.accountCreatedSignIn);
     } finally {
       this.submitting.set(false);
-    }
-  }
-
-  // returns true if the mouse is outside the popup (its rounded corners count as inside)
-  private isOutsidePopup(event: MouseEvent) {
-    const popup = this.dialog().nativeElement.getBoundingClientRect();
-    return (
-      event.clientX < popup.left ||
-      event.clientX > popup.right ||
-      event.clientY < popup.top ||
-      event.clientY > popup.bottom
-    );
-  }
-
-  // remember where the click started so dragging out of the popup doesnt close it
-  protected rememberPressStarted(event: MouseEvent) {
-    this.pressStartedOutside = this.isOutsidePopup(event);
-  }
-
-  // closes the popup only when the click both started and ended on the background
-  protected closeOnBackdropClick(event: MouseEvent) {
-    const clickedBackdrop = event.target === this.dialog().nativeElement; // not a button or text inside the popup
-    if (clickedBackdrop && this.pressStartedOutside && this.isOutsidePopup(event)) {
-      this.close();
     }
   }
 }

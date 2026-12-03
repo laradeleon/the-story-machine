@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { AccountMenu } from './account-menu';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../services/account/auth.service';
 import { GUEST_USER, User } from '../../../models/auth';
 
 const ada: User = {
