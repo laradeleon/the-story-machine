@@ -278,4 +278,71 @@ describe('Parser', () => {
       ).message,
     );
   });
+
+  // ---------- Backgrounds ----------
+
+  it('turns a background statement into a BackgroundNode', () => {
+    expect(parse('background: Forest_Night').body).toEqual([
+      { kind: 'BackgroundNode', lineNumber: 1, background: 'Forest_Night' },
+    ]);
+  });
+
+  it('preserves line numbers accurately across blank lines with backgrounds', () => {
+    const story = parse('background: Cabin\n\nThe sun rises.');
+
+    expect(story.body).toEqual([
+      { kind: 'BackgroundNode', lineNumber: 1, background: 'Cabin' },
+      { kind: 'ProseNode', lineNumber: 3, text: 'The sun rises.' },
+    ]);
+  });
+
+  // ---------- Enter and Exit ----------
+
+  it('turns an enter statement into an EnterNode and preserves name casing', () => {
+    expect(parse('(enter Alice)').body).toEqual([
+      { kind: 'EnterNode', lineNumber: 1, character: 'Alice' },
+    ]);
+  });
+
+  it('turns an exit statement into an ExitNode and preserves name casing', () => {
+    expect(parse('(exit Grandpa)').body).toEqual([
+      { kind: 'ExitNode', lineNumber: 1, character: 'Grandpa' },
+    ]);
+  });
+
+  it('preserves multi-word names and original casing in enter and exit nodes', () => {
+    const story = parse('(enter Captain Jack)\n(exit Old Man)');
+
+    expect(story.body).toEqual([
+      { kind: 'EnterNode', lineNumber: 1, character: 'Captain Jack' },
+      { kind: 'ExitNode', lineNumber: 2, character: 'Old Man' },
+    ]);
+  });
+
+  it('keeps background, enter, and exit nodes in script order alongside other nodes', () => {
+    const story = parse('background: Beach_Day\n(enter Alice)\nAlice: "Hello."\n(exit Alice)\nEND');
+
+    expect(story.body).toEqual([
+      { kind: 'BackgroundNode', lineNumber: 1, background: 'Beach_Day' },
+      { kind: 'EnterNode', lineNumber: 2, character: 'Alice' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 3,
+        speaker: 'Alice',
+        emotion: 'none',
+        text: '"Hello."',
+      },
+      { kind: 'ExitNode', lineNumber: 4, character: 'Alice' },
+      { kind: 'EndNode', lineNumber: 5 },
+    ]);
+  });
+
+  it('preserves line numbers accurately across blank lines with enter and exit nodes', () => {
+    const story = parse('(enter Grandpa)\n\n(exit Grandpa)');
+
+    expect(story.body).toEqual([
+      { kind: 'EnterNode', lineNumber: 1, character: 'Grandpa' },
+      { kind: 'ExitNode', lineNumber: 3, character: 'Grandpa' },
+    ]);
+  });
 });

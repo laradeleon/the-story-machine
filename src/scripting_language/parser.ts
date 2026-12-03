@@ -2,6 +2,9 @@ import {
   StoryNode,
   DialogueNode,
   ProseNode,
+  BackgroundNode,
+  EnterNode,
+  ExitNode,
   ChoiceNode,
   ChoiceOptionNode,
   FlagNode,
@@ -60,11 +63,20 @@ export default class Parser {
         return this.parseProse();
 
       case TokenType.DialogueSpeaker:
-        this.switch_Speaker();
+        this.switchSpeaker();
         return this.parseNode();
 
       case TokenType.DialogueText:
-        return this.parse_Dialogue();
+        return this.parseDialogue();
+
+      case TokenType.Background:
+        return this.parseBackground();
+
+      case TokenType.Enter:
+        return this.parseEnter();
+
+      case TokenType.Exit:
+        return this.parseExit();
 
       case TokenType.ChoiceStart:
         return this.parseChoice();
@@ -93,7 +105,7 @@ export default class Parser {
     return { lineNumber: token.lineNumber, kind: 'GotoNode', destination: token.value };
   }
 
-  private switch_Speaker() {
+  private switchSpeaker() {
     const speakerToken = this.pop();
     this.currentSpeaker = speakerToken;
     //need to see if writer assigned this speaker an emotion
@@ -110,7 +122,7 @@ export default class Parser {
   }
 
   //construct a dialogue node by popping off the speaker token and dialogue text token
-  private parse_Dialogue(): DialogueNode {
+  private parseDialogue(): DialogueNode {
     const speakerToken = this.currentSpeaker;
     if (speakerToken == null) {
       throw errors.formatError(ErrorKind.DialogueMissingSpeaker, this.at().lineNumber);
@@ -179,5 +191,20 @@ export default class Parser {
   private parseEnd(): EndNode {
     const token = this.pop();
     return { lineNumber: token.lineNumber, kind: 'EndNode' };
+  }
+
+  private parseBackground(): BackgroundNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'BackgroundNode', background: token.value };
+  }
+
+  private parseExit(): ExitNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'ExitNode', character: token.value };
+  }
+
+  private parseEnter(): EnterNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'EnterNode', character: token.value };
   }
 }

@@ -4,6 +4,9 @@ export type NodeType =
   | 'StoryNode'
   | 'DialogueNode'
   | 'ProseNode'
+  | 'BackgroundNode'
+  | 'EnterNode'
+  | 'ExitNode'
   | 'ChoiceNode'
   | 'ChoiceOptionNode'
   | 'FlagNode'
@@ -33,6 +36,21 @@ export interface ProseNode extends BaseNode {
   text: string;
 }
 
+export interface BackgroundNode extends BaseNode {
+  kind: 'BackgroundNode';
+  background: string;
+}
+
+export interface EnterNode extends BaseNode {
+  kind: 'EnterNode';
+  character: string;
+}
+
+export interface ExitNode extends BaseNode {
+  kind: 'ExitNode';
+  character: string;
+}
+
 export interface ChoiceNode extends BaseNode {
   kind: 'ChoiceNode';
   options: ChoiceOptionNode[];
@@ -59,4 +77,13 @@ export interface GotoNode extends BaseNode {
 }
 
 // Union of nodes that can appear in the story body
-export type ASTNode = DialogueNode | ProseNode | ChoiceNode | FlagNode | EndNode | GotoNode;
+export type ASTNode =
+  | DialogueNode
+  | ProseNode
+  | BackgroundNode
+  | EnterNode
+  | ExitNode
+  | ChoiceNode
+  | FlagNode
+  | EndNode
+  | GotoNode;
