@@ -41,7 +41,13 @@ describe('toJSON', () => {
 
   it('converts a DialogueNode into a dialogue line', () => {
     const input = story([
-      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Logan', text: '"Good morning!"' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Logan',
+        emotion: 'none',
+        text: '"Good morning!"',
+      },
     ]);
 
     const result = toJSON(input, info, characters);
@@ -70,7 +76,7 @@ describe('toJSON', () => {
   it('increasing line_id', () => {
     const input = story([
       { kind: 'ProseNode', lineNumber: 1, text: 'One.' },
-      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Grandpa', text: '"Two."' },
+      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Grandpa', emotion: 'none', text: '"Two."' },
       { kind: 'EndNode', lineNumber: 3 },
     ]);
 
@@ -104,7 +110,13 @@ describe('toJSON', () => {
 
   it('removes curly quotes from the edges of text', () => {
     const input = story([
-      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Krupal', text: '“Wake up dude..”' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Krupal',
+        emotion: 'none',
+        text: '“Wake up dude..”',
+      },
     ]);
 
     const result = toJSON(input, info, characters);
@@ -235,7 +247,7 @@ describe('toJSON', () => {
   it("throws when dialogue is by someone who isn't one of the characters", () => {
     const input = story([
       { kind: 'ProseNode', lineNumber: 1, text: 'Hello.' },
-      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Arthur', text: '"Hi!"' },
+      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Arthur', emotion: 'none', text: '"Hi!"' },
     ]);
 
     expect(() => toJSON(input, info, characters)).toThrow(
@@ -244,7 +256,9 @@ describe('toJSON', () => {
   });
 
   it('throws when the speaker is spelled with different capitals, like the backend', () => {
-    const input = story([{ kind: 'DialogueNode', lineNumber: 1, speaker: 'logan', text: '"Hi!"' }]);
+    const input = story([
+      { kind: 'DialogueNode', lineNumber: 1, speaker: 'logan', emotion: 'none', text: '"Hi!"' },
+    ]);
 
     expect(() => toJSON(input, info, characters)).toThrow(
       errors.formatError(ErrorKind.CharacterDoesNotExist, 1, 'logan').message,

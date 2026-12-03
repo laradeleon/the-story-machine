@@ -2,6 +2,9 @@ import {
   StoryNode,
   DialogueNode,
   ProseNode,
+  BackgroundNode,
+  EnterNode,
+  ExitNode,
   ChoiceNode,
   ChoiceOptionNode,
   FlagNode,
@@ -19,6 +22,7 @@ const errors = new ErrorMessageManager();
 export default class Parser {
   private tokens: Token[] = [];
   private currentSpeaker: Token | null = null;
+  private emotionMap: Record<string, string> = {};
 
   //checks to see if we got to end of file
   private notEof(): boolean {
@@ -59,11 +63,20 @@ export default class Parser {
         return this.parseProse();
 
       case TokenType.DialogueSpeaker:
-        this.switch_Speaker();
+        this.switchSpeaker();
         return this.parseNode();
 
       case TokenType.DialogueText:
-        return this.parse_Dialogue();
+        return this.parseDialogue();
+
+      case TokenType.Background:
+        return this.parseBackground();
+
+      case TokenType.Enter:
+        return this.parseEnter();
+
+      case TokenType.Exit:
+        return this.parseExit();
 
       case TokenType.ChoiceStart:
         return this.parseChoice();
@@ -92,24 +105,36 @@ export default class Parser {
     return { lineNumber: token.lineNumber, kind: 'GotoNode', destination: token.value };
   }
 
-  private switch_Speaker() {
+  private switchSpeaker() {
     const speakerToken = this.pop();
     this.currentSpeaker = speakerToken;
+    //need to see if writer assigned this speaker an emotion
+    if (this.at().type == TokenType.DialogueEmotion) {
+      const emotionToken = this.pop();
+      this.emotionMap[speakerToken.value] = emotionToken.value;
+    } else {
+      //check if this speaker has had an emotion assigned before
+      //if not, add them to our dictionary of emotions and assign them the default value of "none"
+      if (this.emotionMap[speakerToken.value] == undefined) {
+        this.emotionMap[speakerToken.value] = 'none';
+      }
+    }
   }
 
   //construct a dialogue node by popping off the speaker token and dialogue text token
-  private parse_Dialogue(): DialogueNode {
+  private parseDialogue(): DialogueNode {
     const speakerToken = this.currentSpeaker;
-
     if (speakerToken == null) {
       throw errors.formatError(ErrorKind.DialogueMissingSpeaker, this.at().lineNumber);
     }
 
     const dialogueToken = this.pop(); //now the actual dialogue
+
     return {
-      lineNumber: speakerToken.lineNumber,
+      lineNumber: dialogueToken.lineNumber,
       kind: 'DialogueNode',
       speaker: speakerToken.value,
+      emotion: this.emotionMap[speakerToken.value],
       text: dialogueToken.value,
     };
   }
@@ -166,5 +191,20 @@ export default class Parser {
   private parseEnd(): EndNode {
     const token = this.pop();
     return { lineNumber: token.lineNumber, kind: 'EndNode' };
+  }
+
+  private parseBackground(): BackgroundNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'BackgroundNode', background: token.value };
+  }
+
+  private parseExit(): ExitNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'ExitNode', character: token.value };
+  }
+
+  private parseEnter(): EnterNode {
+    const token = this.pop();
+    return { lineNumber: token.lineNumber, kind: 'EnterNode', character: token.value };
   }
 }
