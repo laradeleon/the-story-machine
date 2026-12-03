@@ -131,10 +131,19 @@ export function tokenize(sourceCode: string): Token[] {
       continue; //skips the empty line and restarts loop
     }
 
-    const lowercaseLine = src[0].toLowerCase(); //make sure we are case insensitive
+    const lowercaseLine = src[0].toLowerCase().trim(); //make sure we are case insensitive
 
     if (lowercaseLine.startsWith('//')) {
       src.shift(); //skip right over comment line
+    } else if (lowercaseLine.startsWith('background:')) {
+      //writer wants to change the background
+      const backgroundName = src[0].trim().substring(11).trim();
+      if (backgroundName) {
+        tokens.push(token(lineNum, backgroundName, TokenType.Background));
+        src.shift();
+      } else {
+        throw errors.formatError(ErrorKind.MissingBackgroundName, lineNum);
+      }
     } else if (lowercaseLine.startsWith('choice:')) {
       let numChoices = 0;
       //this line is the start of a choice selection
@@ -181,7 +190,7 @@ export function tokenize(sourceCode: string): Token[] {
       if (!actionAndName || !actionAndName[1] || !actionAndName[2]) {
         throw errors.formatError(ErrorKind.MalformedEnterOrExit, lineNum);
       }
-      const action = actionAndName[1];
+      const action = actionAndName[1].toLowerCase();
       const characterName = actionAndName[2];
 
       //check if allowed action is present

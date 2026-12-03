@@ -270,4 +270,124 @@ describe('tokenize', () => {
       errors.formatError(ErrorKind.EmotionWithoutSpeaker, 2).message,
     );
   });
+
+  // ---------- Backgrounds ----------
+
+  it('extracts the background name and preserves its casing', () => {
+    const tokens = tokenize('background: Forest_Night_01');
+
+    expect(tokens).toEqual([
+      tok(1, 'Forest_Night_01', TokenType.Background),
+      tok(2, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('recognises background: regardless of case and trims surrounding whitespace', () => {
+    const tokens = tokenize('   BACKGROUND:    Castle Throne Room   ');
+
+    expect(tokens).toEqual([
+      tok(1, 'Castle Throne Room', TokenType.Background),
+      tok(2, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('advances past a background line and keeps line numbers consistent', () => {
+    const tokens = tokenize('background: Beach_Day\nThe sun rises.');
+
+    expect(tokens).toEqual([
+      tok(1, 'Beach_Day', TokenType.Background),
+      tok(2, 'The sun rises.', TokenType.Prose),
+      tok(3, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('throws an error when a background has no name', () => {
+    expect(() => tokenize('background:')).toThrow(
+      errors.formatError(ErrorKind.MissingBackgroundName, 1).message,
+    );
+  });
+
+  it('throws an error when a background only has spaces after the colon', () => {
+    expect(() => tokenize('background:    ')).toThrow(
+      errors.formatError(ErrorKind.MissingBackgroundName, 1).message,
+    );
+  });
+
+  // ---------- Enter and Exit ----------
+
+  it('creates an Enter token with the character name', () => {
+    const tokens = tokenize('(enter Alice)');
+
+    expect(tokens).toEqual([tok(1, 'Alice', TokenType.Enter), tok(2, 'EndOfFile', TokenType.EOF)]);
+  });
+
+  it('creates an Exit token with the character name', () => {
+    const tokens = tokenize('(exit Grandpa)');
+
+    expect(tokens).toEqual([tok(1, 'Grandpa', TokenType.Exit), tok(2, 'EndOfFile', TokenType.EOF)]);
+  });
+
+  it('recognises ENTER and EXIT regardless of case and supports multi-word names', () => {
+    const tokens = tokenize('(ENTER Captain Jack)\n(EXIT Old Man)');
+
+    expect(tokens).toEqual([
+      tok(1, 'Captain Jack', TokenType.Enter),
+      tok(2, 'Old Man', TokenType.Exit),
+      tok(3, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('keeps line numbers consistent after enter and exit lines', () => {
+    const tokens = tokenize('(enter Alice)\nThe sun rises.\n(exit Alice)');
+
+    expect(tokens).toEqual([
+      tok(1, 'Alice', TokenType.Enter),
+      tok(2, 'The sun rises.', TokenType.Prose),
+      tok(3, 'Alice', TokenType.Exit),
+      tok(4, 'EndOfFile', TokenType.EOF),
+    ]);
+  });
+
+  it('throws an error when closing parenthesis is missing', () => {
+    expect(() => tokenize('(enter Alice')).toThrow(
+      errors.formatError(ErrorKind.MissingClosingParen, 1).message,
+    );
+  });
+
+  it('throws an error when parentheses are empty', () => {
+    expect(() => tokenize('()')).toThrow(
+      errors.formatError(ErrorKind.MalformedEnterOrExit, 1).message,
+    );
+  });
+
+  it('throws an error when character name is missing after enter or exit', () => {
+    expect(() => tokenize('(enter)')).toThrow(
+      errors.formatError(ErrorKind.MalformedEnterOrExit, 1).message,
+    );
+
+    expect(() => tokenize('(exit   )')).toThrow(
+      errors.formatError(ErrorKind.MalformedEnterOrExit, 1).message,
+    );
+  });
+
+  it('throws an error when the keyword inside parentheses is not enter or exit', () => {
+    expect(() => tokenize('(jump Alice)')).toThrow(
+      errors.formatError(ErrorKind.MalformedEnterOrExit, 1).message,
+    );
+  });
+
+  it('throws an error when dialogue is cut off by an enter or exit statement', () => {
+    expect(() => tokenize('Grandpa: "Hello\n(enter Alice)')).toThrow(
+      errors.formatError(
+        ErrorKind.UnterminatedDialogue,
+        1,
+        'choice:',
+        '->',
+        '#',
+        'end',
+        '(',
+        'background:',
+      ).message,
+    );
+  });
 });
