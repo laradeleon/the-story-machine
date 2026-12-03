@@ -24,6 +24,7 @@ Every change merged into `main` is deployed here automatically once CI passes.
 - [Sprint 0](./docs/sprint-0/sprint0.md)
 - [Sprint 1](./docs/sprint-1/sprint1.md)
 - [Sprint 2](./docs/sprint-2/sprint2.md)
+- [Sprint 3](./docs/sprint-3/sprint3.md)
 
 ## Running Locally
 
