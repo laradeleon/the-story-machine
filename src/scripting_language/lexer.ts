@@ -28,7 +28,6 @@ function token(lineNumber: number, value = '', type: TokenType): Token {
   return { lineNumber, value, type };
 }
 
-//[TODO]write an extractEmotion function here
 function extractEmotion(characterString: string, tokens: Token[], lineNum: number): boolean {
   const extraction = characterString.match(/^(.*?)\s*\bis\b\s*(.*)$/); //splits on the word " is " including whitespace
   if (extraction) {
