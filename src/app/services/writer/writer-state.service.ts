@@ -1,10 +1,10 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
-import { CharacterResponse } from '../../models/api';
-import { AssetRef } from '../../models/asset';
-import { Draft } from '../../models/draft';
-import { SavedStory } from '../../models/saved-story';
-import { Character } from '../../models/story';
-import { StoryMetadata } from '../../models/story-metadata';
+import { CharacterResponse } from '../../../models/api';
+import { AssetRef } from '../../../models/asset';
+import { Draft } from '../../../models/draft';
+import { SavedStory } from '../../../models/saved-story';
+import { Character } from '../../../models/story';
+import { StoryMetadata } from '../../../models/story-metadata';
 import {
   findEmotion,
   fromCharacterResponses,
@@ -14,10 +14,10 @@ import {
   removeEmotion,
   setImageUrl,
   updateEmotion,
-} from '../rules/characters-rules';
-import { defaultPlacement } from '../rules/placement';
+} from '../../rules/characters-rules';
+import { defaultPlacement } from '../../rules/placement';
 import { AssetService } from './asset.service';
-import { loadDraft, saveDraft } from './saved-values';
+import { loadDraft, saveDraft } from '../shared/saved-values';
 
 // ms to wait after the last change before saving, so a burst of changes is one save
 export const SAVE_DELAY = 500;

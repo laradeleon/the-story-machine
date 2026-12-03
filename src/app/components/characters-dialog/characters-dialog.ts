@@ -9,9 +9,9 @@ import {
 } from '@angular/core';
 import { ModalDialog } from '../../directives/modal-dialog';
 import { Character, Emotion } from '../../../models/story';
-import { AssetService } from '../../services/asset.service';
-import { ImageService } from '../../services/image.service';
-import { WriterStateService } from '../../services/writer-state.service';
+import { AssetService } from '../../services/writer/asset.service';
+import { ImageService } from '../../services/writer/image.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
 import { ImageEditor } from '../image-editor/image-editor';
 import { Placement } from '../../rules/placement';
 import { ImageThumbnail } from '../image-thumbnail/image-thumbnail';

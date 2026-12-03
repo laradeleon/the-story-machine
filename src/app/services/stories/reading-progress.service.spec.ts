@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ReadingProgressService } from './reading-progress.service';
-import { AuthService } from './auth.service';
-import { GUEST_USER, User } from '../../models/auth';
+import { AuthService } from '../account/auth.service';
+import { GUEST_USER, User } from '../../../models/auth';
 
 // two signed in readers to check their progress is kept apart from each other and from guests
 const ada: User = { ...GUEST_USER, _id: 'ada-id', username: 'ada' };

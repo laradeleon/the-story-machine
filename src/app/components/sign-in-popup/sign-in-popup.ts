@@ -17,7 +17,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { AuthService, readApiError } from '../../services/auth.service';
+import { AuthService, readApiError } from '../../services/account/auth.service';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
 import { GUEST_USER } from '../../../models/auth';
 import { ModalDialog } from '../../directives/modal-dialog';

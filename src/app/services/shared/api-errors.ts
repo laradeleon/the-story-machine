@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiErrorBody } from '../../models/auth';
-import { API_MESSAGES } from '../../models/api-messages';
+import { ApiErrorBody } from '../../../models/auth';
+import { API_MESSAGES } from '../../../models/api-messages';
 
 // the message for an error that isn't about what was sent: no connection, or the server failing.
 // null when the backend answered with its own reason, which the caller can show

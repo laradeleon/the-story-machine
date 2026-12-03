@@ -1,5 +1,5 @@
 import { Component, input, output, signal } from '@angular/core';
-import { allowedTypeNames, allowedTypes } from '../../services/image.service';
+import { allowedTypeNames, allowedTypes } from '../../services/writer/image.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import {
   clampOffset,

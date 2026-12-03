@@ -1,7 +1,7 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
-import { Chapter } from '../../models/chapter';
-import { StoryJSON } from '../../models/story';
-import { load, save } from './saved-values';
+import { Chapter } from '../../../models/chapter';
+import { StoryJSON } from '../../../models/story';
+import { load, save } from '../shared/saved-values';
 import { WriterStateService } from './writer-state.service';
 
 // the key the chapter is saved under in the browser's IndexedDB

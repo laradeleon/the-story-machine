@@ -8,8 +8,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PreviewService } from '../../services/preview.service';
-import { WriterStateService } from '../../services/writer-state.service';
+import { PreviewService } from '../../services/writer/preview.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
 import { MetadataDialog } from '../../components/metadata-dialog/metadata-dialog';
 import { CharactersDialog } from '../../components/characters-dialog/characters-dialog';
 import { ErrorDialog } from '../../components/error-dialog/error-dialog';
@@ -20,11 +20,11 @@ import { lineFromError, setErrorLine } from './error-line';
 import { createEditor } from './editor-setup';
 import { choiceSnippet, insertOnOwnLine, SNIPPETS } from './editor-commands';
 import { EditorView } from '@codemirror/view';
-import { StoryService } from '../../services/story.service';
+import { StoryService } from '../../services/stories/story.service';
 import { newId, toCharacterRequests } from '../../rules/characters-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
-import { apiReason } from '../../services/api-errors';
+import { apiReason } from '../../services/shared/api-errors';
 
 const exampleStory = `Welcome to The Story Machine!
 

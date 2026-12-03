@@ -1,6 +1,6 @@
 import { DBSchema, IDBPDatabase, openDB } from 'idb';
-import { PendingAsset } from '../../models/asset';
-import { Draft } from '../../models/draft';
+import { PendingAsset } from '../../../models/asset';
+import { Draft } from '../../../models/draft';
 
 // IndexedDB helpers. plain functions, not a service, since the only state is the shared connection
 
