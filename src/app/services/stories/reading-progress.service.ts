@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, untracked } from '@angular/core';
-import { AuthService } from './auth.service';
-import { load, save } from './local-storage';
+import { AuthService } from '../account/auth.service';
+import { load, save } from '../shared/local-storage';
 
 // where a reader is in a story
 // tracking line id is enough to make sure they always stay on the branch they chose, as picking a choice jumps to

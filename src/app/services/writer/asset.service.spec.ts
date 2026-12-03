@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AssetService } from './asset.service';
-import { clearAll, loadStoryAssets, saveAsset } from './saved-values';
+import { clearAll, loadStoryAssets, saveAsset } from '../shared/saved-values';
 
 // a small picture file, like one the writer picked
 function picture() {

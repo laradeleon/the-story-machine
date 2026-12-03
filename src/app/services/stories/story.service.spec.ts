@@ -3,7 +3,7 @@ import { ApplicationRef, Injector, runInInjectionContext } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FIRST_CHAPTER_NAME, StoryService, toStoryDetails } from './story.service';
-import { ChapterNotFoundError } from '../../models/errors';
+import { ChapterNotFoundError } from '../../../models/errors';
 
 describe('StoryService', () => {
   let service: StoryService;

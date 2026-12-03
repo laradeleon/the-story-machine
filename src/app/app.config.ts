@@ -7,9 +7,9 @@ import {
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { AuthService } from './services/auth.service';
-import { authInterceptor } from './services/auth.interceptor';
-import { PreviewService } from './services/preview.service';
+import { AuthService } from './services/account/auth.service';
+import { authInterceptor } from './services/account/auth.interceptor';
+import { PreviewService } from './services/writer/preview.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [

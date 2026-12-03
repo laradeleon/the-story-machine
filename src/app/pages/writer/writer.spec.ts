@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
-import { clearAll, loadDraft } from '../../services/saved-values';
-import { PreviewService } from '../../services/preview.service';
-import { WriterStateService } from '../../services/writer-state.service';
-import { StoryService } from '../../services/story.service';
+import { clearAll, loadDraft } from '../../services/shared/saved-values';
+import { PreviewService } from '../../services/writer/preview.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
+import { StoryService } from '../../services/stories/story.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
 import { Writer } from './writer';

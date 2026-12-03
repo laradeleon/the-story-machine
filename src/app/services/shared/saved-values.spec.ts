@@ -1,4 +1,4 @@
-import { Draft } from '../../models/draft';
+import { Draft } from '../../../models/draft';
 import { clearAll, load, loadDraft, save, saveDraft } from './saved-values';
 
 // a saved draft for a story, with only the script filled in

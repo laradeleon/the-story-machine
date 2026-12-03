@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthFormMode, SignInPopup } from './sign-in-popup';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../services/account/auth.service';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
 
 // a password that passes every rule

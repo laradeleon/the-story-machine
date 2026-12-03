@@ -2,12 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, resource, signal } from '@angular/core';
 import { Landing, NEW_STORY_TITLE } from './landing';
 import { provideRouter, Router } from '@angular/router';
-import { StoryService } from '../../services/story.service';
-import { AuthService } from '../../services/auth.service';
+import { StoryService } from '../../services/stories/story.service';
+import { AuthService } from '../../services/account/auth.service';
 import { StoryDetails } from '../../../models/story-details';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ReadingProgressService } from '../../services/reading-progress.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 
 // fake stories for the landing page to show
 const mockStories: StoryDetails[] = [

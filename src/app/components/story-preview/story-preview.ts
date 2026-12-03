@@ -3,11 +3,11 @@ import { StoryDetails } from '../../../models/story-details';
 import { DatePipe } from '@angular/common';
 
 import { Router, RouterLink } from '@angular/router';
-import { ReadingProgressService } from '../../services/reading-progress.service';
-import { AuthService } from '../../services/auth.service';
-import { StoryService } from '../../services/story.service';
-import { apiReason } from '../../services/api-errors';
-import { WriterStateService } from '../../services/writer-state.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
+import { AuthService } from '../../services/account/auth.service';
+import { StoryService } from '../../services/stories/story.service';
+import { apiReason } from '../../services/shared/api-errors';
+import { WriterStateService } from '../../services/writer/writer-state.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ModalDialog } from '../../directives/modal-dialog';
 
