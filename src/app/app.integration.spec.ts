@@ -5,8 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { routes } from './app.routes';
-import { clearAll, saveDraft } from './services/saved-values';
-import { WriterStateService } from './services/writer-state.service';
+import { clearAll, saveDraft } from './services/shared/saved-values';
+import { WriterStateService } from './services/writer/writer-state.service';
 
 describe('Integration: finding and reading a story', () => {
   let harness: RouterTestingHarness;

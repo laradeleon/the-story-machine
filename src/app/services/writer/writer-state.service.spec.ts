@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { Draft } from '../../models/draft';
+import { Draft } from '../../../models/draft';
 import { AssetService } from './asset.service';
-import { clearAll, loadDraft, loadStoryAssets, saveAsset, saveDraft } from './saved-values';
+import { clearAll, loadDraft, loadStoryAssets, saveAsset, saveDraft } from '../shared/saved-values';
 import { SAVE_DELAY, WriterStateService } from './writer-state.service';
 
 function wait(ms: number) {

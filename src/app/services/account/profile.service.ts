@@ -1,10 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { APIResponse, StoryResponse } from '../../models/api';
-import { PublicProfile } from '../../models/auth';
-import { StoryDetails } from '../../models/story-details';
-import { toStoryDetails } from './story.service';
+import { APIResponse, StoryResponse } from '../../../models/api';
+import { PublicProfile } from '../../../models/auth';
+import { StoryDetails } from '../../../models/story-details';
+import { toStoryDetails } from '../stories/story.service';
 
 // user ids from backend are 24 character hex strings
 const USER_ID_PATTERN = /^[a-f0-9]{24}$/i;

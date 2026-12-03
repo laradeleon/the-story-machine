@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ImageService } from '../../services/image.service';
-import { clearAll } from '../../services/saved-values';
-import { WriterStateService } from '../../services/writer-state.service';
+import { ImageService } from '../../services/writer/image.service';
+import { clearAll } from '../../services/shared/saved-values';
+import { WriterStateService } from '../../services/writer/writer-state.service';
 import { CharactersDialog } from './characters-dialog';
 
 describe('CharactersDialog', () => {

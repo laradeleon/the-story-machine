@@ -4,10 +4,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { StoryPreview } from './story-preview';
 import { provideRouter, Router } from '@angular/router';
-import { ReadingProgressService } from '../../services/reading-progress.service';
-import { AuthService } from '../../services/auth.service';
-import { WriterStateService } from '../../services/writer-state.service';
-import { StoryService } from '../../services/story.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
+import { AuthService } from '../../services/account/auth.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
+import { StoryService } from '../../services/stories/story.service';
 import { SavedStory } from '../../../models/saved-story';
 import { GUEST_USER, User } from '../../../models/auth';
 

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import Parser from '../../scripting_language/parser';
-import { toJSON } from '../../scripting_language/to_json';
-import { clearAll, load } from './saved-values';
+import Parser from '../../../scripting_language/parser';
+import { toJSON } from '../../../scripting_language/to_json';
+import { clearAll, load } from '../shared/saved-values';
 import { PreviewService } from './preview.service';
 import { WriterStateService } from './writer-state.service';
 

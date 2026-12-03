@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, resource } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { SavedStory } from '../../models/saved-story';
+import { SavedStory } from '../../../models/saved-story';
 import {
   APIResponse,
   StoryResponse,
@@ -9,11 +9,11 @@ import {
   ChapterResponse,
   ChapterSummaryResponse,
   CharacterRequest,
-} from '../../models/api';
-import { StoryDetails } from '../../models/story-details';
-import { Chapter } from '../../models/chapter';
-import { ChapterNotFoundError } from '../../models/errors';
-import { StoryJSON } from '../../models/story';
+} from '../../../models/api';
+import { StoryDetails } from '../../../models/story-details';
+import { Chapter } from '../../../models/chapter';
+import { ChapterNotFoundError } from '../../../models/errors';
+import { StoryJSON } from '../../../models/story';
 
 // the name of a story's chapter, until the writer can have more than one
 export const FIRST_CHAPTER_NAME = 'Chapter 1';

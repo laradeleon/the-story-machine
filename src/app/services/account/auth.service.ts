@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
-import { APIResponse } from '../../models/api';
+import { APIResponse } from '../../../models/api';
 import {
   ApiErrorBody,
   GUEST_USER,
@@ -9,10 +9,10 @@ import {
   ProfileChanges,
   RegisterDetails,
   User,
-} from '../../models/auth';
-import { AUTH_MESSAGES } from '../../models/auth-messages';
+} from '../../../models/auth';
+import { AUTH_MESSAGES } from '../../../models/auth-messages';
 import { TOKEN_KEY, clearToken, getToken, saveToken } from './auth-token';
-import { serverProblem } from './api-errors';
+import { serverProblem } from '../shared/api-errors';
 
 // how long the app waits for the backend when it starts, after that the page shows as a guest
 const STARTUP_TIMEOUT_MS = 5000;

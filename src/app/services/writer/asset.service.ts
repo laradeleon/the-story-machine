@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
-import { AssetRef } from '../../models/asset';
-import { deleteAsset, loadStoryAssets, saveAsset } from './saved-values';
+import { AssetRef } from '../../../models/asset';
+import { deleteAsset, loadStoryAssets, saveAsset } from '../shared/saved-values';
 
 // how long an unused picture is kept before it's thrown away (one day, in ms)
 export const UNUSED_ASSET_LIFETIME = 24 * 60 * 60 * 1000;

@@ -3,8 +3,8 @@ import { computed, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Profile } from './profile';
-import { AuthService } from '../../services/auth.service';
-import { ProfileService } from '../../services/profile.service';
+import { AuthService } from '../../services/account/auth.service';
+import { ProfileService } from '../../services/account/profile.service';
 import { GUEST_USER, PublicProfile, User } from '../../../models/auth';
 import { StoryDetails } from '../../../models/story-details';
 

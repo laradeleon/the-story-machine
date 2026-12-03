@@ -1,14 +1,24 @@
-# The Story Machine
+![The Story Machine: Where stories come to life!](./docs/images/the-story-machine-banner.png)
 
-The Story Machine is a platform where anyone can write, publish, read and discuss interactive stories in which readers shape the story through their choices, bringing authors and readers together in one community.
+The Story Machine is a platform for writing, publishing and reading interactive stories, where the reader's choices decide what happens next.
 
-This repository contains the client application built with Angular. The server application, built with NestJS and MongoDB, lives in a [separate repository](https://github.com/nifemi-cd/the-story-machine-backend).
+**[Open The Story Machine](https://comp4350-frontend.proudmoss-9dbb54ec.westus.azurecontainerapps.io/)**
 
-## Live Deployment
+## Features
 
-[Deployment URL](https://comp4350-frontend.proudmoss-9dbb54ec.westus.azurecontainerapps.io/)
+- **Read interactive stories:** make choices that change the story, and continue later from where you left off. You don't need an account to read.
+- **Write your own:** write a story as a script in the built-in editor, which points out mistakes and lets you preview the story as a reader would see it.
+- **Publish when you're ready:** save a story as a draft, publish it for everyone to read, and edit or delete it later.
+- **Have a profile:** create an account to get a profile page with your bio and published stories.
 
-Every change merged into `main` is deployed here automatically once CI passes.
+## Repositories
+
+The Story Machine is split into two repositories:
+
+| Repository                                                        | What it does                                                | Built with                  |
+| ----------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
+| Frontend (this one)                                               | The website people use to read and write stories            | Angular, TypeScript         |
+| [Backend](https://github.com/nifemi-cd/the-story-machine-backend) | The API that stores accounts, stories and uploaded pictures | NestJS, TypeScript, MongoDB |
 
 ## Documentation
 
@@ -77,6 +87,17 @@ Either way, once the application has finished compiling, open:
 <http://localhost:4200>
 
 To stop the development server, press `Ctrl + C` in the terminal.
+
+### Run with Docker
+
+To run the production version of the site, which uses the deployed backend:
+
+```bash
+docker build -t the-story-machine .
+docker run --rm -p 8080:80 the-story-machine
+```
+
+Then open <http://localhost:8080>.
 
 ### Run the Tests
 
