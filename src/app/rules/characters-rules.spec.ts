@@ -12,6 +12,7 @@ import {
   next_name,
   placement_fields,
   placement_of,
+  portrait_of,
   remove_character,
   remove_emotion,
   set_image_url,
@@ -318,6 +319,49 @@ describe('characters rules', () => {
       characters = update_emotion(characters, 'Sam', 'Sam-0', (e) => ({ ...e, image: b }));
 
       expect(images_of(characters)).toEqual([a, b]);
+    });
+  });
+
+  describe('portrait_of', () => {
+    // Dave is happy (with a picture), sad (no picture) and angry (with a picture)
+    function dave(): Character[] {
+      let characters = [character('Dave', ['happy', 'sad', 'angry'])];
+      for (const id of ['Dave-0', 'Dave-2']) {
+        characters = update_emotion(characters, 'Dave', id, (e) => ({
+          ...e,
+          image: { asset_id: id, url: `https://example.com/${id}.webp` },
+        }));
+      }
+      return characters;
+    }
+
+    it('gives the emotion the line names, ignoring case and spaces', () => {
+      expect(portrait_of(dave(), ' dave ', 'ANGRY')?.id).toBe('Dave-2');
+    });
+
+    it('gives the first emotion with a picture for "default"', () => {
+      expect(portrait_of(dave(), 'Dave', 'default')?.id).toBe('Dave-0');
+    });
+
+    it('prefers an emotion the writer named "default"', () => {
+      let characters = [character('Dave', ['happy', 'default'])];
+      for (const id of ['Dave-0', 'Dave-1']) {
+        characters = update_emotion(characters, 'Dave', id, (e) => ({
+          ...e,
+          image: { asset_id: id, url: null },
+        }));
+      }
+      expect(portrait_of(characters, 'Dave', 'default')?.id).toBe('Dave-1');
+    });
+
+    it('gives null when the emotion has no picture or is not there', () => {
+      expect(portrait_of(dave(), 'Dave', 'sad')).toBeNull();
+      expect(portrait_of(dave(), 'Dave', 'confused')).toBeNull();
+    });
+
+    it('gives null for an unknown speaker or one with no pictures', () => {
+      expect(portrait_of(dave(), 'Sam', 'default')).toBeNull();
+      expect(portrait_of([character('Sam', ['calm'])], 'Sam', 'default')).toBeNull();
     });
   });
 

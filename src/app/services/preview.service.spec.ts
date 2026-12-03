@@ -53,6 +53,16 @@ describe('PreviewService', () => {
     expect(preview.chapter()!.title).toBe('The Lighthouse');
   });
 
+  it('should give the chapter the characters for their portraits', () => {
+    const dave = { id: 'd', name: 'Dave', description: '', emotions: [] };
+    TestBed.inject(WriterStateService).characters.set([dave]);
+    const preview = TestBed.inject(PreviewService);
+
+    preview.build_preview(parse('Hello, world.'));
+
+    expect(preview.chapter()!.characters).toEqual([dave]);
+  });
+
   it('should fall back to "Untitled Story" when the title is blank', () => {
     const preview = TestBed.inject(PreviewService);
 

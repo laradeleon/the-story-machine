@@ -279,6 +279,80 @@ describe('Reader', () => {
     });
   });
 
+  describe('portraits', () => {
+    // Dave's only picture is "calm", so his "default" lines show it. the Lion has none
+    const withPortraits: Chapter = {
+      ...mockChapter,
+      characters: [
+        {
+          id: 'dave',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            {
+              id: 'e1',
+              emotion: 'calm',
+              image: { asset_id: 'a1', url: 'https://example.com/calm.webp' },
+              portrait_x: 0,
+              portrait_y: 0,
+              zoom: 100,
+            },
+          ],
+        },
+        { id: 'lion', name: 'Lion', description: '', emotions: [] },
+      ],
+    };
+
+    function portrait() {
+      return compiled.querySelector<HTMLImageElement>('img.portrait');
+    }
+
+    it('should show the speaker portrait with their dialogue', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage(); // line 0
+      await clickPage(); // line 1, Dave
+      expect(portrait()?.getAttribute('src')).toBe('https://example.com/calm.webp');
+      expect(portrait()?.alt).toBe('Dave');
+    });
+
+    it('should not show a portrait for prose', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage(); // line 0
+      expect(portrait()).toBeNull();
+    });
+
+    it('should show the portrait of the line before a choice', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage();
+      await clickPage();
+      await clickPage(); // the choice on line 2
+      expect(portrait()?.getAttribute('src')).toBe('https://example.com/calm.webp');
+    });
+
+    it('should not show a portrait for a speaker without a picture', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage();
+      await clickPage();
+      await clickPage();
+      await pickChoice('Open the door'); // line 3
+      await clickPage(); // goto to line 8, the Lion
+      expect(compiled.querySelector('.speaker-name')?.textContent).toContain('Lion');
+      expect(portrait()).toBeNull();
+    });
+
+    it('should not show a portrait when the chapter has no characters', async () => {
+      await createReader(async () => mockChapter);
+      await fixture.whenStable();
+      await clickPage();
+      await clickPage(); // Dave
+      expect(portrait()).toBeNull();
+    });
+  });
+
   it('should not show a prompt if the choice is the first line', async () => {
     await createReader(async () => ({
       title: 'Choice first',

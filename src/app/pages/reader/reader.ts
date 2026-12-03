@@ -7,12 +7,16 @@ import { PreviewService } from '../../services/preview.service';
 import { ReadingProgressService } from '../../services/reading-progress.service';
 import { ChapterNotFoundError } from '../../../models/errors';
 import { ExitReaderDialog } from '../../components/exit-reader-dialog/exit-reader-dialog';
+import { AssetService } from '../../services/asset.service';
+import { WriterStateService } from '../../services/writer-state.service';
+import { portrait_of } from '../../rules/characters-rules';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 // the words to display for prose or a dialogue line for dialogue box
 interface LineText {
   speaker: string | null; // null if prose
+  portrait: string | null; // the emotion the speaker shows, null if prose
   text: string;
 }
 
@@ -26,10 +30,14 @@ type ReaderPage =
 // turns a prose or dialogue line into the words to show any other kind of line (or no line) gives null
 function toLineText(line: Line | undefined): LineText | null {
   if (line && 'prose' in line) {
-    return { speaker: null, text: line.prose.text.words.join(' ') };
+    return { speaker: null, portrait: null, text: line.prose.text.words.join(' ') };
   }
   if (line && 'dialogue' in line) {
-    return { speaker: line.dialogue.name, text: line.dialogue.text.words.join(' ') };
+    return {
+      speaker: line.dialogue.name,
+      portrait: line.dialogue.portrait,
+      text: line.dialogue.text.words.join(' '),
+    };
   }
   return null;
 }
@@ -72,6 +80,7 @@ export class Reader {
 
   private router = inject(Router);
   private progress = inject(ReadingProgressService);
+  private assets = inject(AssetService);
 
   // where the reader stopped last time, so the story opens there
   private savedPosition = this.loadSavedPosition();
@@ -117,6 +126,11 @@ export class Reader {
   private checkingSavedPosition = this.savedPosition !== null;
 
   constructor() {
+    // a preview's pictures may only be stored in this browser, opening the story shows them again after a refresh
+    if (this.isPreview && this.storyId) {
+      void inject(WriterStateService).open_story(this.storyId);
+    }
+
     // saves the reader's place every time it changes
     effect(() => {
       // a saved position might be at a point in a chapter the author has deleted since
@@ -203,6 +217,17 @@ export class Reader {
     }
 
     return { kind: 'end' };
+  });
+
+  // the picture of whoever is speaking on this page, null for prose or a speaker without one
+  protected portrait_url = computed((): string | null => {
+    const page = this.page();
+    const line = page.kind === 'text' ? page : page.kind === 'choice' ? page.prompt : null;
+    if (!line?.speaker || line.portrait === null) {
+      return null;
+    }
+    const characters = this.chapter()?.characters ?? [];
+    return this.assets.url_of(portrait_of(characters, line.speaker, line.portrait)?.image);
   });
 
   //when user clicks to go to next page, this displays the next line
