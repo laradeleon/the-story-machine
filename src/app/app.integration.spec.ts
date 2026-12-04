@@ -192,6 +192,11 @@ describe('Integration: finding and reading a story', () => {
     await harness.navigateByUrl('/write/s1');
     await waitForPage();
 
+    // the writer asks if the story is already published
+    httpTesting
+      .expectOne('/api/v1/story/s1')
+      .flush({ success: true, message: 'ok', data: { status: 'draft' } });
+
     expect(TestBed.inject(WriterStateService).storyId()).toBe('s1');
     expect(page().querySelector('.cm-content')?.textContent).toContain('Someone knocks.');
   });

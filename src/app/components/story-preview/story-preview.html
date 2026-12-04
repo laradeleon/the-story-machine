@@ -14,14 +14,22 @@
     <!-- mm/dd/yyyy-->
     <p class="preview-updated">Last updated {{ story().updatedAt | date: 'mediumDate' }}</p>
 
+    <!-- drafts are only on the author's own profile, so this tells them readers can't see it yet -->
+    @if (isDraft()) {
+      <p class="preview-draft-note">Draft: only you can see this story until it's published.</p>
+    }
+
     <div class="preview-actions">
-      <!-- show "show continue reading" "instead of "read story" if the user has made progress in this book -->
-      @if (hasProgress()) {
-        <a class="primary-button" [routerLink]="['/read', story().story_id]">Continue Reading</a>
-        <!-- clears their saved place first, so the reader opens on the first page -->
-        <button type="button" class="preview-button" (click)="startOver()">Start Over</button>
-      } @else {
-        <a class="primary-button" [routerLink]="['/read', story().story_id]">Read Story</a>
+      <!-- a draft can't be read yet, so it only gets the author's buttons -->
+      @if (!isDraft()) {
+        <!-- show "show continue reading" "instead of "read story" if the user has made progress in this book -->
+        @if (hasProgress()) {
+          <a class="primary-button" [routerLink]="['/read', story().story_id]">Continue Reading</a>
+          <!-- clears their saved place first, so the reader opens on the first page -->
+          <button type="button" class="preview-button" (click)="startOver()">Start Over</button>
+        } @else {
+          <a class="primary-button" [routerLink]="['/read', story().story_id]">Read Story</a>
+        }
       }
       <!-- only the story's author can edit or delete it -->
       @if (isAuthor()) {
@@ -33,6 +41,17 @@
         >
           {{ opening() ? 'Opening...' : 'Edit' }}
         </button>
+        <!-- a published story can be turned back into a draft, publishing again is done in the writer -->
+        @if (!isDraft()) {
+          <button
+            type="button"
+            class="preview-button unpublish-button"
+            [disabled]="unpublishing()"
+            (click)="confirmUnpublishOpen.set(true)"
+          >
+            {{ unpublishing() ? 'Unpublishing...' : 'Unpublish' }}
+          </button>
+        }
         <button
           type="button"
           class="preview-button delete-button"
@@ -50,7 +69,20 @@
     @if (editError(); as error) {
       <p class="delete-error edit-error" role="alert">{{ error }}</p>
     }
+    @if (unpublishError(); as error) {
+      <p class="delete-error unpublish-error" role="alert">{{ error }}</p>
+    }
   </div>
+
+  @if (confirmUnpublishOpen()) {
+    <app-confirm-dialog
+      title="Unpublish this story?"
+      [message]="unpublishMessage()"
+      confirmLabel="Unpublish"
+      (confirmed)="unpublishStory()"
+      (closed)="confirmUnpublishOpen.set(false)"
+    />
+  }
 
   @if (confirmDeleteOpen()) {
     <app-confirm-dialog

@@ -64,6 +64,13 @@
   color: var(--color-text-muted);
 }
 
+/* when the story was last edited, under the author on your own profile */
+.story-updated {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
 /* which chapter they're on, shows under the title in the continue reading list */
 .story-progress {
   margin: 8px 0 0;

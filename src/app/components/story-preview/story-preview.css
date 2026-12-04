@@ -1,5 +1,5 @@
 .story-preview {
-  --dialog-width: 480px;
+  --dialog-width: 680px;
   min-height: 500px;
   display: flex; /* make content stretch to full height of popup*/
 }
@@ -59,9 +59,16 @@
   line-height: 1.6;
 }
 
+/* tells the author a draft isn't public yet */
+.preview-draft-note {
+  color: var(--color-accent);
+  font-size: 0.875rem;
+}
+
 .preview-actions {
   gap: 12px;
   display: flex;
+  flex-wrap: wrap; /* the author can have up to five buttons, so they go onto a second row if needed */
   margin-top: auto; /*push buttons to bottom of popup*/
 }
 
