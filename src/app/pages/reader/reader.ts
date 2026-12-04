@@ -7,9 +7,9 @@ import { PreviewService } from '../../services/writer/preview.service';
 import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 import { ChapterNotFoundError } from '../../../models/errors';
 import { ExitReaderDialog } from '../../components/exit-reader-dialog/exit-reader-dialog';
-import { AssetService } from '../../services/asset.service';
-import { WriterStateService } from '../../services/writer-state.service';
-import { portrait_of } from '../../rules/characters-rules';
+import { AssetService } from '../../services/writer/asset.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
+import { portraitOf } from '../../rules/characters-rules';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -128,7 +128,7 @@ export class Reader {
   constructor() {
     // a preview's pictures may only be stored in this browser, opening the story shows them again after a refresh
     if (this.isPreview && this.storyId) {
-      void inject(WriterStateService).open_story(this.storyId);
+      void inject(WriterStateService).openStory(this.storyId);
     }
 
     // saves the reader's place every time it changes
@@ -220,14 +220,14 @@ export class Reader {
   });
 
   // the picture of whoever is speaking on this page, null for prose or a speaker without one
-  protected portrait_url = computed((): string | null => {
+  protected portraitUrl = computed((): string | null => {
     const page = this.page();
     const line = page.kind === 'text' ? page : page.kind === 'choice' ? page.prompt : null;
     if (!line?.speaker || line.portrait === null) {
       return null;
     }
     const characters = this.chapter()?.characters ?? [];
-    return this.assets.url_of(portrait_of(characters, line.speaker, line.portrait)?.image);
+    return this.assets.urlOf(portraitOf(characters, line.speaker, line.portrait)?.image);
   });
 
   //when user clicks to go to next page, this displays the next line

@@ -58,7 +58,7 @@ describe('PreviewService', () => {
     TestBed.inject(WriterStateService).characters.set([dave]);
     const preview = TestBed.inject(PreviewService);
 
-    preview.build_preview(parse('Hello, world.'));
+    preview.buildPreview(parse('Hello, world.'));
 
     expect(preview.chapter()!.characters).toEqual([dave]);
   });

@@ -8,7 +8,7 @@ describe('PortraitManager', () => {
   });
 
   function names() {
-    return manager.on_screen().map((entry) => entry.name);
+    return manager.onScreen().map((entry) => entry.name);
   }
 
   describe('add', () => {
@@ -20,14 +20,14 @@ describe('PortraitManager', () => {
 
     it('uses the default emotion when none is given', () => {
       manager.add('Dave');
-      expect(manager.on_screen()[0].portrait).toBe('default');
+      expect(manager.onScreen()[0].portrait).toBe('default');
     });
 
     it('changes the emotion of a character already on without moving them', () => {
       manager.add('Dave', 'calm');
       manager.add('Cindy');
       manager.add(' dave ', 'angry');
-      expect(manager.on_screen()).toEqual([
+      expect(manager.onScreen()).toEqual([
         { name: 'Dave', portrait: 'angry' },
         { name: 'Cindy', portrait: 'default' },
       ]);
@@ -36,7 +36,7 @@ describe('PortraitManager', () => {
     it('keeps the emotion when a character already on is added with none', () => {
       manager.add('Dave', 'calm');
       manager.add('Dave');
-      expect(manager.on_screen()).toEqual([{ name: 'Dave', portrait: 'calm' }]);
+      expect(manager.onScreen()).toEqual([{ name: 'Dave', portrait: 'calm' }]);
     });
 
     it('pushes off the character on longest when a 6th comes on', () => {
@@ -95,7 +95,7 @@ describe('PortraitManager', () => {
   describe('speaking', () => {
     it('brings the speaker on if they are not already', () => {
       manager.speak('Dave', 'happy');
-      expect(manager.on_screen()).toEqual([{ name: 'Dave', portrait: 'happy' }]);
+      expect(manager.onScreen()).toEqual([{ name: 'Dave', portrait: 'happy' }]);
       expect(manager.speaker()).toBe('Dave');
     });
 
@@ -109,7 +109,7 @@ describe('PortraitManager', () => {
     it('greys out nobody when nobody is talking', () => {
       manager.speak('Dave');
       manager.add('Cindy');
-      manager.stop_speaking();
+      manager.stopSpeaking();
       expect(manager.slots().map((slot) => slot.greyed)).toEqual([false, false]);
     });
   });

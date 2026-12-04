@@ -142,18 +142,18 @@ export function imagesOf(characters: Character[]): AssetRef[] {
 }
 
 // the emotion a dialogue line shows: the one named by portrait, or for "default" the first with a picture
-export function portrait_of(
+export function portraitOf(
   characters: Character[],
   name: string,
   portrait: string,
 ): Emotion | null {
-  const character = characters.find((c) => name_key(c.name) === name_key(name));
-  const with_picture = character?.emotions.filter((e) => e.image) ?? [];
-  const named = with_picture.find((e) => name_key(e.emotion) === name_key(portrait));
+  const character = characters.find((c) => nameKey(c.name) === nameKey(name));
+  const withPicture = character?.emotions.filter((e) => e.image) ?? [];
+  const named = withPicture.find((e) => nameKey(e.emotion) === nameKey(portrait));
   if (named) {
     return named;
   }
-  return name_key(portrait) === DEFAULT_EMOTION ? (with_picture[0] ?? null) : null;
+  return nameKey(portrait) === DEFAULT_EMOTION ? (withPicture[0] ?? null) : null;
 }
 
 // ---- sending to the backend

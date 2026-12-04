@@ -62,9 +62,9 @@ Portrait positions and text colour are always `null` for now. The backend doesn'
 
 ## 2. Entries in `lines`
 
-These are the kinds of entries that can be in `lines`: `dialogue`, `prose`, `choice`, `background`, `goto_line` and `end`.
+These are the kinds of entries that can be in `lines`: `dialogue`, `prose`, `choice`, `background`, `enter`, `exit`, `goto_line` and `end`.
 
-The scripting language can write all of them except `background`. The backend accepts `background` entries, but nothing makes them yet and the reader doesn't play them (see [section 3](#3-how-the-reader-plays-it)).
+The scripting language can write all of them. The reader doesn't play `background`, `enter` or `exit` yet (see [section 3](#3-how-the-reader-plays-it)), and the backend may not accept `enter` and `exit` yet.
 
 Every entry also has a `line_id`: its position in `lines`, starting from 0. `goto_line` and `flags` point to these numbers, so you can always see where a jump goes.
 
@@ -82,7 +82,7 @@ Every entry also has a `line_id`: its position in `lines`, starting from 0. `got
 }
 ```
 
-`name` is a key into `characters`, and the backend turns a chapter away if the speaker isn't one of the story's characters. `portrait` is the name of one of that character's emotions. The scripting language doesn't have a way to pick an emotion yet, so it's always `"default"`.
+`name` is a key into `characters`, and the backend turns a chapter away if the speaker isn't one of the story's characters. `portrait` is the name of one of that character's emotions, picked in the script with `Dave is angry: "..."`. A character keeps their emotion for later lines until it's changed, and it's `"default"` until one is given.
 
 Each emotion the backend sends has:
 
@@ -118,6 +118,18 @@ In the writer's Characters popup, authors can already add a picture to each emot
 { "line_id": 8, "background": "cabin-door.jpg" }
 ```
 
+### `enter` and `exit`
+
+```json
+{ "line_id": 1, "enter": "Dave" }
+```
+
+```json
+{ "line_id": 14, "exit": "Dave" }
+```
+
+A character coming on or going off the scene. Like a dialogue's `name`, it has to be one of the story's characters.
+
 ### `goto_line`
 
 ```json
@@ -142,6 +154,8 @@ The reader first shows a page with the `chapter_name`, then starts at `lines[0]`
 | `dialogue`   | Show `name` and `words` joined with spaces, and wait. Then go to the next line.                                                                                             |
 | `choice`     | Show the line just before it again, with each `option_body` under it as a button. Wait for one to be clicked (or its number pressed), then go to that option's `goto_line`. |
 | `background` | **Not supported yet.** The reader shows the ending screen instead.                                                                                                          |
+| `enter`      | **Not supported yet.**                                                                                                                                                      |
+| `exit`       | **Not supported yet.**                                                                                                                                                      |
 | `goto_line`  | Go straight to that line without waiting.                                                                                                                                   |
 | `end`        | Show the ending screen. If the story has another chapter, it offers to go on to it.                                                                                         |
 

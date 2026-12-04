@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Character } from '../../../models/story';
-import { portrait_of } from '../../rules/characters-rules';
-import { AssetService } from '../../services/asset.service';
+import { portraitOf } from '../../rules/characters-rules';
+import { AssetService } from '../../services/writer/asset.service';
 import { PortraitManager } from '../../services/portrait-manager.service';
 
 // draws the PortraitManager's characters in their places. the page using it must provide a PortraitManager
@@ -20,7 +20,7 @@ export class PortraitStage {
   protected pictures = computed(() =>
     this.manager.slots().map((slot) => ({
       ...slot,
-      url: this.assets.url_of(portrait_of(this.characters(), slot.name, slot.portrait)?.image),
+      url: this.assets.urlOf(portraitOf(this.characters(), slot.name, slot.portrait)?.image),
     })),
   );
 }

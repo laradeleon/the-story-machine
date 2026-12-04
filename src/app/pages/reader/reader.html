@@ -37,7 +37,7 @@
     <button type="button" class="reader-page text-page" (click)="nextLine()">
       <!-- same wrapper as choice screen so the name and box line up the same way on both -->
       <div class="reader-content">
-        @if (portrait_url(); as url) {
+        @if (portraitUrl(); as url) {
           <img class="portrait" [src]="url" [alt]="currentChapter.speaker" />
         }
         @if (currentChapter.speaker) {
@@ -56,7 +56,7 @@
     <!--not a button unlike the types above as buttons cant be inside buttons-->
     <div class="reader-page choice-page">
       <div class="reader-content">
-        @if (portrait_url(); as url) {
+        @if (portraitUrl(); as url) {
           <img class="portrait" [src]="url" [alt]="currentChapter.prompt?.speaker" />
         }
         <!-- the line before the choice is dialogue -->

@@ -44,6 +44,8 @@ export type Line =
   | { line_id: number; dialogue: { name: string; portrait: string; text: Text; text_color: null } }
   | { line_id: number; choice: ChoiceOption[] }
   | { line_id: number; background: string }
+  | { line_id: number; enter: string }
+  | { line_id: number; exit: string }
   | { line_id: number; goto_line: number }
   | { line_id: number; end: true };
 

@@ -48,20 +48,30 @@ export function toJSON(
         });
         break;
 
-      case 'DialogueNode':
+      case 'DialogueNode': {
         if (!characters.has(node.speaker)) {
           throw errors.formatError(ErrorKind.CharacterDoesNotExist, node.lineNumber, node.speaker);
         }
+
+        //the parser uses 'none' for a speaker who hasn't been given an emotion yet
+        let portrait: string;
+        if (node.emotion === 'none') {
+          portrait = 'default';
+        } else {
+          portrait = node.emotion;
+        }
+
         result.story.lines.push({
           line_id: result.story.lines.length,
           dialogue: {
             name: node.speaker,
-            portrait: 'default',
+            portrait: portrait,
             text: toText(node.text),
             text_color: null,
           },
         });
         break;
+      }
 
       case 'EndNode':
         result.story.lines.push({
@@ -85,6 +95,41 @@ export function toJSON(
         result.story.lines.push({
           line_id: result.story.lines.length,
           goto_line: resolveFlag(flags, node.destination, node.lineNumber),
+        });
+        break;
+
+      case 'BackgroundNode':
+        result.story.lines.push({
+          line_id: result.story.lines.length,
+          background: node.background,
+        });
+        break;
+
+      case 'EnterNode':
+        if (!characters.has(node.character)) {
+          throw errors.formatError(
+            ErrorKind.CharacterDoesNotExist,
+            node.lineNumber,
+            node.character,
+          );
+        }
+        result.story.lines.push({
+          line_id: result.story.lines.length,
+          enter: node.character,
+        });
+        break;
+
+      case 'ExitNode':
+        if (!characters.has(node.character)) {
+          throw errors.formatError(
+            ErrorKind.CharacterDoesNotExist,
+            node.lineNumber,
+            node.character,
+          );
+        }
+        result.story.lines.push({
+          line_id: result.story.lines.length,
+          exit: node.character,
         });
         break;
     }
