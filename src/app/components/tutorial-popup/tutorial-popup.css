@@ -4,7 +4,35 @@
 
 .tutorial-content {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
   gap: 16px;
   padding: 32px;
+}
+
+.tutorial-content-row {
+  display: flex;
+  gap: 12px;
+}
+
+.footer-buttons {
+  display: flex;
+  justify-content: center;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+img[src=''],
+img:not([src]) {
+  display: none;
+}
+
+.resizeImage {
+  max-width: 500px;
+  width: 100%;
+  height: auto;
 }
