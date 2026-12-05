@@ -8,6 +8,7 @@ import { ReadingProgressService } from '../../services/stories/reading-progress.
 import { AuthService } from '../../services/account/auth.service';
 import { WriterStateService } from '../../services/writer/writer-state.service';
 import { StoryService } from '../../services/stories/story.service';
+import { COMMENTS_PER_PAGE, FIRST_PAGE } from '../../services/stories/comment.service';
 import { SavedStory } from '../../../models/saved-story';
 import { GUEST_USER, User } from '../../../models/auth';
 import { StoryStatus } from '../../../models/story-details';
@@ -358,6 +359,26 @@ describe('StoryPreview author buttons', () => {
     expect(compiled.querySelector('.preview-draft-note')?.textContent).toContain(
       'only you can see this story',
     );
+  });
+
+  // the comments dont show up right away when someone clicks a story
+  // also arent even loaded until someone asks for them
+  it('should open the comments when the comments button is clicked', async () => {
+    await openPreview('published');
+    expect(compiled.querySelector('app-comments-panel')).toBeNull();
+
+    (compiled.querySelector('.comments-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('app-comments-panel')).not.toBeNull();
+    httpTesting.expectOne(`/api/v1/story/1/comment?page=${FIRST_PAGE}&limit=${COMMENTS_PER_PAGE}`);
+  });
+
+  // backend shouldnt allow comments on drafts
+  it('should not have comments on a draft', async () => {
+    currentUser.set(author);
+    await openPreview('draft');
+    expect(compiled.querySelector('.comments-button')).toBeNull();
   });
 
   it('should not say a published story is a draft', async () => {

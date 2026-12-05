@@ -8,11 +8,12 @@ import { AuthService } from '../../services/account/auth.service';
 import { StoryService } from '../../services/stories/story.service';
 import { apiReason } from '../../services/shared/api-errors';
 import { WriterStateService } from '../../services/writer/writer-state.service';
+import { CommentsPanel } from '../comments-panel/comments-panel';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ModalDialog } from '../../directives/modal-dialog';
 
 @Component({
-  imports: [DatePipe, RouterLink, ConfirmDialog, ModalDialog],
+  imports: [DatePipe, RouterLink, CommentsPanel, ConfirmDialog, ModalDialog],
   selector: 'app-story-preview',
   styleUrl: './story-preview.css',
   templateUrl: './story-preview.html',
@@ -41,6 +42,8 @@ export class StoryPreview {
 
   // drafts are only shown on the author's own profile, and can't be read until they're published
   protected isDraft = computed(() => this.story().status === 'draft');
+
+  protected commentsOpen = signal(false); // closed at first so the comments don't distract from the story
 
   protected deleting = signal(false); // while the delete is on its way to the backend
   protected deleteError = signal<string | null>(null); // why the last delete didn't work
