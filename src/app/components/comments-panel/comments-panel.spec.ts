@@ -87,7 +87,15 @@ describe('CommentsPanel', () => {
     createdAt: '2026-12-01T11:00:00.000Z',
   };
 
+  // the actual showModal and close
+  // put back after each test
+  const realShowModal = HTMLDialogElement.prototype.showModal;
+  const realClose = HTMLDialogElement.prototype.close;
+
   beforeEach(async () => {
+    // the test browser doesn't have these
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
     isSignedIn.set(true);
     currentUser.set(me);
     postComment.mockReset().mockResolvedValue();
@@ -119,6 +127,11 @@ describe('CommentsPanel', () => {
     fixture.componentRef.setInput('storyId', '1');
     compiled = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    HTMLDialogElement.prototype.showModal = realShowModal;
+    HTMLDialogElement.prototype.close = realClose;
   });
 
   function click(selector: string) {
