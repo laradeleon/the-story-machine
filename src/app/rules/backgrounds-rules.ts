@@ -1,6 +1,14 @@
 // the rules for backgrounds, with no Angular so they can be tested on their own
+import { BackgroundRequest, BackgroundResponse } from '../../models/api';
 import { Background } from '../../models/story';
-import { duplicatedKeys, nameKey, newId, nextName, placementFields } from './characters-rules';
+import {
+  duplicatedKeys,
+  fromPictureResponse,
+  nameKey,
+  newId,
+  nextName,
+  placementFields,
+} from './characters-rules';
 import { defaultPlacement } from './placement';
 
 // a new background called "Background 1", "Background 2", ... with no picture
@@ -58,6 +66,31 @@ export function backgroundUrlsOf(backgrounds: Background[]): string[] {
 // there's no background by that name or it has no picture
 export function backgroundOf(backgrounds: Background[], name: string): Background | null {
   return backgrounds.find((b) => b.image_url && nameKey(b.background) === nameKey(name)) ?? null;
+}
+
+// ---- sending to the backend
+
+// the backgrounds as PATCH /story/:id takes them. names are trimmed like the backend does, since
+// it checks background lines against them exactly
+export function toBackgroundRequests(backgrounds: Background[]): BackgroundRequest[] {
+  return backgrounds.map((b) => ({
+    background: b.background.trim(),
+    image: b.image_url,
+    portrait_x: b.portrait_x,
+    portrait_y: b.portrait_y,
+    zoom: b.zoom,
+  }));
+}
+
+// ---- getting from the backend
+
+// the backgrounds from the backend as the reader holds them, the reverse of toBackgroundRequests
+export function fromBackgroundResponses(responses: BackgroundResponse[]): Background[] {
+  return responses.map((response) => ({
+    id: newId(),
+    background: response.background,
+    ...fromPictureResponse(response),
+  }));
 }
 
 // the problems that stop the popup closing

@@ -24,6 +24,7 @@ import { EditorView } from '@codemirror/view';
 import { StoryService } from '../../services/stories/story.service';
 import { AssetSyncService } from '../../services/writer/asset-sync.service';
 import { newId, toCharacterRequests } from '../../rules/characters-rules';
+import { toBackgroundRequests } from '../../rules/backgrounds-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
 import { apiReason } from '../../services/shared/api-errors';
@@ -283,9 +284,11 @@ export class Writer {
     }
   }
 
-  //sends the title, description, characters and script, then deletes the pictures the story
-  //stopped using. throws if any of it fails, except the deletes, which are tried again next time
-  private async saveToBackend(storyId: string) {
+  //sends the title, description, characters, backgrounds and script, then deletes the pictures the story
+  //stopped using. throws if any of it fails, except the deletes, which are tried again next time.
+  //on a published story the backend keeps all of it as unpublished changes, readers don't see it.
+  //gives back whether the story is published
+  private async saveToBackend(storyId: string): Promise<boolean> {
     //all read before the first request, so a story opened meanwhile can't send its parts under this id
     const metadata = this.state.metadata();
     const changes = {
@@ -293,11 +296,13 @@ export class Writer {
       ...(this.hasTitle() ? { title: metadata.title } : {}),
       description: metadata.description,
       characters: toCharacterRequests(this.state.characters()),
+      backgrounds: toBackgroundRequests(this.state.backgrounds()),
     };
     const script = this.currentScript();
-    await this.storyService.updateStory(storyId, changes);
+    const story = await this.storyService.updateStory(storyId, changes);
     await this.storyService.uploadScript(storyId, script);
     await this.assetSync.deleteRemoved(storyId);
+    return story.status === 'published';
   }
 
   //runs Save Draft's or Publish's requests for the open story. only one runs at a time, or their
@@ -325,8 +330,8 @@ export class Writer {
   //saves the script, title, description and characters to the backend without publishing
   protected saveDraft() {
     return this.sendToBackend('saving', "Couldn't save the draft", async (storyId) => {
-      await this.saveToBackend(storyId);
-      return 'Draft saved.';
+      const published = await this.saveToBackend(storyId);
+      return published ? 'Draft saved. Readers will see it once you publish.' : 'Draft saved.';
     });
   }
 

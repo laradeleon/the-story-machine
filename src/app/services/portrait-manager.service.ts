@@ -3,7 +3,7 @@ import { Character } from '../../models/story';
 import { DEFAULT_EMOTION, nameKey, portraitOf } from '../rules/characters-rules';
 
 // the most characters on screen at once
-export const MAX_ON_SCREEN = 5;
+export const MAX_ON_SCREEN = 3;
 
 // the widest one portrait can be, as a % of the screen width, so a lone character isn't huge
 const MAX_PORTRAIT_WIDTH = 40;
@@ -43,19 +43,19 @@ export class PortraitManager {
     this.characters = characters;
   }
 
-  // everyone spread evenly across the screen, everyone but the speaker greyed out
+  // the screen split into equal columns, one each, centred in it. everyone but the speaker greyed out
   readonly slots = computed((): ScreenSlot[] => {
     const list = this.list();
     const speaker = this.speakerName();
     return list.map((entry, i) => ({
       ...entry,
-      left: ((i + 1) / (list.length + 1)) * 100,
-      width: Math.min(MAX_PORTRAIT_WIDTH, 90 / list.length),
+      left: ((i + 0.5) / list.length) * 100,
+      width: Math.min(MAX_PORTRAIT_WIDTH, 100 / list.length),
       greyed: speaker !== null && nameKey(speaker) !== nameKey(entry.name),
     }));
   });
 
-  // puts a character on the right, or changes the emotion of one already on. a 6th pushes off the one on longest.
+  // puts a character on the right, or changes the emotion of one already on. a 4th pushes off the one on longest.
   // without a portrait they show the last emotion they had, or the default one.
   // an emotion with no picture doesn't take a slot: someone already on keeps the picture they have
   add(name: string, portrait?: string | null) {

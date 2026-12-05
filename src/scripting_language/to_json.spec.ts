@@ -91,12 +91,13 @@ describe('toJSON', () => {
     expect(result.story.lines).toEqual([{ line_id: 0, background: 'forest.jpg' }]);
   });
 
-  it('accepts a background named in the list, ignoring case and surrounding spaces', () => {
+  it('accepts a background named in the list ignoring case and spaces, writing the list name', () => {
     const input = story([{ kind: 'BackgroundNode', lineNumber: 1, background: 'cabin INTERIOR' }]);
 
     const result = toJSON(input, info, characters, ['  Cabin interior ']);
 
-    expect(result.story.lines).toEqual([{ line_id: 0, background: 'cabin INTERIOR' }]);
+    // the backend matches names exactly, so the line gets the trimmed name from the list
+    expect(result.story.lines).toEqual([{ line_id: 0, background: 'Cabin interior' }]);
   });
 
   it('throws when a background is not in the list', () => {

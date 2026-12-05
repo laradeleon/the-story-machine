@@ -99,7 +99,37 @@ describe('StoryService', () => {
       title: 'Chapter 1: The Vault',
       lines: [{ line_id: 0, end: true }],
       hasNextChapter: true,
+      characters: [],
+      backgrounds: [],
     });
+  });
+
+  it("should give the reader the chapter's character and background pictures", async () => {
+    const chapter = getChapter('s1', 0);
+    await waitForResource();
+    await answerChapterList();
+
+    const picture = { image: 'https://x/p.webp', portrait_x: 10, portrait_y: 0, zoom: 120 };
+    const response = chapterResponse('c1', 'Chapter 1', []);
+    httpTesting.expectOne('/api/v1/story/s1/chapter/c1').flush({
+      ...response,
+      data: {
+        ...response.data,
+        characters: {
+          Dave: { name: 'Dave', description: null, emotions: [{ emotion: 'happy', ...picture }] },
+        },
+        backgrounds: { Cabin: { background: 'Cabin', ...picture } },
+      },
+    });
+    await waitForResource();
+
+    const loaded = { image_url: 'https://x/p.webp', portrait_x: 10, portrait_y: 0, zoom: 120 };
+    expect(chapter.value()?.characters?.[0].emotions).toEqual([
+      { id: expect.any(String), emotion: 'happy', ...loaded },
+    ]);
+    expect(chapter.value()?.backgrounds).toEqual([
+      { id: expect.any(String), background: 'Cabin', ...loaded },
+    ]);
   });
 
   it('should get a later chapter and know it is the last one', async () => {

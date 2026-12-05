@@ -80,6 +80,12 @@
   max-width: 1200px;
 }
 
+/* the name, text box and choices sit in front of the characters, which stand behind them */
+.reader-content > :not(app-portrait-stage) {
+  position: relative;
+  z-index: 1;
+}
+
 .choice-page {
   cursor: default; /* only the options are clickable (not entire screen) */
 }

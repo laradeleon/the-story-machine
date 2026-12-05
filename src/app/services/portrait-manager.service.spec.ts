@@ -112,17 +112,17 @@ describe('PortraitManager', () => {
       });
     });
 
-    it('pushes off the character on longest when a 6th comes on', () => {
-      for (const name of ['A', 'B', 'C', 'D', 'E', 'F']) {
+    it('pushes off the character on longest when a 4th comes on', () => {
+      for (const name of ['A', 'B', 'C', 'D']) {
         manager.add(name);
       }
-      expect(names()).toEqual(['B', 'C', 'D', 'E', 'F']);
+      expect(names()).toEqual(['B', 'C', 'D']);
       expect(names().length).toBe(MAX_ON_SCREEN);
     });
 
     it('stops anyone talking if the speaker is pushed off', () => {
       manager.speak('A');
-      for (const name of ['B', 'C', 'D', 'E', 'F']) {
+      for (const name of ['B', 'C', 'D']) {
         manager.add(name);
       }
       expect(manager.speaker()).toBeNull();
@@ -201,20 +201,20 @@ describe('PortraitManager', () => {
       expect(manager.slots()[0].left).toBe(50);
     });
 
-    it('spreads characters evenly, moving everyone when one comes on', () => {
+    it('centres each character in an equal column, moving everyone when one comes on', () => {
       manager.add('A');
       manager.add('B');
+      expect(manager.slots().map((slot) => slot.left)).toEqual([25, 75]);
       manager.add('C');
-      expect(manager.slots().map((slot) => slot.left)).toEqual([25, 50, 75]);
+      expect(manager.slots().map((slot) => Math.round(slot.left))).toEqual([17, 50, 83]);
     });
 
     it('makes portraits narrower the more characters there are', () => {
       manager.add('A');
       expect(manager.slots()[0].width).toBe(40);
-      for (const name of ['B', 'C', 'D', 'E']) {
-        manager.add(name);
-      }
-      expect(manager.slots()[0].width).toBe(18);
+      manager.add('B');
+      manager.add('C');
+      expect(Math.round(manager.slots()[0].width)).toBe(33);
     });
 
     it('has no slots when nobody is on screen', () => {

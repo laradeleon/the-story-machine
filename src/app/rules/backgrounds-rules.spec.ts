@@ -4,9 +4,11 @@ import {
   backgroundProblems,
   backgroundUrlsOf,
   findBackground,
+  fromBackgroundResponses,
   fromSavedBackgrounds,
   newBackground,
   removeBackground,
+  toBackgroundRequests,
   updateBackground,
 } from './backgrounds-rules';
 
@@ -69,6 +71,32 @@ describe('backgrounds rules', () => {
 
     expect(backgroundOf(list, '  cabin INTERIOR ')?.id).toBe('a');
     expect(backgroundOf(list, 'Forest')).toBeNull();
+  });
+
+  it('should send backgrounds as PATCH takes them, names trimmed', () => {
+    const cabin = { ...background('a', ' Cabin ', 'https://x/a.webp'), portrait_x: 20, zoom: 150 };
+
+    expect(toBackgroundRequests([cabin, background('b', 'Forest')])).toEqual([
+      { background: 'Cabin', image: 'https://x/a.webp', portrait_x: 20, portrait_y: 0, zoom: 150 },
+      { background: 'Forest', image: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
+    ]);
+  });
+
+  it('should turn backend backgrounds into backgrounds with ids, filling in what is missing', () => {
+    const loaded = fromBackgroundResponses([
+      { background: 'Cabin', image: 'https://x/a.webp', portrait_x: 20, portrait_y: 0, zoom: 150 },
+      { background: 'Forest', portrait_x: null, portrait_y: null },
+    ]);
+
+    expect(loaded).toEqual([
+      {
+        ...background('', 'Cabin', 'https://x/a.webp'),
+        id: expect.any(String),
+        portrait_x: 20,
+        zoom: 150,
+      },
+      { ...background('', 'Forest'), id: expect.any(String) },
+    ]);
   });
 
   it('should not find a background that has no picture', () => {

@@ -57,8 +57,33 @@ describe('PortraitStage', () => {
     const [dave, cindy] = portraits() as HTMLImageElement[];
     expect(dave.getAttribute('src')).toBe('https://example.com/dave.webp');
     expect(dave.alt).toBe('Dave');
-    expect(dave.style.left).toMatch(/^33\.33/);
-    expect(cindy.style.left).toMatch(/^66\.66/);
+    expect(dave.parentElement!.style.left).toBe('25%');
+    expect(cindy.parentElement!.style.left).toBe('75%');
+  });
+
+  it('places each picture with its emotion zoom and offset', async () => {
+    fixture.componentRef.setInput('characters', [
+      {
+        ...character('Dave', 'https://example.com/dave.webp'),
+        emotions: [
+          {
+            id: 'Dave-calm',
+            emotion: 'calm',
+            image_url: 'https://example.com/dave.webp',
+            portrait_x: 10,
+            portrait_y: -5,
+            zoom: 150,
+          },
+        ],
+      },
+    ]);
+    manager.add('Dave');
+    await fixture.whenStable();
+
+    const [dave] = portraits() as HTMLImageElement[];
+    expect(dave.style.left).toBe('calc(60%)');
+    expect(dave.style.top).toBe('calc(45%)');
+    expect(dave.style.transform).toContain('scale(1.5)');
   });
 
   it('greys out everyone but the speaker', async () => {

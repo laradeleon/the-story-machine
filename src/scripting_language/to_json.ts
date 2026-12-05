@@ -18,7 +18,9 @@ export function toJSON(
   backgroundNames?: readonly string[],
 ): StoryJSON {
   const characters = new Set(characterNames);
-  const backgrounds = backgroundNames && new Set(backgroundNames.map(backgroundKey));
+  // matching key -> the name as the backend saves it (trimmed)
+  const backgrounds =
+    backgroundNames && new Map(backgroundNames.map((name) => [backgroundKey(name), name.trim()]));
 
   // TODO step 1: work out which line_id each flag points to (see findFlags)
   // why first? a choice can jump to a flag further down the story
@@ -95,8 +97,12 @@ export function toJSON(
         });
         break;
 
-      case 'BackgroundNode':
-        if (backgrounds && !backgrounds.has(backgroundKey(node.background))) {
+      case 'BackgroundNode': {
+        // the popup's spelling of the name, since the backend matches it exactly
+        const name = backgrounds
+          ? backgrounds.get(backgroundKey(node.background))
+          : node.background;
+        if (name === undefined) {
           throw errors.formatError(
             ErrorKind.BackgroundDoesNotExist,
             node.lineNumber,
@@ -105,9 +111,10 @@ export function toJSON(
         }
         result.story.lines.push({
           line_id: result.story.lines.length,
-          background: node.background,
+          background: name,
         });
         break;
+      }
 
       case 'EnterNode':
         if (!characters.has(node.character)) {

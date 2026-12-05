@@ -234,13 +234,16 @@ describe('Writer', () => {
       TestBed.inject(WriterStateService).metadata.set({ title, genres: [], description: '' });
     }
 
-    it('Save Draft should send the metadata and characters, then upload the script', async () => {
+    it('Save Draft should send the metadata, characters and backgrounds, then upload the script', async () => {
       const stories = TestBed.inject(StoryService);
       const patch = vi.spyOn(stories, 'updateStory').mockResolvedValue({} as never);
       const upload = vi.spyOn(stories, 'uploadScript').mockResolvedValue();
       const state = TestBed.inject(WriterStateService);
       state.metadata.set({ title: 'The Lighthouse', genres: ['Horror'], description: 'A storm' });
       state.characters.set([{ id: 'c1', name: 'Dave', description: '', emotions: [] }]);
+      state.backgrounds.set([
+        { id: 'b1', background: 'Cabin', image_url: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
+      ]);
       setEditorText('Hello, world.');
 
       buttonNamed('Save Draft').click();
@@ -252,10 +255,24 @@ describe('Writer', () => {
         title: 'The Lighthouse',
         description: 'A storm',
         characters: [{ name: 'Dave', description: null, emotions: [] }],
+        backgrounds: [
+          { background: 'Cabin', image: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
+        ],
       });
       expect(upload).toHaveBeenCalledWith('story-1', 'Hello, world.');
       expect(statusMessage()).toContain('Draft saved.');
+      expect(statusMessage()).not.toContain('publish');
       expect(buttonNamed('Save Draft').disabled).toBe(false);
+    });
+
+    it('Save Draft should say readers wait for Publish when the story is already published', async () => {
+      const { patch } = fakeBackend();
+      patch.mockResolvedValue({ status: 'published' } as never);
+
+      buttonNamed('Save Draft').click();
+      await settle();
+
+      expect(statusMessage()).toContain('Readers will see it once you publish.');
     });
 
     it('Save Draft should delete the removed pictures last', async () => {
