@@ -136,7 +136,13 @@
         [disabled]="busy() !== null"
         (click)="publish()"
       >
-        {{ busy() === 'publishing' ? 'Publishing...' : 'Publish' }}
+        @if (busy() === 'publishing') {
+          Publishing...
+        } @else if (isPublished()) {
+          Publish Changes
+        } @else {
+          Publish
+        }
       </button>
 
       <!-- sends the script, metadata and characters to the backend without publishing, see saveDraft() in writer.ts -->

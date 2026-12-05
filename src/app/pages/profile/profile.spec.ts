@@ -7,6 +7,8 @@ import { AuthService } from '../../services/account/auth.service';
 import { ProfileService } from '../../services/account/profile.service';
 import { GUEST_USER, PublicProfile, User } from '../../../models/auth';
 import { StoryDetails } from '../../../models/story-details';
+import { By } from '@angular/platform-browser';
+import { StoryPreview } from '../../components/story-preview/story-preview';
 
 // the signed in user
 const ada: User = {
@@ -64,12 +66,16 @@ describe('Profile', () => {
   let getPublishedStories: ReturnType<typeof vi.fn>;
   let getPublicProfile: ReturnType<typeof vi.fn>;
   let adaStories: StoryDetails[]; // ada's published stories, tests change this
+  let adaDrafts: StoryDetails[]; // ada's drafts, tests change this
+  let getDrafts: ReturnType<typeof vi.fn>;
   let bolaProfile: PublicProfile;
   let updateProfile: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     currentUser.set(GUEST_USER);
     adaStories = [storyBy(ada._id, 'Ada Lovelace', 'Gerald Has Your Keys')];
+    adaDrafts = [];
+    getDrafts = vi.fn(async () => adaDrafts); // only asked for on your own profile
     bolaProfile = bola;
     // anyone we don't know about isn't found
     getPublicProfile = vi.fn(async (userId: string) => {
@@ -108,7 +114,10 @@ describe('Profile', () => {
             updateProfile,
           },
         },
-        { provide: ProfileService, useValue: { getPublishedStories, getPublicProfile } },
+        {
+          provide: ProfileService,
+          useValue: { getPublishedStories, getPublicProfile, getDrafts },
+        },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -371,6 +380,199 @@ describe('Profile', () => {
       } finally {
         HTMLDialogElement.prototype.showModal = realShowModal;
       }
+    });
+
+    // the "Edited ..." text on every card on the page
+    function editedDates() {
+      return Array.from(page().querySelectorAll('.story-updated')).map((date) =>
+        date.textContent?.trim(),
+      );
+    }
+
+    // the author can see when each of their own stories and drafts was last changed
+    it('shows when each of your stories and drafts was last edited', async () => {
+      adaDrafts = [
+        {
+          ...storyBy(ada._id, 'Ada Lovelace', 'Half Finished'),
+          updatedAt: '2026-11-20T12:00:00.000Z',
+          status: 'draft',
+        },
+      ];
+      currentUser.set(ada);
+      await openProfile(ada._id);
+
+      expect(editedDates()).toEqual(['Edited Nov 10, 2026', 'Edited Nov 20, 2026']);
+    });
+
+    // other people don't need to know when someone last edited their stories
+    it("does not show when someone else's stories were edited", async () => {
+      await openProfile(BOLA_ID);
+      expect(editedDates()).toEqual([]);
+    });
+
+    // the titles of the cards in one section, 0 is your stories and 1 is your drafts
+    function sectionTitles(section: number) {
+      const sections = page().querySelectorAll('.profile-stories');
+      return Array.from(sections[section].querySelectorAll('.story-title')).map((title) =>
+        title.textContent?.trim(),
+      );
+    }
+
+    // the preview tells the page once the backend has turned the story into a draft
+    it('moves a story from your stories to your drafts once it is unpublished', async () => {
+      const realShowModal = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = vi.fn();
+      try {
+        currentUser.set(ada);
+        await openProfile(ada._id);
+        expect(sectionTitles(0)).toEqual(['Gerald Has Your Keys']);
+        expect(sectionTitles(1)).toEqual([]);
+
+        page().querySelector<HTMLButtonElement>('.story-card')!.click();
+        await harness.fixture.whenStable();
+
+        // what the backend gives back after the unpublish
+        adaDrafts = [{ ...adaStories[0], status: 'draft' }];
+        adaStories = [];
+        const preview = harness.fixture.debugElement.query(By.directive(StoryPreview));
+        (preview.componentInstance as StoryPreview).unpublished.emit();
+        await harness.fixture.whenStable();
+
+        expect(getPublishedStories).toHaveBeenCalledTimes(2);
+        expect(getDrafts).toHaveBeenCalledTimes(2);
+        expect(sectionTitles(0)).toEqual([]);
+        expect(sectionTitles(1)).toEqual(['Gerald Has Your Keys']);
+      } finally {
+        HTMLDialogElement.prototype.showModal = realShowModal;
+      }
+    });
+  });
+
+  describe('drafts', () => {
+    const halfFinished: StoryDetails = {
+      ...storyBy(ada._id, 'Ada Lovelace', 'Half Finished'),
+      status: 'draft',
+    };
+
+    const realShowModal = HTMLDialogElement.prototype.showModal;
+
+    beforeEach(() => {
+      HTMLDialogElement.prototype.showModal = vi.fn();
+      currentUser.set(ada);
+      adaDrafts = [halfFinished];
+    });
+
+    afterEach(() => {
+      HTMLDialogElement.prototype.showModal = realShowModal;
+    });
+
+    // for the "Your Drafts" section
+    // should be null if the page doesn't have one
+    function draftsSection() {
+      const sections = Array.from(page().querySelectorAll('.profile-stories'));
+      return (
+        sections.find((section) =>
+          section.querySelector('.profile-section-heading')?.textContent?.includes('Your Drafts'),
+        ) ?? null
+      );
+    }
+
+    function draftTitles() {
+      return Array.from(draftsSection()?.querySelectorAll('.story-title') ?? []).map((title) =>
+        title.textContent?.trim(),
+      );
+    }
+
+    it('shows your drafts under "Your Drafts"', async () => {
+      await openProfile(ada._id);
+      expect(getDrafts).toHaveBeenCalledWith(ada._id);
+      expect(draftTitles()).toEqual(['Half Finished']);
+    });
+
+    // an author with no drafts should be told so instead of an empty space
+    it("says so when you don't have any drafts", async () => {
+      adaDrafts = [];
+      await openProfile(ada._id);
+      expect(draftsSection()?.textContent).toContain("You don't have any drafts.");
+    });
+
+    it('says your drafts are loading until they arrive', async () => {
+      // holds the drafts back until the test lets them through
+      let sendDrafts: (drafts: StoryDetails[]) => void = () => undefined;
+      getDrafts.mockReturnValue(new Promise((resolve) => (sendDrafts = resolve)));
+      // waits for the page to open but not for the drafts, which are still held back
+      void harness.navigateByUrl(`/profile/${ada._id}`, Profile);
+      await new Promise((resolve) => setTimeout(resolve));
+      harness.fixture.detectChanges();
+      expect(draftsSection()?.textContent).toContain('Loading drafts...');
+
+      sendDrafts([halfFinished]);
+      await harness.fixture.whenStable();
+      expect(draftTitles()).toEqual(['Half Finished']);
+    });
+
+    // your published stories and the rest of the page still show if only the drafts fail
+    it("says so if your drafts couldn't be loaded", async () => {
+      getDrafts.mockRejectedValue(new Error('server down'));
+      await openProfile(ada._id);
+
+      expect(draftsSection()?.textContent).toContain("Sorry, your drafts couldn't be loaded");
+      expect(page().textContent).toContain('Gerald Has Your Keys');
+    });
+
+    // drafts are private so other people's profiles don't have the section or ask for them
+    it("doesn't show drafts on someone else's profile", async () => {
+      await openProfile(BOLA_ID);
+      expect(draftsSection()).toBeNull();
+      expect(getDrafts).not.toHaveBeenCalled();
+    });
+
+    // someone who isn't signed in can't have drafts
+    it("doesn't show drafts to someone who isn't signed in", async () => {
+      currentUser.set(GUEST_USER);
+      await openProfile(ada._id);
+      expect(draftsSection()).toBeNull();
+      expect(getDrafts).not.toHaveBeenCalled();
+    });
+
+    // a draft opens the same popup as a published story (which says it's still a draft)
+    it('opens a draft in the preview when its card is clicked', async () => {
+      await openProfile(ada._id);
+      draftsSection()?.querySelector<HTMLButtonElement>('.story-card')?.click();
+      await harness.fixture.whenStable();
+
+      expect(page().querySelector('#preview-title')?.textContent).toContain('Half Finished');
+      expect(page().querySelector('.preview-draft-note')).not.toBeNull();
+    });
+
+    // the deleted story could have been in either the published or drafts list, so both are loaded again
+    it('loads your stories and drafts again after one is deleted', async () => {
+      await openProfile(ada._id);
+      draftsSection()?.querySelector<HTMLButtonElement>('.story-card')?.click();
+      await harness.fixture.whenStable();
+
+      adaDrafts = []; // what the backend gives back after the delete
+      const preview = harness.fixture.debugElement.query(By.directive(StoryPreview));
+      (preview.componentInstance as StoryPreview).deleted.emit();
+      await harness.fixture.whenStable();
+
+      expect(getPublishedStories).toHaveBeenCalledTimes(2);
+      expect(getDrafts).toHaveBeenCalledTimes(2);
+      expect(draftsSection()?.textContent).toContain("You don't have any drafts.");
+    });
+
+    // closing the popup without doing anything leaves the lists alone
+    it('closes the preview without loading anything again', async () => {
+      await openProfile(ada._id);
+      draftsSection()?.querySelector<HTMLButtonElement>('.story-card')?.click();
+      await harness.fixture.whenStable();
+
+      const preview = harness.fixture.debugElement.query(By.directive(StoryPreview));
+      (preview.componentInstance as StoryPreview).closed.emit();
+      await harness.fixture.whenStable();
+
+      expect(page().querySelector('app-story-preview')).toBeNull();
+      expect(getDrafts).toHaveBeenCalledTimes(1);
     });
   });
 });

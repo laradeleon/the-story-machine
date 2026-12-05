@@ -46,6 +46,9 @@ describe('Writer', () => {
     // the /write/:storyId route opens the story before the writer page is made
     await TestBed.inject(WriterStateService).openStory('story-1');
 
+    // a draft unless a test says it's published
+    vi.spyOn(TestBed.inject(StoryService), 'isPublished').mockResolvedValue(false);
+
     fixture = TestBed.createComponent(Writer);
     component = fixture.componentInstance;
     fixture.detectChanges(); // the editor is made once the page has rendered
@@ -361,6 +364,17 @@ describe('Writer', () => {
         patch.mock.invocationCallOrder.at(-1)!,
       );
       expect(statusMessage()).toContain('Story published.');
+    });
+
+    // so the writer knows readers can already see the story
+    it('should say Publish Changes when the story is already published', async () => {
+      vi.spyOn(TestBed.inject(StoryService), 'isPublished').mockResolvedValue(true);
+      fixture.destroy();
+      fixture = TestBed.createComponent(Writer);
+      await settle();
+
+      expect(buttonNamed('Publish Changes')).toBeDefined();
+      expect(buttonNamed('Publish')).toBeUndefined();
     });
 
     it("Publish should show a friendly message, not the server's, when the backend crashes", async () => {

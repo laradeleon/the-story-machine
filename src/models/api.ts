@@ -1,4 +1,5 @@
 import { StoryJSON } from './story';
+import { StoryStatus } from './story-details';
 
 // structure of responses from backend
 
@@ -6,6 +7,11 @@ export interface APIResponse<T> {
   success: boolean;
   message: string;
   data: T;
+}
+
+// a list the backend sends one page at a time
+export interface PaginatedAPIResponse<T> extends APIResponse<T[]> {
+  meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
 export interface StoryResponse {
@@ -16,6 +22,7 @@ export interface StoryResponse {
   description: string;
   status: 'draft' | 'published'; // a published story's changes stay unpublished until it's published again
   updatedAt: string;
+  status?: StoryStatus; // the backend always sends it, optional so test stories can leave it out
 }
 
 // a picture and where it sits, on emotions and backgrounds from the backend. older stories may
@@ -68,6 +75,15 @@ export interface ChapterResponse extends ChapterSummaryResponse {
 // from POST /story/:id/asset, where the uploaded picture is. anyone with the url can open it
 export interface AssetResponse {
   url: string;
+}
+// one comment from GET /story/:storyId/comment
+export interface CommentResponse {
+  _id: string;
+  authorId: string;
+  author: { displayName: string } | null; // null if their account is gone
+  text: string;
+  editedAt: string | null;
+  createdAt: string;
 }
 
 // structure of requests to backend

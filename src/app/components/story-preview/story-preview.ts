@@ -8,11 +8,12 @@ import { AuthService } from '../../services/account/auth.service';
 import { StoryService } from '../../services/stories/story.service';
 import { apiReason } from '../../services/shared/api-errors';
 import { WriterStateService } from '../../services/writer/writer-state.service';
+import { CommentsPanel } from '../comments-panel/comments-panel';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ModalDialog } from '../../directives/modal-dialog';
 
 @Component({
-  imports: [DatePipe, RouterLink, ConfirmDialog, ModalDialog],
+  imports: [DatePipe, RouterLink, CommentsPanel, ConfirmDialog, ModalDialog],
   selector: 'app-story-preview',
   styleUrl: './story-preview.css',
   templateUrl: './story-preview.html',
@@ -21,6 +22,7 @@ export class StoryPreview {
   story = input.required<StoryDetails>(); // passed in by landing page
   closed = output<void>(); // tells landing page it was closed
   deleted = output<void>(); // tells the page to reload its stories after the author deletes this one
+  unpublished = output<void>(); // tells the page to reload its stories after the author unpublishes this one
 
   private modal = viewChild.required(ModalDialog); // the popup
 
@@ -38,6 +40,11 @@ export class StoryPreview {
     () => this.auth.isSignedIn() && this.auth.currentUser()._id === this.story().author_id,
   );
 
+  // drafts are only shown on the author's own profile, and can't be read until they're published
+  protected isDraft = computed(() => this.story().status === 'draft');
+
+  protected commentsOpen = signal(false); // closed at first so the comments don't distract from the story
+
   protected deleting = signal(false); // while the delete is on its way to the backend
   protected deleteError = signal<string | null>(null); // why the last delete didn't work
   protected opening = signal(false); // while the story is being fetched for the writer page
@@ -46,6 +53,14 @@ export class StoryPreview {
   // names the story so the author can see it's the right one
   protected deleteMessage = computed(
     () => `${this.story().title} will be deleted. This can't be undone.`,
+  );
+
+  protected unpublishing = signal(false); // while the unpublish is on its way to the backend
+  protected unpublishError = signal<string | null>(null); // why the last unpublish didn't work
+  protected confirmUnpublishOpen = signal(false); // whether the "are you sure?" popup is open
+  protected unpublishMessage = computed(
+    () =>
+      `${this.story().title} will be hidden from readers and moved to your drafts. You can publish it again from the writer.`,
   );
 
   // gets the saved story from the backend, puts it in the writer and opens the writer page
@@ -77,6 +92,22 @@ export class StoryPreview {
       this.deleteError.set(`This story couldn't be deleted. ${apiReason(error)}`);
     } finally {
       this.deleting.set(false);
+    }
+  }
+
+  // runs once the author confirms in the popup, turns the story back into a draft and closes the preview.
+  // the backend hides drafts from everyone but the author, so it leaves the home page too
+  protected async unpublishStory() {
+    this.unpublishing.set(true);
+    this.unpublishError.set(null);
+    try {
+      await this.stories.updateStory(this.story().story_id, { status: 'draft' });
+      this.unpublished.emit();
+      this.modal().close();
+    } catch (error) {
+      this.unpublishError.set(`This story couldn't be unpublished. ${apiReason(error)}`);
+    } finally {
+      this.unpublishing.set(false);
     }
   }
 

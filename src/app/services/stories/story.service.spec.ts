@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ApplicationRef, Injector, runInInjectionContext } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { FIRST_CHAPTER_NAME, StoryService } from './story.service';
+import { FIRST_CHAPTER_NAME, StoryService, toStoryDetails } from './story.service';
 import { ChapterNotFoundError } from '../../../models/errors';
 
 describe('StoryService', () => {
@@ -428,6 +428,19 @@ describe('StoryService', () => {
     });
   });
 
+  // make sure that the writer properly changes between "Publish" and "Publish Changes" depending on whether the story is a draft or not
+  it('should say whether a story is published', async () => {
+    const published = service.isPublished('s1');
+    httpTesting
+      .expectOne('/api/v1/story/s1')
+      .flush({ success: true, data: { status: 'published' } });
+    expect(await published).toBe(true);
+
+    const draft = service.isPublished('s2');
+    httpTesting.expectOne('/api/v1/story/s2').flush({ success: true, data: { status: 'draft' } });
+    expect(await draft).toBe(false);
+  });
+
   it('should fail if the script request fails for another reason', async () => {
     const script = service.getScript('s1');
 
@@ -436,5 +449,22 @@ describe('StoryService', () => {
       .flush('Oops', { status: 500, statusText: 'Server Error' });
 
     await expect(script).rejects.toBeTruthy();
+  });
+});
+
+describe('toStoryDetails', () => {
+  // the preview popup uses the status to know if it's a draft
+  it('should keep whether the story is a draft or published', () => {
+    const story = {
+      _id: 's1',
+      authorId: 'a1',
+      author: { displayName: 'Ada' },
+      title: 'The Clockwork Heist',
+      description: 'A heist.',
+      updatedAt: '2026-11-30T12:00:00.000Z',
+    };
+
+    expect(toStoryDetails({ ...story, status: 'draft' }).status).toBe('draft');
+    expect(toStoryDetails({ ...story, status: 'published' }).status).toBe('published');
   });
 });
