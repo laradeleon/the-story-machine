@@ -41,7 +41,10 @@ export interface ChoiceOption {
 //What any single entry in story lines looks like
 export type Line =
   | { line_id: number; prose: { text: Text; text_color: null } }
-  | { line_id: number; dialogue: { name: string; portrait: string; text: Text; text_color: null } }
+  | {
+      line_id: number;
+      dialogue: { name: string; portrait: string | null; text: Text; text_color: null };
+    }
   | { line_id: number; choice: ChoiceOption[] }
   | { line_id: number; background: string }
   | { line_id: number; enter: string }

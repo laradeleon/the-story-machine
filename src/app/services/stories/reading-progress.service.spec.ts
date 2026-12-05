@@ -90,6 +90,40 @@ describe('ReadingProgressService', () => {
     expect(progress.get('s1')).toBeNull();
   });
 
+  it('saves who was on screen and who was talking', () => {
+    const onScreen = [
+      { name: 'Dave', portrait: 'angry' },
+      { name: 'Cindy', portrait: 'default' },
+    ];
+    progress.save('s1', { chapterIndex: 0, lineId: 3, onScreen, speaker: 'Dave' });
+    expect(progress.get('s1')).toEqual({ chapterIndex: 0, lineId: 3, onScreen, speaker: 'Dave' });
+  });
+
+  // the position is still good, only the characters are thrown away
+  it('ignores a saved list of characters on screen that it cant use', () => {
+    localStorage.setItem(
+      'tsm_reading_progress_guest',
+      JSON.stringify({
+        s1: { chapterIndex: 0, lineId: 2, onScreen: [{ name: 5 }], speaker: 'Dave' },
+      }),
+    );
+    expect(progress.get('s1')).toEqual({ chapterIndex: 0, lineId: 2 });
+  });
+
+  it("saves each character's last emotion", () => {
+    const emotions = { dave: 'angry', cindy: 'happy' };
+    progress.save('s1', { chapterIndex: 0, lineId: 3, emotions });
+    expect(progress.get('s1')).toEqual({ chapterIndex: 0, lineId: 3, emotions });
+  });
+
+  it('ignores saved emotions that it cant use', () => {
+    localStorage.setItem(
+      'tsm_reading_progress_guest',
+      JSON.stringify({ s1: { chapterIndex: 0, lineId: 2, emotions: { dave: 5 } } }),
+    );
+    expect(progress.get('s1')).toEqual({ chapterIndex: 0, lineId: 2 });
+  });
+
   // the landing page's continue reading list
   it('lists the stories this reader has started', () => {
     progress.save('s1', { chapterIndex: 0, lineId: 2 });

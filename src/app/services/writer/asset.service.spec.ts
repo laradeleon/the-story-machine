@@ -106,6 +106,18 @@ describe('AssetService', () => {
     expect(assets.isUnsaved(await assets.add('story-1', picture()))).toBe(false);
   });
 
+  it('should give the file to upload for a picture only on this device', async () => {
+    const blob = picture();
+    const image = await assets.add('story-1', blob);
+
+    expect(assets.fileToUpload(image)).toBe(blob);
+  });
+
+  it('should have nothing to upload for an uploaded picture or one whose local copy is gone', () => {
+    expect(assets.fileToUpload({ asset_id: 'a1', url: 'https://example.com/a1.webp' })).toBeNull();
+    expect(assets.fileToUpload({ asset_id: 'missing', url: null })).toBeNull();
+  });
+
   it('should throw away a picture straight away when it is forgotten', async () => {
     const image = await assets.add('story-1', picture());
 

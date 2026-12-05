@@ -37,9 +37,8 @@
     <button type="button" class="reader-page text-page" (click)="nextLine()">
       <!-- same wrapper as choice screen so the name and box line up the same way on both -->
       <div class="reader-content">
-        @if (portraitUrl(); as url) {
-          <img class="portrait" [src]="url" [alt]="currentChapter.speaker" />
-        }
+        <!-- everyone on screen, the speaker in colour -->
+        <app-portrait-stage [characters]="chapter()?.characters ?? []" />
         @if (currentChapter.speaker) {
           <p class="speaker-name">{{ currentChapter.speaker }}</p>
         }
@@ -56,9 +55,7 @@
     <!--not a button unlike the types above as buttons cant be inside buttons-->
     <div class="reader-page choice-page">
       <div class="reader-content">
-        @if (portraitUrl(); as url) {
-          <img class="portrait" [src]="url" [alt]="currentChapter.prompt?.speaker" />
-        }
+        <app-portrait-stage [characters]="chapter()?.characters ?? []" />
         <!-- the line before the choice is dialogue -->
         @if (currentChapter.prompt?.speaker) {
           <p class="speaker-name">{{ currentChapter.prompt?.speaker }}</p>

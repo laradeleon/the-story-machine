@@ -14,10 +14,11 @@ function proseLine(lineId: number, text: string): Line {
   return { line_id: lineId, prose: { text: words(text), text_color: null } };
 }
 
+// no emotion is named in these stories, so every portrait is null
 function dialogueLine(lineId: number, name: string, text: string): Line {
   return {
     line_id: lineId,
-    dialogue: { name, portrait: 'default', text: words(text), text_color: null },
+    dialogue: { name, portrait: null, text: words(text), text_color: null },
   };
 }
 

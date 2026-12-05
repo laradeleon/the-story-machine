@@ -365,6 +365,96 @@ describe('WriterStateService', () => {
       expect(await storedPictures()).toEqual([]);
     });
 
+    describe('uploaded pictures', () => {
+      const url = 'https://example.blob.core.windows.net/images/story-1/a1.webp';
+
+      // story-1 with one emotion whose picture is uploaded
+      async function storyWithUploadedPicture() {
+        const { state, image } = await storyWithPicture();
+        await state.assetUploaded(image.asset_id, url);
+        return state;
+      }
+
+      it('should queue an uploaded picture for deletion when it is taken off its emotion', async () => {
+        const state = await storyWithUploadedPicture();
+
+        state.removeEmotionImage('c1', 'e1');
+        await savesFinished();
+
+        expect(state.removedUrls()).toEqual([url]);
+        expect((await loadDraft('story-1'))!.removed_urls).toEqual([url]);
+      });
+
+      it('should queue an uploaded picture for deletion when it is replaced', async () => {
+        const state = await storyWithUploadedPicture();
+
+        await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']));
+
+        expect(state.removedUrls()).toEqual([url]);
+      });
+
+      it("should queue a character's uploaded pictures when the character is removed", async () => {
+        const state = await storyWithUploadedPicture();
+
+        state.removeCharacter('c1');
+
+        expect(state.removedUrls()).toEqual([url]);
+      });
+
+      it('should queue an uploaded picture even when the draft could not be saved', async () => {
+        const state = await storyWithUploadedPicture();
+        draftsCannotSave();
+
+        state.removeEmotion('c1', 'e1');
+        await savesFinished();
+        vi.restoreAllMocks();
+
+        expect(state.removedUrls()).toEqual([url]);
+      });
+
+      it('should queue the uploaded pictures of emotions the backend no longer has', async () => {
+        const state = await storyWithUploadedPicture();
+
+        state.setCharacters([{ name: 'Dave', description: null, emotions: [] }]);
+
+        expect(state.removedUrls()).toEqual([url]);
+      });
+
+      it('should not queue an uploaded picture the backend still has', async () => {
+        const state = await storyWithUploadedPicture();
+
+        state.setCharacters([
+          {
+            name: 'Dave',
+            description: null,
+            emotions: [{ emotion: 'happy', portrait_x: null, portrait_y: null }],
+          },
+        ]);
+
+        expect(state.removedUrls()).toEqual([]);
+      });
+
+      it('should not queue a picture that was never uploaded', async () => {
+        const { state } = await storyWithPicture();
+
+        state.removeEmotionImage('c1', 'e1');
+
+        expect(state.removedUrls()).toEqual([]);
+      });
+
+      it('should keep the queue when the story is reopened', async () => {
+        const state = await storyWithUploadedPicture();
+        state.removeEmotionImage('c1', 'e1');
+        await savesFinished();
+
+        TestBed.resetTestingModule();
+        const reloaded = TestBed.inject(WriterStateService);
+        await reloaded.openStory('story-1');
+
+        expect(reloaded.removedUrls()).toEqual([url]);
+      });
+    });
+
     // makes saving a draft fail, while pictures still save
     function draftsCannotSave() {
       const put = IDBObjectStore.prototype.put;

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { SavedStory } from '../../../models/saved-story';
 import {
   APIResponse,
+  AssetResponse,
   StoryResponse,
   StoryEditResponse,
   ChapterResponse,
@@ -126,6 +127,30 @@ export class StoryService {
     const form = new FormData();
     form.append('file', new File([script], 'draft.txt', { type: 'text/plain' }));
     await firstValueFrom(this.http.put(`${this.storiesURL}/${storyId}/file`, form));
+  }
+
+  // uploads a picture (png, jpeg or webp, up to 5 MB) and gives back its Azure url. author only
+  async uploadAsset(storyId: string, picture: Blob): Promise<string> {
+    // the backend reads the "file" field and checks the type from its bytes, so the name doesn't matter
+    const form = new FormData();
+    form.append('file', new File([picture], 'picture', { type: picture.type }));
+    const response = await firstValueFrom(
+      this.http.post<APIResponse<AssetResponse>>(`${this.storiesURL}/${storyId}/asset`, form),
+    );
+    return response.data.url;
+  }
+
+  // deletes a picture by the url uploadAsset gave back. one that's already gone counts as deleted
+  async deleteAsset(storyId: string, url: string) {
+    try {
+      await firstValueFrom(
+        this.http.delete(`${this.storiesURL}/${storyId}/asset`, { params: { url } }),
+      );
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse && error.status === 404)) {
+        throw error;
+      }
+    }
   }
 
   // saves the parsed script as the story's chapter. the writer only has one chapter for now,

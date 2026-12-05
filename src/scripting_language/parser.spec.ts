@@ -48,7 +48,7 @@ describe('Parser', () => {
         kind: 'DialogueNode',
         lineNumber: 1,
         speaker: 'Grandpa',
-        emotion: 'none',
+        emotion: null,
         text: '"Hello."',
       },
     ]);
@@ -86,8 +86,8 @@ describe('Parser', () => {
     const story = parse('Grandpa: "Hello."\nFisherman: "Huh?"');
 
     expect(story.body).toMatchObject([
-      { kind: 'DialogueNode', speaker: 'Grandpa', emotion: 'none', text: '"Hello."' },
-      { kind: 'DialogueNode', speaker: 'Fisherman', emotion: 'none', text: '"Huh?"' },
+      { kind: 'DialogueNode', speaker: 'Grandpa', emotion: null, text: '"Hello."' },
+      { kind: 'DialogueNode', speaker: 'Fisherman', emotion: null, text: '"Huh?"' },
     ]);
   });
 
@@ -97,7 +97,7 @@ describe('Parser', () => {
     expect(story.body[1]).toMatchObject({
       kind: 'DialogueNode',
       speaker: 'Grandpa',
-      emotion: 'none',
+      emotion: null,
       text: '"Get off my lawn."',
     });
   });
@@ -142,7 +142,7 @@ describe('Parser', () => {
 
   // ---------- Dialogue emotions ----------
 
-  it('defaults emotion to "none" for a character who has never had an emotion assigned', () => {
+  it('gives no emotion to dialogue that names none', () => {
     const story = parse('Grandpa: "Hello."\nFisherman: "Morning."');
 
     expect(story.body).toMatchObject([
@@ -150,20 +150,21 @@ describe('Parser', () => {
         kind: 'DialogueNode',
         lineNumber: 1,
         speaker: 'Grandpa',
-        emotion: 'none',
+        emotion: null,
         text: '"Hello."',
       },
       {
         kind: 'DialogueNode',
         lineNumber: 2,
         speaker: 'Fisherman',
-        emotion: 'none',
+        emotion: null,
         text: '"Morning."',
       },
     ]);
   });
 
-  it('persists a character emotion across subsequent dialogue lines by the same speaker', () => {
+  // the reader keeps the emotion going along the path it plays, so the parser doesn't carry it on
+  it('gives an emotion only to the line that names it, not to later lines by the same speaker', () => {
     const story = parse('Grandpa is angry: "Hello."\nGrandpa: "Get off my lawn."');
 
     expect(story.body).toMatchObject([
@@ -178,13 +179,13 @@ describe('Parser', () => {
         kind: 'DialogueNode',
         lineNumber: 2,
         speaker: 'Grandpa',
-        emotion: 'angry',
+        emotion: null,
         text: '"Get off my lawn."',
       },
     ]);
   });
 
-  it('persists both speaker and emotion onto speakerless dialogue', () => {
+  it('gives the speaker but not the emotion to speakerless dialogue', () => {
     const story = parse('Grandpa is sad: "Hello."\n"It has been a long day."');
 
     expect(story.body).toMatchObject([
@@ -193,27 +194,33 @@ describe('Parser', () => {
         kind: 'DialogueNode',
         lineNumber: 2,
         speaker: 'Grandpa',
-        emotion: 'sad',
+        emotion: null,
         text: '"It has been a long day."',
       },
     ]);
   });
 
-  it('tracks emotions independently per character in the dictionary', () => {
+  it("doesn't carry an emotion from one branch into a later one", () => {
+    const story = parse('# a\nDave is angry: "Go away."\n-> done\n# b\nDave: "Hi."\n# done\nEND');
+
+    expect(story.body[4]).toMatchObject({ speaker: 'Dave', emotion: null, text: '"Hi."' });
+  });
+
+  it('gives each character only the emotions named on their own lines', () => {
     const story = parse(
       'Grandpa is angry: "Hello."\nFisherman: "Huh?"\nGrandpa: "You heard me."\nFisherman is confused: "Wait what?"\n"Say that again?"',
     );
 
     expect(story.body).toMatchObject([
       { speaker: 'Grandpa', emotion: 'angry', text: '"Hello."' },
-      { speaker: 'Fisherman', emotion: 'none', text: '"Huh?"' },
-      { speaker: 'Grandpa', emotion: 'angry', text: '"You heard me."' },
+      { speaker: 'Fisherman', emotion: null, text: '"Huh?"' },
+      { speaker: 'Grandpa', emotion: null, text: '"You heard me."' },
       { speaker: 'Fisherman', emotion: 'confused', text: '"Wait what?"' },
-      { speaker: 'Fisherman', emotion: 'confused', text: '"Say that again?"' },
+      { speaker: 'Fisherman', emotion: null, text: '"Say that again?"' },
     ]);
   });
 
-  it('updates a character emotion when a new emotion is assigned and persists the new one', () => {
+  it('gives a line the new emotion when one is named', () => {
     const story = parse(
       'Grandpa is angry: "Get out!"\nGrandpa is happy: "Oh, it is just you."\n"Come on in."',
     );
@@ -221,7 +228,7 @@ describe('Parser', () => {
     expect(story.body).toMatchObject([
       { lineNumber: 1, speaker: 'Grandpa', emotion: 'angry', text: '"Get out!"' },
       { lineNumber: 2, speaker: 'Grandpa', emotion: 'happy', text: '"Oh, it is just you."' },
-      { lineNumber: 3, speaker: 'Grandpa', emotion: 'happy', text: '"Come on in."' },
+      { lineNumber: 3, speaker: 'Grandpa', emotion: null, text: '"Come on in."' },
     ]);
   });
 
@@ -240,7 +247,7 @@ describe('Parser', () => {
         kind: 'DialogueNode',
         lineNumber: 3,
         speaker: 'Grandpa',
-        emotion: 'sure this is fine',
+        emotion: null,
         text: '"Really."',
       },
     ]);
@@ -329,7 +336,7 @@ describe('Parser', () => {
         kind: 'DialogueNode',
         lineNumber: 3,
         speaker: 'Alice',
-        emotion: 'none',
+        emotion: null,
         text: '"Hello."',
       },
       { kind: 'ExitNode', lineNumber: 4, character: 'Alice' },

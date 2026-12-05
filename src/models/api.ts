@@ -51,6 +51,11 @@ export interface ChapterResponse extends ChapterSummaryResponse {
   story: StoryJSON['story']; // would have no lines until the author saves a script
 }
 
+// from POST /story/:id/asset, where the uploaded picture is. anyone with the url can open it
+export interface AssetResponse {
+  url: string;
+}
+
 // structure of requests to backend
 
 // one emotion in PATCH /story/:id. only the name until the backend has emotions,

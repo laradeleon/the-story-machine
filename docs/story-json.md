@@ -82,7 +82,7 @@ Every entry also has a `line_id`: its position in `lines`, starting from 0. `got
 }
 ```
 
-`name` is a key into `characters`, and the backend turns a chapter away if the speaker isn't one of the story's characters. `portrait` is the name of one of that character's emotions, picked in the script with `Dave is angry: "..."`. A character keeps their emotion for later lines until it's changed, and it's `"default"` until one is given.
+`name` is a key into `characters`, and the backend turns a chapter away if the speaker isn't one of the story's characters. `portrait` is the name of one of that character's emotions, picked in the script with `Dave is angry: "..."`. It's only set on the line that names the emotion, and is `null` on every other dialogue line. The reader keeps showing a character's last emotion until a line names a new one, following the path the reader actually takes, so an emotion set on a branch they didn't pick never shows. A character shows `"default"` until one is given. The reader saves each character's last emotion with their reading progress.
 
 Each emotion the backend sends has:
 

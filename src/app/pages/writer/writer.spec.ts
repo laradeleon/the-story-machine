@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { clearAll, loadDraft } from '../../services/shared/saved-values';
 import { PreviewService } from '../../services/writer/preview.service';
 import { WriterStateService } from '../../services/writer/writer-state.service';
+import { AssetService } from '../../services/writer/asset.service';
 import { StoryService } from '../../services/stories/story.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
@@ -256,6 +257,65 @@ describe('Writer', () => {
       expect(upload).toHaveBeenCalledWith('story-1', 'Hello, world.');
       expect(statusMessage()).toContain('Draft saved.');
       expect(buttonNamed('Save Draft').disabled).toBe(false);
+    });
+
+    it('Save Draft should upload new pictures first and delete removed ones last', async () => {
+      const { patch, upload } = fakeBackend();
+      const stories = TestBed.inject(StoryService);
+      const uploadPicture = vi
+        .spyOn(stories, 'uploadAsset')
+        .mockResolvedValue('https://x/new.webp');
+      const deletePicture = vi.spyOn(stories, 'deleteAsset').mockResolvedValue();
+      const state = TestBed.inject(WriterStateService);
+      const image = await TestBed.inject(AssetService).add('story-1', new Blob(['x']));
+      state.characters.set([
+        {
+          id: 'c1',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            { id: 'e1', emotion: 'happy', image, portrait_x: 0, portrait_y: 0, zoom: 100 },
+          ],
+        },
+      ]);
+      state.removedUrls.set(['https://x/old.webp']);
+
+      buttonNamed('Save Draft').click();
+      // putting the url in the draft saves to IndexedDB first, so wait for the last request
+      await vi.waitFor(() => expect(deletePicture).toHaveBeenCalled());
+      await settle();
+
+      expect(uploadPicture.mock.invocationCallOrder[0]).toBeLessThan(
+        patch.mock.invocationCallOrder[0],
+      );
+      expect(deletePicture).toHaveBeenCalledExactlyOnceWith('story-1', 'https://x/old.webp');
+      expect(deletePicture.mock.invocationCallOrder[0]).toBeGreaterThan(
+        upload.mock.invocationCallOrder[0],
+      );
+      expect(state.characters()[0].emotions[0].image!.url).toBe('https://x/new.webp');
+      expect(state.removedUrls()).toEqual([]);
+    });
+
+    it('Save Draft should not save anything else if a picture fails to upload', async () => {
+      const { patch } = fakeBackend();
+      vi.spyOn(TestBed.inject(StoryService), 'uploadAsset').mockRejectedValue(new Error('413'));
+      const image = await TestBed.inject(AssetService).add('story-1', new Blob(['x']));
+      TestBed.inject(WriterStateService).characters.set([
+        {
+          id: 'c1',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            { id: 'e1', emotion: 'happy', image, portrait_x: 0, portrait_y: 0, zoom: 100 },
+          ],
+        },
+      ]);
+
+      buttonNamed('Save Draft').click();
+      await settle();
+
+      expect(patch).not.toHaveBeenCalled();
+      expect(errorPopup()?.textContent).toContain("Couldn't save the draft");
     });
 
     it('Save Draft should leave out a blank title, since the backend needs one', async () => {

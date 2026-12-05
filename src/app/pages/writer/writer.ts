@@ -21,6 +21,7 @@ import { createEditor } from './editor-setup';
 import { choiceSnippet, insertOnOwnLine, SNIPPETS } from './editor-commands';
 import { EditorView } from '@codemirror/view';
 import { StoryService } from '../../services/stories/story.service';
+import { AssetSyncService } from '../../services/writer/asset-sync.service';
 import { newId, toCharacterRequests } from '../../rules/characters-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
@@ -83,6 +84,7 @@ export class Writer {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private storyService = inject(StoryService);
+  private assetSync = inject(AssetSyncService); //uploads and deletes the characters' pictures
 
   //the div in the .html the editor goes in
   private editorHost = viewChild.required<ElementRef<HTMLElement>>('editor');
@@ -269,8 +271,10 @@ export class Writer {
     }
   }
 
-  //sends the title, description, characters and script to the backend. throws if any of it fails
+  //uploads new pictures, sends the title, description, characters and script, then deletes the
+  //pictures the story stopped using. throws if any of it fails, except the deletes, which are tried again next time
   private async saveToBackend(storyId: string) {
+    await this.assetSync.uploadNew(storyId);
     const metadata = this.state.metadata();
     await this.storyService.updateStory(storyId, {
       //the backend won't take a blank title, so the story keeps the one it has
@@ -279,6 +283,7 @@ export class Writer {
       characters: toCharacterRequests(this.state.characters()),
     });
     await this.storyService.uploadScript(storyId, this.currentScript());
+    await this.assetSync.deleteRemoved(storyId);
   }
 
   //runs Save Draft's or Publish's requests for the open story. only one runs at a time, or their

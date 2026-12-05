@@ -66,15 +66,6 @@
   font-size: 1.5rem;
 }
 
-/* the speaker's picture, standing on the left just above their name. placement isn't used yet */
-.portrait {
-  align-self: flex-start;
-  max-width: 40%;
-  max-height: 45vh;
-  margin-left: 16px;
-  object-fit: contain;
-}
-
 /* name of whos talking above their dialogue */
 .speaker-name {
   margin: 0 0 12px 16px;

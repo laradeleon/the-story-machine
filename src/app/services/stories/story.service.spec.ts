@@ -305,6 +305,58 @@ describe('StoryService', () => {
     append.mockRestore();
   });
 
+  describe('pictures', () => {
+    const url = 'https://example.blob.core.windows.net/images/s1/a1.webp';
+
+    it('should upload a picture in the "file" field and give back its url', async () => {
+      const append = vi.spyOn(FormData.prototype, 'append');
+      const picture = new Blob(['x'], { type: 'image/webp' });
+      const uploaded = service.uploadAsset('s1', picture);
+
+      const request = httpTesting.expectOne({ method: 'POST', url: '/api/v1/story/s1/asset' });
+      expect(request.request.body).toBeInstanceOf(FormData);
+      const [field, file] = append.mock.calls[0] as [string, Blob];
+      expect(field).toBe('file');
+      expect(file.type).toBe('image/webp');
+      request.flush({ success: true, message: 'Asset uploaded', data: { url } });
+
+      expect(await uploaded).toBe(url);
+      append.mockRestore();
+    });
+
+    it('should delete a picture by its url', async () => {
+      const deleted = service.deleteAsset('s1', url);
+
+      const request = httpTesting.expectOne(
+        (r) => r.method === 'DELETE' && r.url === '/api/v1/story/s1/asset',
+      );
+      expect(request.request.params.get('url')).toBe(url);
+      request.flush({ success: true, message: 'Asset deleted', data: null });
+
+      await deleted;
+    });
+
+    it('should count a picture that is already gone as deleted', async () => {
+      const deleted = service.deleteAsset('s1', url);
+
+      httpTesting
+        .expectOne((r) => r.url === '/api/v1/story/s1/asset')
+        .flush('Asset not found', { status: 404, statusText: 'Not Found' });
+
+      await deleted;
+    });
+
+    it('should fail if a picture could not be deleted for another reason', async () => {
+      const deleted = service.deleteAsset('s1', url);
+
+      httpTesting
+        .expectOne((r) => r.url === '/api/v1/story/s1/asset')
+        .flush('Forbidden', { status: 403, statusText: 'Forbidden' });
+
+      await expect(deleted).rejects.toBeTruthy();
+    });
+  });
+
   describe('saveChapter', () => {
     const script = {
       flags: {},

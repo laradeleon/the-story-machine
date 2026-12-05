@@ -39,6 +39,65 @@ describe('PortraitManager', () => {
       expect(manager.onScreen()).toEqual([{ name: 'Dave', portrait: 'calm' }]);
     });
 
+    it('keeps the emotion when a character already on is given null', () => {
+      manager.speak('Dave', 'calm');
+      manager.speak('Dave', null);
+      expect(manager.onScreen()).toEqual([{ name: 'Dave', portrait: 'calm' }]);
+    });
+
+    it('brings a character back with the emotion they had when they went off', () => {
+      manager.add('Dave', 'angry');
+      manager.remove('Dave');
+      manager.add('dave');
+      expect(manager.onScreen()).toEqual([{ name: 'dave', portrait: 'angry' }]);
+      expect(manager.emotions()).toEqual({ dave: 'angry' });
+    });
+
+    it('uses emotions put back with rememberEmotions', () => {
+      manager.rememberEmotions({ dave: 'happy' });
+      manager.add('Dave');
+      expect(manager.onScreen()).toEqual([{ name: 'Dave', portrait: 'happy' }]);
+    });
+
+    describe('with characters', () => {
+      // Dave has pictures for "calm" and "happy", "angry" has none. Ann has no pictures at all
+      const picture = { asset_id: 'a', url: 'https://example.com/a.webp' };
+      const characters = [
+        {
+          id: 'dave',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            { id: 'c', emotion: 'calm', image: picture, portrait_x: 0, portrait_y: 0, zoom: 100 },
+            { id: 'h', emotion: 'happy', image: picture, portrait_x: 0, portrait_y: 0, zoom: 100 },
+            { id: 'a', emotion: 'angry', image: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
+          ],
+        },
+        { id: 'ann', name: 'Ann', description: '', emotions: [] },
+      ];
+
+      beforeEach(() => manager.useCharacters(() => characters));
+
+      it("doesn't put on a character with no picture for their emotion", () => {
+        manager.add('Ann');
+        manager.add('Dave', 'angry');
+        expect(manager.onScreen()).toEqual([]);
+      });
+
+      it('keeps the picture of a character already on when the new emotion has none', () => {
+        manager.add('Dave', 'happy');
+        manager.add('Dave', 'angry');
+        expect(manager.onScreen()).toEqual([{ name: 'Dave', portrait: 'happy' }]);
+      });
+
+      it('still makes a character with no picture the one talking', () => {
+        manager.add('Dave');
+        manager.speak('Ann');
+        expect(manager.speaker()).toBe('Ann');
+        expect(manager.slots()[0].greyed).toBe(true);
+      });
+    });
+
     it('pushes off the character on longest when a 6th comes on', () => {
       for (const name of ['A', 'B', 'C', 'D', 'E', 'F']) {
         manager.add(name);
@@ -89,6 +148,14 @@ describe('PortraitManager', () => {
       manager.clear();
       expect(names()).toEqual([]);
       expect(manager.speaker()).toBeNull();
+    });
+
+    it("forgets everyone's emotions", () => {
+      manager.add('Dave', 'angry');
+      manager.clear();
+      manager.add('Dave');
+      expect(manager.onScreen()).toEqual([{ name: 'Dave', portrait: 'default' }]);
+      expect(manager.emotions()).toEqual({});
     });
   });
 

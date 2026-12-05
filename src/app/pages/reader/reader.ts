@@ -1,4 +1,4 @@
-import { Component, computed, effect, signal, inject } from '@angular/core';
+import { Component, computed, effect, signal, inject, untracked } from '@angular/core';
 
 import { ChoiceOption, Line } from '../../../models/story';
 import { Chapter } from '../../../models/chapter';
@@ -7,9 +7,9 @@ import { PreviewService } from '../../services/writer/preview.service';
 import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 import { ChapterNotFoundError } from '../../../models/errors';
 import { ExitReaderDialog } from '../../components/exit-reader-dialog/exit-reader-dialog';
-import { AssetService } from '../../services/writer/asset.service';
 import { WriterStateService } from '../../services/writer/writer-state.service';
-import { portraitOf } from '../../rules/characters-rules';
+import { PortraitManager } from '../../services/portrait-manager.service';
+import { PortraitStage } from '../../components/portrait-stage/portrait-stage';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -42,8 +42,47 @@ function toLineText(line: Line | undefined): LineText | null {
   return null;
 }
 
+// enter, exit and background lines change the scene but aren't shown as a page of their own
+function isStageLine(line: Line): boolean {
+  return 'enter' in line || 'exit' in line || 'background' in line;
+}
+
+// the line the reader actually shows from lineId: follows goto lines and steps over enter/exit/background
+// lines (passing each to onStageLine, if given), till it reaches a line that is shown or runs past the last line.
+// incase the story's gotos point at each other and get stuck in a loop (ie 6 -> 7 -> 6 --> 7.....),
+// it stops once it has taken as many steps as there are lines
+function shownLineId(lines: Line[], lineId: number, onStageLine?: (line: Line) => void): number {
+  let stepsLeft = lines.length;
+  while (stepsLeft > 0) {
+    stepsLeft--;
+    const line = lines[lineId];
+    if (!line) {
+      break; // past the last line
+    }
+    if ('goto_line' in line) {
+      lineId = line.goto_line;
+    } else if (isStageLine(line)) {
+      onStageLine?.(line);
+      lineId++;
+    } else {
+      break; // this line is shown on screen
+    }
+  }
+  return lineId;
+}
+
+// the prose or dialogue shown above a choice, skipping any stage lines between them
+function promptBefore(lines: Line[], choiceLineId: number): LineText | null {
+  let lineId = choiceLineId - 1;
+  while (lines[lineId] && isStageLine(lines[lineId])) {
+    lineId--;
+  }
+  return toLineText(lines[lineId]);
+}
+
 @Component({
-  imports: [RouterLink, ExitReaderDialog],
+  imports: [RouterLink, ExitReaderDialog, PortraitStage],
+  providers: [PortraitManager], // each reader has its own characters on screen
   selector: 'app-read',
   styleUrl: './reader.css',
   templateUrl: './reader.html',
@@ -80,7 +119,7 @@ export class Reader {
 
   private router = inject(Router);
   private progress = inject(ReadingProgressService);
-  private assets = inject(AssetService);
+  private stage = inject(PortraitManager);
 
   // where the reader stopped last time, so the story opens there
   private savedPosition = this.loadSavedPosition();
@@ -125,11 +164,26 @@ export class Reader {
   // true until a restored position has been checked against the chapter it points to
   private checkingSavedPosition = this.savedPosition !== null;
 
+  // who was on screen at the saved place, until restoreStage() has put them back
+  private stageToRestore = this.savedPosition;
+
   constructor() {
+    // only characters with a picture for their emotion go on screen
+    this.stage.useCharacters(() => this.chapter()?.characters ?? []);
+
     // a preview's pictures may only be stored in this browser, opening the story shows them again after a refresh
     if (this.isPreview && this.storyId) {
       void inject(WriterStateService).openStory(this.storyId);
     }
+
+    // when the chapter a saved place points to loads, put back who was on screen
+    effect(() => {
+      // a chapter that failed to load has no value to read, it throws instead
+      if (this.hasError() || !this.chapter()) {
+        return;
+      }
+      untracked(() => this.restoreStage());
+    });
 
     // saves the reader's place every time it changes
     effect(() => {
@@ -139,6 +193,7 @@ export class Reader {
         this.checkingSavedPosition = false;
         this.chapterIndex.set(0);
         this.lineId.set(null);
+        this.stage.clear();
         return;
       }
 
@@ -157,6 +212,7 @@ export class Reader {
         this.checkingSavedPosition = false;
         if (lineId !== null && lineId > chapter.lines.length) {
           this.lineId.set(null);
+          this.stage.clear();
           return;
         }
       }
@@ -174,7 +230,13 @@ export class Reader {
         return;
       }
 
-      this.progress.save(this.storyId, { chapterIndex: this.chapterIndex(), lineId });
+      this.progress.save(this.storyId, {
+        chapterIndex: this.chapterIndex(),
+        lineId,
+        onScreen: this.stage.onScreen(),
+        speaker: this.stage.speaker(),
+        emotions: this.stage.emotions(),
+      });
     });
   }
 
@@ -193,9 +255,11 @@ export class Reader {
       return { kind: 'title', title: chapter.title };
     }
 
-    // not null, so figure out type of content
-
-    const line = chapter.lines[lineId];
+    // not null, so figure out type of content.
+    // lineId is normally already a shown line, but a saved place can point at an enter/exit/background
+    // or goto line (e.g. the author added lines since), so show the line the reader would reach from it
+    const shownId = shownLineId(chapter.lines, lineId);
+    const line = chapter.lines[shownId];
     if (!line || 'end' in line) {
       return { kind: 'end' };
     }
@@ -211,23 +275,13 @@ export class Reader {
     if ('choice' in line) {
       return {
         kind: 'choice',
-        prompt: toLineText(chapter.lines[lineId - 1]),
+        prompt: promptBefore(chapter.lines, shownId),
         options: line.choice,
       };
     }
 
+    // only left when gotos loop round lines that are never shown, so the story can't go on
     return { kind: 'end' };
-  });
-
-  // the picture of whoever is speaking on this page, null for prose or a speaker without one
-  protected portraitUrl = computed((): string | null => {
-    const page = this.page();
-    const line = page.kind === 'text' ? page : page.kind === 'choice' ? page.prompt : null;
-    if (!line?.speaker || line.portrait === null) {
-      return null;
-    }
-    const characters = this.chapter()?.characters ?? [];
-    return this.assets.urlOf(portraitOf(characters, line.speaker, line.portrait)?.image);
   });
 
   //when user clicks to go to next page, this displays the next line
@@ -245,27 +299,63 @@ export class Reader {
   protected nextChapter() {
     this.chapterIndex.update((index) => index + 1);
     this.lineId.set(null);
+    this.stage.clear();
   }
 
   // called by nextLine() when page is clicked and moves to specified line , and also by the choice buttons
   protected goTo(lineId: number) {
     const lines = this.chapter()?.lines ?? []; // if the chapter isn't loaded there are no lines to look at
 
-    // most lines will get shown straight away except for a goto line, which just jumps to where it points
-    // in cases where a goto line points to another goto line, just keep jumping till we land on a line that we actually do display (prose or dialogue....)
-    // incase the storys gotos point at each other and get stuck in a loop, we stop jumping once its exceeded the max number of lines in this chapter
-    // ie 6 -> 7 -> 6 --> 7.....
-    const maxJumps = lines.length;
-    for (let jumps = 0; jumps < maxJumps; jumps++) {
-      const line = lines[lineId];
-      // stop jumping if we're past the last line or if this line should be displayed on screen
-      if (!line || !('goto_line' in line)) {
-        break;
-      }
+    // most lines will get shown straight away except for a goto line, which just jumps to where it points,
+    // and enter/exit/background lines, which change the scene and then move on to the next line
+    lineId = shownLineId(lines, lineId, (line) => this.applyToStage(line));
 
-      lineId = line.goto_line; // otherwise, go to this line then check what that line is the next time round the loop
+    const landedOn = lines[lineId];
+    if (landedOn) {
+      this.applyToStage(landedOn);
     }
     this.lineId.set(lineId);
+  }
+
+  // updates who's on screen for one line: enter brings someone on, exit takes them off,
+  // dialogue makes the speaker the one talking and prose means nobody is
+  private applyToStage(line: Line) {
+    if ('enter' in line) {
+      this.stage.add(line.enter);
+    } else if ('exit' in line) {
+      this.stage.remove(line.exit);
+    } else if ('dialogue' in line) {
+      this.stage.speak(line.dialogue.name, line.dialogue.portrait);
+    } else if ('prose' in line) {
+      this.stage.stopSpeaking();
+    }
+  }
+
+  // puts back who was on screen and each character's emotion when the reader left, once, the first time the chapter loads.
+  // not worked out from the lines, as lines on a branch they didn't pick shouldn't count
+  private restoreStage() {
+    const saved = this.stageToRestore;
+    this.stageToRestore = null;
+    const lineId = this.lineId();
+    if (!saved || lineId === null) {
+      return;
+    }
+    if (saved.onScreen) {
+      this.stage.clear();
+      this.stage.rememberEmotions(saved.emotions ?? {});
+      for (const entry of saved.onScreen) {
+        this.stage.add(entry.name, entry.portrait);
+      }
+      if (saved.speaker) {
+        this.stage.speak(saved.speaker);
+      }
+    }
+    // if the author added lines since, the saved place can be an enter/exit/background or goto line,
+    // which is never shown, so move on to the line the reader would reach from it
+    const line = this.chapter()?.lines[lineId];
+    if (line && ('goto_line' in line || isStageLine(line))) {
+      this.goTo(lineId);
+    }
   }
 
   // leaves the reader

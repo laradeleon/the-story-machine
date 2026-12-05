@@ -35,6 +35,8 @@ export class WriterStateService {
   script = signal<string | null>(null); // the editor text
   metadata = signal<StoryMetadata>(emptyMetadata());
   characters = signal<Character[]>([]);
+  // uploaded pictures the story stopped using, deleted from Azure on the next Save Draft or Publish
+  removedUrls = signal<string[]>([]);
 
   // false until openStory() has loaded the draft, so the empty starting values aren't saved over it
   private opened = false;
@@ -51,6 +53,7 @@ export class WriterStateService {
     script: this.script(),
     metadata: this.metadata(),
     characters: this.characters(),
+    removed_urls: this.removedUrls(),
   }));
 
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -96,6 +99,7 @@ export class WriterStateService {
     this.script.set(saved?.script ?? null);
     this.metadata.set(saved?.metadata ?? emptyMetadata());
     this.characters.set(saved?.characters ?? []);
+    this.removedUrls.set(saved?.removed_urls ?? []);
     // null if the draft couldn't be read, so no picture is thrown away as unused
     const used = loaded
       ? new Set(imagesOf(this.characters()).map((image) => image.asset_id))
@@ -155,20 +159,24 @@ export class WriterStateService {
     return true;
   }
 
-  // swaps a local picture for its Azure url, dropping the local copy only once that's saved
-  async assetUploaded(assetId: string, url: string) {
+  // swaps a local picture for its Azure url, dropping the local copy only once that's saved.
+  // gives back false if the open story doesn't use the picture (e.g. it was removed during the upload)
+  async assetUploaded(assetId: string, url: string): Promise<boolean> {
     if (!imagesOf(this.characters()).some((image) => image.asset_id === assetId)) {
-      return;
+      return false;
     }
     this.characters.update((characters) => setImageUrl(characters, assetId, url));
     if (await this.saveNow()) {
       await this.assets.forget(assetId);
     }
+    return true;
   }
 
   // replaces the characters with ones from the backend, keeping pictures of any with the same names
   setCharacters(characters: CharacterResponse[]) {
+    const before = imagesOf(this.characters());
     this.characters.set(fromCharacterResponses(characters, this.characters()));
+    this.queueDeletion(...before);
   }
 
   // opens a saved story, using the backend's script, metadata and characters unless the local
@@ -220,10 +228,21 @@ export class WriterStateService {
     void this.saveThenForget(removed?.image);
   }
 
-  // saves first so the draft never points at a deleted picture. if the save fails they're kept, restore() clears them later
+  // saves first so the draft never points at a deleted picture. if the save fails they're kept, restore() clears them later.
+  // uploaded ones are queued straight away, since nothing is deleted from Azure until Save Draft or Publish
   private async saveThenForget(...images: (AssetRef | null | undefined)[]) {
+    this.queueDeletion(...images);
     if (await this.saveNow()) {
       this.forget(...images);
+    }
+  }
+
+  // queues the urls of uploaded pictures for deletion, skipping any the characters still use
+  private queueDeletion(...images: (AssetRef | null | undefined)[]) {
+    const used = new Set(imagesOf(this.characters()).map((image) => image.url));
+    const urls = images.flatMap((image) => (image?.url && !used.has(image.url) ? [image.url] : []));
+    if (urls.length > 0) {
+      this.removedUrls.update((queued) => [...new Set([...queued, ...urls])]);
     }
   }
 

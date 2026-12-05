@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import Parser from '../../../scripting_language/parser';
 import { toJSON } from '../../../scripting_language/to_json';
-import { clearAll, load } from '../shared/saved-values';
+import { clearAll, load, save } from '../shared/saved-values';
 import { PreviewService } from './preview.service';
 import { WriterStateService } from './writer-state.service';
 
@@ -61,6 +61,46 @@ describe('PreviewService', () => {
     preview.buildPreview(parse('Hello, world.'));
 
     expect(preview.chapter()!.characters).toEqual([dave]);
+  });
+
+  // e.g. Save Draft uploads a picture after Preview was pressed, giving it a url
+  it('should use the characters as they are now, not as they were when Preview was pressed', () => {
+    const state = TestBed.inject(WriterStateService);
+    const preview = TestBed.inject(PreviewService);
+    preview.buildPreview(parse('Hello, world.'));
+
+    const dave = { id: 'd', name: 'Dave', description: '', emotions: [] };
+    state.characters.set([dave]);
+
+    expect(preview.chapter()!.characters).toEqual([dave]);
+  });
+
+  it("should not save the characters, as they'd go out of date", async () => {
+    TestBed.inject(WriterStateService).characters.set([
+      { id: 'd', name: 'Dave', description: '', emotions: [] },
+    ]);
+    const preview = TestBed.inject(PreviewService);
+    await preview.restore();
+
+    preview.buildPreview(parse('Hello, world.'));
+    TestBed.tick();
+    await savesFinished();
+
+    const saved = await load<Record<string, unknown> | null>(CHAPTER_KEY, null);
+    expect(saved).not.toBeNull();
+    expect(saved).not.toHaveProperty('characters');
+  });
+
+  it('should drop the characters from a preview saved before they came from the writer', async () => {
+    await save(CHAPTER_KEY, {
+      title: 'Old',
+      lines: [],
+      characters: [{ id: 'old', name: 'Old', description: '', emotions: [] }],
+    });
+    const preview = TestBed.inject(PreviewService);
+    await preview.restore();
+
+    expect(preview.chapter()).toEqual({ title: 'Old', lines: [], characters: [] });
   });
 
   it('should fall back to "Untitled Story" when the title is blank', () => {

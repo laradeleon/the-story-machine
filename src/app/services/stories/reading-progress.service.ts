@@ -1,6 +1,7 @@
 import { Injectable, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../account/auth.service';
 import { load, save } from '../shared/local-storage';
+import { OnScreen } from '../portrait-manager.service';
 
 // where a reader is in a story
 // tracking line id is enough to make sure they always stay on the branch they chose, as picking a choice jumps to
@@ -8,6 +9,12 @@ import { load, save } from '../shared/local-storage';
 export interface ReadingPosition {
   chapterIndex: number; // 0 = first chapter
   lineId: number | null; // null = chapter title page
+  // who was on screen and who was talking. saved rather than worked out again, because enter and
+  // exit lines on a branch the reader didn't pick shouldn't count. missing in progress saved before portraits
+  onScreen?: OnScreen[];
+  speaker?: string | null;
+  // the last emotion each character showed on the reader's path, keyed by nameKey, on screen or not
+  emotions?: Record<string, string>;
 }
 
 // what gets saved for each story is the position IN the story they were at and when they last read it
@@ -27,6 +34,26 @@ function isUsablePosition(position: ReadingPosition | undefined): position is Re
     Number.isInteger(position.chapterIndex) && // chapter is whole number
     position.chapterIndex >= 0 &&
     (position.lineId === null || (Number.isInteger(position.lineId) && position.lineId >= 0))
+  );
+}
+
+// a saved list of characters on screen is only used if every entry has a name and an emotion
+function isUsableOnScreen(onScreen: unknown): onScreen is OnScreen[] {
+  return (
+    Array.isArray(onScreen) &&
+    onScreen.every(
+      (entry) => !!entry && typeof entry.name === 'string' && typeof entry.portrait === 'string',
+    )
+  );
+}
+
+// saved emotions are only used if every one is a name mapped to an emotion
+function isUsableEmotions(emotions: unknown): emotions is Record<string, string> {
+  return (
+    !!emotions &&
+    typeof emotions === 'object' &&
+    !Array.isArray(emotions) &&
+    Object.values(emotions).every((emotion) => typeof emotion === 'string')
   );
 }
 
@@ -62,7 +89,20 @@ export class ReadingProgressService {
       return null;
     }
     // only the position, the reader doesn't need to know when it was last read
-    return { chapterIndex: entry.chapterIndex, lineId: entry.lineId };
+    const position: ReadingPosition = { chapterIndex: entry.chapterIndex, lineId: entry.lineId };
+    // who was on screen is only kept if it looks right, otherwise the reader just starts with nobody on
+    if (isUsableOnScreen(entry.onScreen)) {
+      position.onScreen = entry.onScreen;
+      if (typeof entry.speaker === 'string') {
+        position.speaker = entry.speaker;
+      } else {
+        position.speaker = null;
+      }
+    }
+    if (isUsableEmotions(entry.emotions)) {
+      position.emotions = entry.emotions;
+    }
+    return position;
   }
 
   // ids of every story this reader has started but not finished, for the continue reading list

@@ -53,19 +53,12 @@ export function toJSON(
           throw errors.formatError(ErrorKind.CharacterDoesNotExist, node.lineNumber, node.speaker);
         }
 
-        //the parser uses 'none' for a speaker who hasn't been given an emotion yet
-        let portrait: string;
-        if (node.emotion === 'none') {
-          portrait = 'default';
-        } else {
-          portrait = node.emotion;
-        }
-
+        // null when the line names no emotion: the reader keeps what the speaker showed last on its path
         result.story.lines.push({
           line_id: result.story.lines.length,
           dialogue: {
             name: node.speaker,
-            portrait: portrait,
+            portrait: node.emotion,
             text: toText(node.text),
             text_color: null,
           },

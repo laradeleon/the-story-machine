@@ -1,5 +1,6 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { DEFAULT_EMOTION, nameKey } from '../rules/characters-rules';
+import { Character } from '../../models/story';
+import { DEFAULT_EMOTION, nameKey, portraitOf } from '../rules/characters-rules';
 
 // the most characters on screen at once
 export const MAX_ON_SCREEN = 5;
@@ -27,9 +28,20 @@ export interface ScreenSlot extends OnScreen {
 export class PortraitManager {
   private list = signal<OnScreen[]>([]);
   private speakerName = signal<string | null>(null);
+  // the last emotion each character showed, on screen or not, so a line naming none keeps it
+  private lastEmotions = signal<Record<string, string>>({});
 
   readonly onScreen = this.list.asReadonly();
   readonly speaker = this.speakerName.asReadonly();
+  readonly emotions = this.lastEmotions.asReadonly();
+
+  // where the pictures are found. null until useCharacters() is called, and then every emotion counts as having one
+  private characters: (() => Character[]) | null = null;
+
+  // the characters whose pictures decide who can go on screen, e.g. the chapter's
+  useCharacters(characters: () => Character[]) {
+    this.characters = characters;
+  }
 
   // everyone spread evenly across the screen, everyone but the speaker greyed out
   readonly slots = computed((): ScreenSlot[] => {
@@ -43,18 +55,30 @@ export class PortraitManager {
     }));
   });
 
-  // puts a character on the right, or changes the emotion of one already on. a 6th pushes off the one on longest
-  add(name: string, portrait?: string) {
+  // puts a character on the right, or changes the emotion of one already on. a 6th pushes off the one on longest.
+  // without a portrait they show the last emotion they had, or the default one.
+  // an emotion with no picture doesn't take a slot: someone already on keeps the picture they have
+  add(name: string, portrait?: string | null) {
+    if (portrait) {
+      this.lastEmotions.update((emotions) => ({ ...emotions, [nameKey(name)]: portrait }));
+    }
+    const shown = this.lastEmotions()[nameKey(name)] ?? DEFAULT_EMOTION;
+    if (!this.hasPicture(name, shown)) {
+      return;
+    }
     this.list.update((list) => {
       const i = indexOf(list, name);
       if (i !== -1) {
-        return portrait === undefined
-          ? list
-          : list.map((entry, j) => (j === i ? { ...entry, portrait } : entry));
+        return list.map((entry, j) => (j === i ? { ...entry, portrait: shown } : entry));
       }
-      return [...list, { name, portrait: portrait ?? DEFAULT_EMOTION }].slice(-MAX_ON_SCREEN);
+      return [...list, { name, portrait: shown }].slice(-MAX_ON_SCREEN);
     });
     this.forgetMissingSpeaker();
+  }
+
+  // puts back emotions saved earlier, e.g. when the reader resumes
+  rememberEmotions(emotions: Record<string, string>) {
+    this.lastEmotions.set({ ...emotions });
   }
 
   // takes one character off screen
@@ -63,14 +87,15 @@ export class PortraitManager {
     this.forgetMissingSpeaker();
   }
 
-  // takes everyone off screen
+  // takes everyone off screen and forgets their emotions
   clear() {
     this.list.set([]);
     this.speakerName.set(null);
+    this.lastEmotions.set({});
   }
 
   // makes this character the one talking, bringing them on if they aren't already
-  speak(name: string, portrait?: string) {
+  speak(name: string, portrait?: string | null) {
     this.add(name, portrait);
     this.speakerName.set(name);
   }
@@ -78,6 +103,10 @@ export class PortraitManager {
   // nobody is talking (e.g. prose), so nobody is greyed out
   stopSpeaking() {
     this.speakerName.set(null);
+  }
+
+  private hasPicture(name: string, portrait: string): boolean {
+    return !this.characters || portraitOf(this.characters(), name, portrait) !== null;
   }
 
   // the speaker can't be someone who was just taken off

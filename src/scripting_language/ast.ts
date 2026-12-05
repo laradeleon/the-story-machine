@@ -27,7 +27,7 @@ export interface StoryNode extends BaseNode {
 export interface DialogueNode extends BaseNode {
   kind: 'DialogueNode';
   speaker: string;
-  emotion: string;
+  emotion: string | null; // only when this line names one, e.g. Dave is angry: "..."
   text: string;
 }
 
