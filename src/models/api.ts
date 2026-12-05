@@ -20,9 +20,10 @@ export interface StoryResponse {
   author: { displayName: string }; // the author's public name
   title: string;
   description: string;
-  status: 'draft' | 'published'; // a published story's changes stay unpublished until it's published again
   updatedAt: string;
-  status?: StoryStatus; // the backend always sends it, optional so test stories can leave it out
+  // the backend always sends it, optional so test stories can leave it out.
+  // a published story's changes stay unpublished until it's published again
+  status?: StoryStatus;
 }
 
 // a picture and where it sits, on emotions and backgrounds from the backend. older stories may

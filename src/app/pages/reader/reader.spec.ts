@@ -787,6 +787,8 @@ describe('Reader', () => {
       expect(img?.getAttribute('src')).toBe('https://example.com/dave-angry.webp');
       localStorage.clear();
     });
+  });
+
   // on a choice page, the line JUST BEFORE the choice is shown again above the options so they can get context
   // when that line is prose, it should show without a name and in the square prose box
   it('should show a prose line before a choice without a speaker name', async () => {
@@ -807,7 +809,7 @@ describe('Reader', () => {
     expect(prompt?.classList.contains('prose-box')).toBe(true);
     expect(compiled.querySelector('.speaker-name')).toBeNull();
   });
-});
+
   it('should not show a prompt if the choice is the first line', async () => {
     await createReader(async () => ({
       title: 'Choice first',
@@ -1133,7 +1135,8 @@ describe('Reader chapters', () => {
   it('should keep their place at the end of a chapter that has another one after it', async () => {
     await openStory();
     await finishFirstChapter();
-    expect(progress.get('s1')).toEqual({ chapterIndex: FIRST_CHAPTER_INDEX, lineId: 1 });
+    // toMatchObject, since who's on screen is saved too
+    expect(progress.get('s1')).toMatchObject({ chapterIndex: FIRST_CHAPTER_INDEX, lineId: 1 });
   });
 
   // the second chapter's title page is a an actual place they should be able to come back to, unlike the first one's
@@ -1141,7 +1144,10 @@ describe('Reader chapters', () => {
     await openStory();
     await finishFirstChapter();
     await clickNextChapter();
-    expect(progress.get('s1')).toEqual({ chapterIndex: SECOND_CHAPTER_INDEX, lineId: null });
+    expect(progress.get('s1')).toMatchObject({
+      chapterIndex: SECOND_CHAPTER_INDEX,
+      lineId: null,
+    });
 
     await harness.navigateByUrl('/');
     await openStory();
