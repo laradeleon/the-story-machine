@@ -4,12 +4,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { StoryPreview } from './story-preview';
 import { provideRouter, Router } from '@angular/router';
-import { ReadingProgressService } from '../../services/reading-progress.service';
-import { AuthService } from '../../services/auth.service';
-import { WriterStateService } from '../../services/writer-state.service';
-import { StoryService } from '../../services/story.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
+import { AuthService } from '../../services/account/auth.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
+import { StoryService } from '../../services/stories/story.service';
 import { SavedStory } from '../../../models/saved-story';
 import { GUEST_USER, User } from '../../../models/auth';
+import { StoryStatus } from '../../../models/story-details';
 
 describe('StoryPreview closing', () => {
   let component: StoryPreview;
@@ -307,8 +308,8 @@ describe('StoryPreview author buttons', () => {
     localStorage.clear();
   });
 
-  // shows the popup for story "1", written by user "a1"
-  async function openPreview() {
+  // shows the popup for story "1", written by user "a1". published unless a status is given
+  async function openPreview(status?: StoryStatus) {
     fixture = TestBed.createComponent(StoryPreview);
     fixture.componentRef.setInput('story', {
       story_id: '1',
@@ -317,6 +318,7 @@ describe('StoryPreview author buttons', () => {
       author_id: 'a1',
       description: 'A test description',
       updatedAt: '2026-10-19T11:03:46.435Z',
+      status,
     });
     component = fixture.componentInstance;
     compiled = fixture.nativeElement as HTMLElement;
@@ -330,22 +332,38 @@ describe('StoryPreview author buttons', () => {
     );
   }
 
-  function delete_button() {
+  function deleteButton() {
     return compiled.querySelector('.delete-button') as HTMLButtonElement;
   }
 
-  // edit goes right of read story, delete at the end of the same row
-  it('should show edit and delete to the story author after read story', async () => {
+  // edit and unpublish go right of read story, delete at the end of the same row
+  it('should show edit, unpublish and delete to the story author after read story', async () => {
     currentUser.set(author);
-    await openPreview();
-    expect(actions()).toEqual(['Read Story', 'Edit', 'Delete']);
+    await openPreview('published');
+    expect(actions()).toEqual(['Read Story', 'Edit', 'Unpublish', 'Delete']);
   });
 
-  it('should put edit and delete after continue reading and start over', async () => {
+  it('should put the author buttons after continue reading and start over', async () => {
     currentUser.set(author);
     TestBed.inject(ReadingProgressService).save('1', { chapterIndex: 0, lineId: 3 });
     await openPreview();
-    expect(actions()).toEqual(['Continue Reading', 'Start Over', 'Edit', 'Delete']);
+    expect(actions()).toEqual(['Continue Reading', 'Start Over', 'Edit', 'Unpublish', 'Delete']);
+  });
+
+  // a draft has nothing to read yet and is already unpublished
+  it('should only show edit and delete for a draft, and say only the author can see it', async () => {
+    currentUser.set(author);
+    await openPreview('draft');
+    expect(actions()).toEqual(['Edit', 'Delete']);
+    expect(compiled.querySelector('.preview-draft-note')?.textContent).toContain(
+      'only you can see this story',
+    );
+  });
+
+  it('should not say a published story is a draft', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    expect(compiled.querySelector('.preview-draft-note')).toBeNull();
   });
 
   it('should not show edit and delete to someone else', async () => {
@@ -359,15 +377,15 @@ describe('StoryPreview author buttons', () => {
     expect(actions()).toEqual(['Read Story']);
   });
 
-  function confirm_popup() {
+  function confirmPopup() {
     return compiled.querySelector('app-confirm-dialog dialog') as HTMLDialogElement | null;
   }
 
   // presses Delete on the preview, then the popup's own Delete button
-  async function confirm_delete() {
-    delete_button().click();
+  async function confirmDelete() {
+    deleteButton().click();
     fixture.detectChanges();
-    (confirm_popup()!.querySelector('.primary-button') as HTMLButtonElement).click();
+    (confirmPopup()!.querySelector('.primary-button') as HTMLButtonElement).click();
     await fixture.whenStable();
   }
 
@@ -378,7 +396,7 @@ describe('StoryPreview author buttons', () => {
   }
 
   // whether the preview itself was closed. close is one shared fake, so check which dialog it ran on
-  function preview_closed() {
+  function previewClosed() {
     const preview = compiled.querySelector('dialog.story-preview');
     return vi.mocked(HTMLDialogElement.prototype.close).mock.contexts.includes(preview);
   }
@@ -387,12 +405,12 @@ describe('StoryPreview author buttons', () => {
     currentUser.set(author);
     await openPreview();
 
-    delete_button().click();
+    deleteButton().click();
     fixture.detectChanges();
 
-    expect(confirm_popup()).not.toBeNull();
-    expect(confirm_popup()!.textContent).toContain('Delete this story?');
-    expect(confirm_popup()!.textContent).toContain(
+    expect(confirmPopup()).not.toBeNull();
+    expect(confirmPopup()!.textContent).toContain('Delete this story?');
+    expect(confirmPopup()!.textContent).toContain(
       `${component.story().title} will be deleted. This can't be undone.`,
     );
     httpTesting.expectNone('/api/v1/story/1');
@@ -404,34 +422,34 @@ describe('StoryPreview author buttons', () => {
     const onDeleted = vi.fn();
     component.deleted.subscribe(onDeleted);
 
-    await confirm_delete();
+    await confirmDelete();
     httpTesting.expectOne({ method: 'DELETE', url: '/api/v1/story/1' }).flush({});
     await settle();
 
     expect(onDeleted).toHaveBeenCalled();
-    expect(preview_closed()).toBe(true);
+    expect(previewClosed()).toBe(true);
   });
 
   it('should not delete anything and drop the popup if the author cancels', async () => {
     currentUser.set(author);
     await openPreview();
 
-    delete_button().click();
+    deleteButton().click();
     fixture.detectChanges();
     // Cancel or Esc fires the popup's close event. the test browser can't really close it, so it's sent by hand
-    confirm_popup()!.dispatchEvent(new Event('close'));
+    confirmPopup()!.dispatchEvent(new Event('close'));
     fixture.detectChanges();
 
-    expect(confirm_popup()).toBeNull();
+    expect(confirmPopup()).toBeNull();
     httpTesting.expectNone('/api/v1/story/1');
-    expect(preview_closed()).toBe(false);
+    expect(previewClosed()).toBe(false);
   });
 
-  function edit_button() {
+  function editButton() {
     return compiled.querySelector('.edit-button') as HTMLButtonElement;
   }
 
-  // what get_saved_story gives back, story.service.spec checks how it's made from the backend's answer
+  // what getSavedStory gives back, story.service.spec checks how it's made from the backend's answer
   const saved: SavedStory = {
     script: 'Hello, world.',
     metadata: { title: 'Test story', description: 'A test description' },
@@ -443,24 +461,24 @@ describe('StoryPreview author buttons', () => {
     currentUser.set(author);
     await openPreview();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const open_saved_story = vi
-      .spyOn(TestBed.inject(WriterStateService), 'open_saved_story')
+    const openSavedStory = vi
+      .spyOn(TestBed.inject(WriterStateService), 'openSavedStory')
       .mockResolvedValue();
     // held until the test lets it finish, so the button can be checked while it's opening
-    let finish_fetch!: (story: SavedStory) => void;
-    const get_saved_story = vi
-      .spyOn(TestBed.inject(StoryService), 'get_saved_story')
-      .mockReturnValue(new Promise((resolve) => (finish_fetch = resolve)));
+    let finishFetch!: (story: SavedStory) => void;
+    const getSavedStory = vi
+      .spyOn(TestBed.inject(StoryService), 'getSavedStory')
+      .mockReturnValue(new Promise((resolve) => (finishFetch = resolve)));
 
-    edit_button().click();
+    editButton().click();
     fixture.detectChanges();
-    expect(edit_button().disabled).toBe(true);
+    expect(editButton().disabled).toBe(true);
 
-    finish_fetch(saved);
+    finishFetch(saved);
     await settle();
 
-    expect(get_saved_story).toHaveBeenCalledWith('1');
-    expect(open_saved_story).toHaveBeenCalledWith('1', saved);
+    expect(getSavedStory).toHaveBeenCalledWith('1');
+    expect(openSavedStory).toHaveBeenCalledWith('1', saved);
     expect(navigate).toHaveBeenCalledWith(['/write', '1']);
   });
 
@@ -468,15 +486,15 @@ describe('StoryPreview author buttons', () => {
     currentUser.set(author);
     await openPreview();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    vi.spyOn(TestBed.inject(StoryService), 'get_saved_story').mockRejectedValue(
+    vi.spyOn(TestBed.inject(StoryService), 'getSavedStory').mockRejectedValue(
       new Error('Server Error'),
     );
 
-    edit_button().click();
+    editButton().click();
     await settle();
 
     expect(compiled.querySelector('.edit-error')).not.toBeNull();
-    expect(edit_button().disabled).toBe(false);
+    expect(editButton().disabled).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -486,7 +504,7 @@ describe('StoryPreview author buttons', () => {
     const onDeleted = vi.fn();
     component.deleted.subscribe(onDeleted);
 
-    await confirm_delete();
+    await confirmDelete();
     httpTesting
       .expectOne('/api/v1/story/1')
       .flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
@@ -494,6 +512,82 @@ describe('StoryPreview author buttons', () => {
 
     expect(onDeleted).not.toHaveBeenCalled();
     expect(compiled.querySelector('.delete-error')).not.toBeNull();
-    expect(preview_closed()).toBe(false);
+    expect(previewClosed()).toBe(false);
+  });
+
+  function unpublishButton() {
+    return compiled.querySelector('.unpublish-button') as HTMLButtonElement;
+  }
+
+  // presses Unpublish on the preview, then the popup's own Unpublish button
+  async function confirmUnpublish() {
+    unpublishButton().click();
+    fixture.detectChanges();
+    (confirmPopup()!.querySelector('.primary-button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+  }
+
+  it('should ask in the confirm popup before unpublishing', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+
+    unpublishButton().click();
+    fixture.detectChanges();
+
+    expect(confirmPopup()!.textContent).toContain('Unpublish this story?');
+    expect(confirmPopup()!.textContent).toContain(
+      'Test story will be hidden from readers and moved to your drafts.',
+    );
+    httpTesting.expectNone('/api/v1/story/1');
+  });
+
+  it('should turn the story back into a draft, tell the page and close when the author confirms', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    const onUnpublished = vi.fn();
+    component.unpublished.subscribe(onUnpublished);
+
+    await confirmUnpublish();
+    const request = httpTesting.expectOne({ method: 'PATCH', url: '/api/v1/story/1' });
+    expect(request.request.body).toEqual({ status: 'draft' });
+    request.flush({ success: true, message: 'ok', data: {} });
+    await settle();
+
+    expect(onUnpublished).toHaveBeenCalled();
+    expect(previewClosed()).toBe(true);
+  });
+
+  it('should not unpublish anything if the author cancels', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+
+    unpublishButton().click();
+    fixture.detectChanges();
+    confirmPopup()!.dispatchEvent(new Event('close'));
+    fixture.detectChanges();
+
+    expect(confirmPopup()).toBeNull();
+    httpTesting.expectNone('/api/v1/story/1');
+    expect(previewClosed()).toBe(false);
+  });
+
+  it('should show an error and stay open if the unpublish fails', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    const onUnpublished = vi.fn();
+    component.unpublished.subscribe(onUnpublished);
+
+    await confirmUnpublish();
+    httpTesting
+      .expectOne('/api/v1/story/1')
+      .flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    await settle();
+
+    expect(onUnpublished).not.toHaveBeenCalled();
+    expect(compiled.querySelector('.unpublish-error')?.textContent).toContain(
+      "This story couldn't be unpublished.",
+    );
+    expect(unpublishButton().disabled).toBe(false);
+    expect(previewClosed()).toBe(false);
   });
 });

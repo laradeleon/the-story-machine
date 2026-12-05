@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiErrorBody } from '../../models/auth';
-import { API_MESSAGES } from '../../models/api-messages';
+import { ApiErrorBody } from '../../../models/auth';
+import { API_MESSAGES } from '../../../models/api-messages';
 
 // the message for an error that isn't about what was sent: no connection, or the server failing.
 // null when the backend answered with its own reason, which the caller can show
-export function server_problem(error: unknown): string | null {
+export function serverProblem(error: unknown): string | null {
   if (!(error instanceof HttpErrorResponse)) {
     // not from the backend at all, so it's a bug in the app. logged so it can be found
     console.error(error);
@@ -30,8 +30,8 @@ export function server_problem(error: unknown): string | null {
 
 // one message for why a request didn't work. no connection or the server failing get the friendly
 // messages above, otherwise the backend's own reason, e.g. which part of a script it turned away
-export function api_reason(error: unknown): string {
-  const problem = server_problem(error);
+export function apiReason(error: unknown): string {
+  const problem = serverProblem(error);
   if (problem) {
     return problem;
   }

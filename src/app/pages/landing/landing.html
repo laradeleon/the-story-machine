@@ -9,10 +9,32 @@
 
 <!-- the stories get their own panel over top the wallpaper -->
 <main class="stories-section">
+  <!-- the top row: the first heading on the left and Write Story on the right,
+       so the button stays at the top however many stories are being read -->
+  <div class="section-header">
+    @if (inProgressStories().length > 0) {
+      <h2 id="continue-heading" class="section-heading">Continue Reading</h2>
+    } @else {
+      <h2 class="section-heading">Stories</h2>
+    }
+    <!-- makes a new story and opens it in the writer. guests get the sign in popup instead -->
+    <button
+      type="button"
+      class="primary-button write-story-button"
+      [disabled]="creating()"
+      (click)="isSignedIn() ? writeStory() : accountMenu.openSignIn('signIn')"
+    >
+      {{ creating() ? 'Creating...' : 'Write Story' }}
+    </button>
+  </div>
+
+  @if (createError(); as error) {
+    <p class="section-message create-error" role="alert">{{ error }}</p>
+  }
+
   <!-- stories the reader started but hasnt finished -->
   @if (inProgressStories().length > 0) {
     <section class="continue-section" aria-labelledby="continue-heading">
-      <h2 id="continue-heading" class="section-heading continue-heading">Continue Reading</h2>
       <div class="story-grid">
         <!-- same cards as the full list but displays which chapter theyre on -->
         @for (item of inProgressStories(); track item.story.story_id) {
@@ -24,23 +46,9 @@
         }
       </div>
     </section>
-  }
 
-  <div class="section-header">
-    <h2 class="section-heading">Stories</h2>
-    <!-- makes a new story and opens it in the writer. guests get the sign in popup instead -->
-    <button
-      type="button"
-      class="primary-button write-story-button"
-      [disabled]="creating()"
-      (click)="isSignedIn() ? write_story() : accountMenu.openSignIn('signIn')"
-    >
-      {{ creating() ? 'Creating...' : 'Write Story' }}
-    </button>
-  </div>
-
-  @if (createError(); as error) {
-    <p class="section-message create-error" role="alert">{{ error }}</p>
+    <!-- the full list gets its own heading under the continue reading cards -->
+    <h2 class="section-heading stories-heading">Stories</h2>
   }
 
   <!-- shows loading message if stories are still being retrieved -->
@@ -69,5 +77,6 @@
     [story]="story"
     (closed)="selectedStory.set(null)"
     (deleted)="stories.reload()"
+    (unpublished)="stories.reload()"
   />
 }

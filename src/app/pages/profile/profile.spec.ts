@@ -3,10 +3,12 @@ import { computed, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Profile } from './profile';
-import { AuthService } from '../../services/auth.service';
-import { ProfileService } from '../../services/profile.service';
+import { AuthService } from '../../services/account/auth.service';
+import { ProfileService } from '../../services/account/profile.service';
 import { GUEST_USER, PublicProfile, User } from '../../../models/auth';
 import { StoryDetails } from '../../../models/story-details';
+import { By } from '@angular/platform-browser';
+import { StoryPreview } from '../../components/story-preview/story-preview';
 
 // the signed in user
 const ada: User = {
@@ -64,12 +66,16 @@ describe('Profile', () => {
   let getPublishedStories: ReturnType<typeof vi.fn>;
   let getPublicProfile: ReturnType<typeof vi.fn>;
   let adaStories: StoryDetails[]; // ada's published stories, tests change this
+  let adaDrafts: StoryDetails[]; // ada's drafts, tests change this
+  let getDrafts: ReturnType<typeof vi.fn>;
   let bolaProfile: PublicProfile;
   let updateProfile: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     currentUser.set(GUEST_USER);
     adaStories = [storyBy(ada._id, 'Ada Lovelace', 'Gerald Has Your Keys')];
+    adaDrafts = [];
+    getDrafts = vi.fn(async () => adaDrafts); // only asked for on your own profile
     bolaProfile = bola;
     // anyone we don't know about isn't found
     getPublicProfile = vi.fn(async (userId: string) => {
@@ -108,7 +114,10 @@ describe('Profile', () => {
             updateProfile,
           },
         },
-        { provide: ProfileService, useValue: { getPublishedStories, getPublicProfile } },
+        {
+          provide: ProfileService,
+          useValue: { getPublishedStories, getPublicProfile, getDrafts },
+        },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -368,6 +377,71 @@ describe('Profile', () => {
         expect(page().querySelector('#preview-title')?.textContent).toContain(
           'Escape From Room 404',
         );
+      } finally {
+        HTMLDialogElement.prototype.showModal = realShowModal;
+      }
+    });
+
+    // the "Edited ..." text on every card on the page
+    function editedDates() {
+      return Array.from(page().querySelectorAll('.story-updated')).map((date) =>
+        date.textContent?.trim(),
+      );
+    }
+
+    // the author can see when each of their own stories and drafts was last changed
+    it('shows when each of your stories and drafts was last edited', async () => {
+      adaDrafts = [
+        {
+          ...storyBy(ada._id, 'Ada Lovelace', 'Half Finished'),
+          updatedAt: '2026-11-20T12:00:00.000Z',
+          status: 'draft',
+        },
+      ];
+      currentUser.set(ada);
+      await openProfile(ada._id);
+
+      expect(editedDates()).toEqual(['Edited Nov 10, 2026', 'Edited Nov 20, 2026']);
+    });
+
+    // other people don't need to know when someone last edited their stories
+    it("does not show when someone else's stories were edited", async () => {
+      await openProfile(BOLA_ID);
+      expect(editedDates()).toEqual([]);
+    });
+
+    // the titles of the cards in one section, 0 is your stories and 1 is your drafts
+    function sectionTitles(section: number) {
+      const sections = page().querySelectorAll('.profile-stories');
+      return Array.from(sections[section].querySelectorAll('.story-title')).map((title) =>
+        title.textContent?.trim(),
+      );
+    }
+
+    // the preview tells the page once the backend has turned the story into a draft
+    it('moves a story from your stories to your drafts once it is unpublished', async () => {
+      const realShowModal = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = vi.fn();
+      try {
+        currentUser.set(ada);
+        await openProfile(ada._id);
+        expect(sectionTitles(0)).toEqual(['Gerald Has Your Keys']);
+        expect(sectionTitles(1)).toEqual([]);
+
+        page().querySelector<HTMLButtonElement>('.story-card')!.click();
+        await harness.fixture.whenStable();
+
+        // what the backend gives back after the unpublish
+        adaDrafts = [{ ...adaStories[0], status: 'draft' }];
+        adaStories = [];
+        const preview = harness.fixture.debugElement.query(By.directive(StoryPreview));
+        (preview.componentInstance as StoryPreview).unpublished.emit();
+        await harness.fixture.whenStable();
+
+        expect(getPublishedStories).toHaveBeenCalledTimes(2);
+        expect(getDrafts).toHaveBeenCalledTimes(2);
+        expect(sectionTitles(0)).toEqual([]);
+        expect(sectionTitles(1)).toEqual(['Gerald Has Your Keys']);
       } finally {
         HTMLDialogElement.prototype.showModal = realShowModal;
       }

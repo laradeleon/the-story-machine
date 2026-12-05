@@ -21,7 +21,7 @@ describe('ConfirmDialog', () => {
     fixture = TestBed.createComponent(ConfirmDialog);
     fixture.componentRef.setInput('title', 'Delete this image?');
     fixture.componentRef.setInput('message', 'This cannot be undone.');
-    fixture.componentRef.setInput('confirm_label', 'Delete');
+    fixture.componentRef.setInput('confirmLabel', 'Delete');
     fixture.detectChanges();
     await fixture.whenStable();
     compiled = fixture.nativeElement as HTMLElement;
@@ -34,7 +34,7 @@ describe('ConfirmDialog', () => {
   });
 
   // finds a button by the words on it
-  function button_named(text: string): HTMLButtonElement {
+  function buttonNamed(text: string): HTMLButtonElement {
     return Array.from(compiled.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === text,
     )!;
@@ -43,14 +43,14 @@ describe('ConfirmDialog', () => {
   it('should show the question, the detail and the confirm label', () => {
     expect(compiled.querySelector('h2')!.textContent).toContain('Delete this image?');
     expect(compiled.textContent).toContain('This cannot be undone.');
-    expect(button_named('Delete')).toBeDefined();
+    expect(buttonNamed('Delete')).toBeDefined();
   });
 
   it('should emit confirmed and close when the confirm button is pressed', () => {
     const onConfirmed = vi.fn();
     fixture.componentInstance.confirmed.subscribe(onConfirmed);
 
-    button_named('Delete').click();
+    buttonNamed('Delete').click();
 
     expect(onConfirmed).toHaveBeenCalledTimes(1);
     expect(HTMLDialogElement.prototype.close).toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe('ConfirmDialog', () => {
     const onConfirmed = vi.fn();
     fixture.componentInstance.confirmed.subscribe(onConfirmed);
 
-    button_named('Cancel').click();
+    buttonNamed('Cancel').click();
 
     expect(onConfirmed).not.toHaveBeenCalled();
   });

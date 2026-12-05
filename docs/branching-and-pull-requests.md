@@ -6,26 +6,25 @@ Some of this is enforced by a GitHub ruleset on the repo.
 
 ## 1. Our branches
 
-| Branch          | What it's for                                                                                        | Push to it directly?                                                         |
-| --------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `main`          | The finished and working version of the app.                                                         | **No.** Changes should come through a pull request and only from `staging`.  |
-| `staging`       | A final check before `main`. Work from `develop` is collected here and checked before it's released. | **No.** Changes should come through a pull request and only from `develop`.  |
-| `develop`       | Where everyone's finished work comes together. This is the **default branch**.                       | **No.** Changes should come through a pull request and from your own branch. |
-| Your own branch | Where you do your work, one branch per task.                                                         | **Yes.** Push as often as you like.                                          |
+| Branch          | What it's for                                                                                                   | Push to it directly?                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `main`          | The finished and working version of the app, and the **default branch**. Merging into it deploys the live site. | **No.** Changes should come through a pull request and only from `develop`.  |
+| `develop`       | Where everyone's finished work comes together, and where pull requests go.                                      | **No.** Changes should come through a pull request and from your own branch. |
+| Your own branch | Where you do your work, one branch per task.                                                                    | **Yes.** Push as often as you like.                                          |
 
 Changes will go in this direction:
 
 ```
-your branch -> develop -> staging -> main
+your branch -> develop -> main
 ```
 
-**Nothing on GitHub enforces this order.** The ruleset requires a pull request into `develop`, `staging` and `main`, but it doesn't check which branch that pull request comes from, so it's technically possible to open a PR from your own branch straight into `main`. Try to follow the flow above, so that `staging` and `main` only ever get work that has already been through `develop`.
+**Nothing on GitHub enforces this order.** The ruleset requires a pull request into `develop` and `main`, but it doesn't check which branch that pull request comes from, so it's technically possible to open a PR from your own branch straight into `main`. Try to follow the flow above, so that `main` only ever gets work that has already been through `develop`.
 
 ---
 
-## 2. Rules on `develop`, `staging` and `main`
+## 2. Rules on `develop` and `main`
 
-As mentioned, this repository has a ruleset which applies to `develop`, `staging` and `main`. You can see it at <https://github.com/laradeleon/the-story-machine/rules>.
+As mentioned, this repository has a ruleset which applies to `develop` and `main`. You can see it at <https://github.com/laradeleon/the-story-machine/rules>.
 
 Everything in the table below is **enforced by GitHub**: if you try to break one of these rules, GitHub refuses. The branch order from section 1 is **not** in this table, because it can't be enforced so it's up to us to follow that one.
 
@@ -34,7 +33,7 @@ Everything in the table below is **enforced by GitHub**: if you try to break one
 | **Pull request required** | You can't push commits straight to these branches. If you try, GitHub rejects the push.                                                                                            |
 | **CI must pass**          | A pull request can't be merged until the **Lint, test and build** check passes. See [Getting Started, section 4](./getting-started.md#4-code-quality-and-cicd) for what it checks. |
 | **No force pushes**       | Nobody can rewrite the history of these branches (`git push --force`).                                                                                                             |
-| **No deleting**           | These branches (develop, staging and main) can't be deleted.                                                                                                                       |
+| **No deleting**           | These branches (develop and main) can't be deleted.                                                                                                                                |
 | **Approvals**             | At least one person has to approve your pull request once CI passes.                                                                                                               |
 
 ---
@@ -84,24 +83,24 @@ git push -u origin feature/story-card
 
 On GitHub, click **Compare & pull request**. Confirm that the base branch is `develop`.
 
-- If it completes a user story, write `Closes #<issue number>` in the description, e.g. `Closes #26`. The issue then closes automatically when the pull request is merged.
+- If it completes a user story, write `Closes #<issue number>` in the description, e.g. `Closes #26`. GitHub only closes issues automatically when a change reaches the default branch (`main`), so the issue closes once your work is merged from `develop` into `main`, not when this pull request is merged.
 
 **6. Wait for CI.**
 
-The **Lint, test and build** check runs automatically and takes a minute or two. If it fails, click **Details** to see why, fix it on your branch, commit and push. The check re-runs on its own.
+The **Lint, test and build** and **Build Docker image** checks run automatically and take a minute or two. If it fails, click **Details** to see why, fix it on your branch, commit and push. The check re-runs on its own.
 
 **7. Merge.**
 
-Once the check passes, the **Merge pull request** button becomes available. After merging, you can delete your branch on GitHub.
+Once **Lint, test and build** passes and someone has approved the pull request, the **Merge pull request** button becomes available. After merging, you can delete your branch on GitHub.
 
 ---
 
-## 4. Moving work from `develop` to `staging` to `main`
+## 4. Moving work from `develop` to `main`
 
 This works the same way as step 5, but between the shared branches:
 
-1. Open a pull request from `develop` into `staging`. CI runs, and once it passes, merge it.
-2. Check that everything works together on `staging`.
-3. Open a pull request from `staging` into `main`. CI runs again, and once it passes, merge it.
+1. Check that everything works together on `develop`.
+2. Open a pull request from `develop` into `main`. CI runs, and once it passes and it's approved, merge it.
+3. CI runs once more on `main`, and if it passes, the live site is deployed automatically. See [Getting Started, Deployment](./getting-started.md#deployment-cd).
 
 This will likely only happen when we agree that the work is ready to release, e.g. at the end of a sprint.

@@ -1,10 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { APIResponse, StoryResponse } from '../../models/api';
-import { PublicProfile } from '../../models/auth';
-import { StoryDetails } from '../../models/story-details';
-import { toStoryDetails } from './story.service';
+import { APIResponse, StoryResponse } from '../../../models/api';
+import { PublicProfile } from '../../../models/auth';
+import { StoryDetails } from '../../../models/story-details';
+import { toStoryDetails } from '../stories/story.service';
 
 // user ids from backend are 24 character hex strings
 const USER_ID_PATTERN = /^[a-f0-9]{24}$/i;
@@ -55,6 +55,20 @@ export class ProfileService {
     const response = await firstValueFrom(
       this.http.get<APIResponse<StoryResponse[]>>(this.storiesURL, {
         params: { authorId: userId, status: 'published', limit: MAX_STORIES },
+      }),
+    );
+    return response.data.map(toStoryDetails);
+  }
+
+  // only asked for on your own profile
+  async getDrafts(userId: string): Promise<StoryDetails[]> {
+    if (!USER_ID_PATTERN.test(userId)) {
+      return [];
+    }
+
+    const response = await firstValueFrom(
+      this.http.get<APIResponse<StoryResponse[]>>(this.storiesURL, {
+        params: { authorId: userId, status: 'draft', limit: MAX_STORIES },
       }),
     );
     return response.data.map(toStoryDetails);

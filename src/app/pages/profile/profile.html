@@ -93,7 +93,12 @@
       } @else {
         <div class="story-grid">
           @for (story of publishedStories(); track story.story_id) {
-            <app-story-card [story]="story" (click)="selectedStory.set(story)" />
+            <!-- the author sees when each of their stories was last edited -->
+            <app-story-card
+              [story]="story"
+              [showUpdated]="isOwnProfile()"
+              (click)="selectedStory.set(story)"
+            />
           } @empty {
             @if (isOwnProfile()) {
               <p class="profile-section-message">You haven't published any stories yet.</p>
@@ -106,6 +111,31 @@
         </div>
       }
     </section>
+
+    <!-- if a user is viewing their profile, also show drafts they've written-->
+    @if (isOwnProfile()) {
+      <section class="profile-stories">
+        <h2 class="profile-section-heading">Your Drafts</h2>
+
+        @if (isDraftsLoading()) {
+          <p class="profile-section-message">Loading drafts...</p>
+        } @else if (hasDraftsError()) {
+          <p class="profile-section-message">Sorry, your drafts couldn't be loaded right now.</p>
+        } @else {
+          <div class="story-grid">
+            @for (story of draftStories(); track story.story_id) {
+              <app-story-card
+                [story]="story"
+                [showUpdated]="true"
+                (click)="selectedStory.set(story)"
+              />
+            } @empty {
+              <p class="profile-section-message">You don't have any drafts.</p>
+            }
+          </div>
+        }
+      </section>
+    }
   </main>
 } @else if (profile() === null) {
   <!-- no user with this id -->
@@ -131,6 +161,7 @@
   <app-story-preview
     [story]="story"
     (closed)="selectedStory.set(null)"
-    (deleted)="stories.reload()"
+    (deleted)="stories.reload(); drafts.reload()"
+    (unpublished)="stories.reload(); drafts.reload()"
   />
 }

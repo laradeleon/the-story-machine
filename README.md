@@ -1,22 +1,40 @@
-# The Story Machine
+![The Story Machine: Where stories come to life!](./docs/images/the-story-machine-banner.png)
 
-The Story Machine is a platform where anyone can write, publish, read and discuss interactive stories in which readers shape the story through their choices, bringing authors and readers together in one community.
+The Story Machine is a platform for writing, publishing and reading interactive stories, where the reader's choices decide what happens next.
 
-This repository contains the client application built with Angular. The server application, built with NestJS and MongoDB, lives in a [separate repository](https://github.com/nifemi-cd/the-story-machine).
+**[Open The Story Machine](https://comp4350-frontend.proudmoss-9dbb54ec.westus.azurecontainerapps.io/)**
 
-## Live Deployment
+## Features
 
-[Deployment URL](https://comp4350-frontend.proudmoss-9dbb54ec.westus.azurecontainerapps.io/)
+- **Read interactive stories:** make choices that change the story, and continue later from where you left off. You don't need an account to read.
+- **Write your own:** write a story as a script in the built-in editor, which points out mistakes and lets you preview the story as a reader would see it.
+- **Publish when you're ready:** save a story as a draft, publish it for everyone to read, and edit or delete it later.
+- **Have a profile:** create an account to get a profile page with your bio and published stories.
+
+## Repositories
+
+The Story Machine is split into two repositories:
+
+| Repository                                                        | What it does                                                | Built with                  |
+| ----------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
+| Frontend (this one)                                               | The website people use to read and write stories            | Angular, TypeScript         |
+| [Backend](https://github.com/nifemi-cd/the-story-machine-backend) | The API that stores accounts, stories and uploaded pictures | NestJS, TypeScript, MongoDB |
 
 ## Documentation
 
 - [Vision Statement](./docs/sprint-0/vision.md)
+- [Getting Started](./docs/getting-started.md): how the project is organized, the commands, and the checks that run on every commit and pull request
+- [Branches and Pull Requests](./docs/branching-and-pull-requests.md): how changes get from our branch to the live site
+- [Testing](./docs/testing.md): how the frontend is tested
+- [Story Script JSON](./docs/story-json.md): the story format the writer saves and the reader plays
+- [Sample Story](./docs/example_story_to_json_sprint1.md): a script and the JSON it turns into
 
 ## Deliverables
 
 - [Sprint 0](./docs/sprint-0/sprint0.md)
 - [Sprint 1](./docs/sprint-1/sprint1.md)
 - [Sprint 2](./docs/sprint-2/sprint2.md)
+- [Sprint 3](./docs/sprint-3/sprint3.md)
 
 ## Running Locally
 
@@ -50,21 +68,44 @@ You may see warnings starting with `npm warn install-scripts` at the end of the 
 
 ### Start the Development Server
 
+The app gets its stories and accounts from the backend. There are two ways to run it.
+
+**Against the deployed backend** (no other setup needed):
+
+```bash
+npx ng serve --proxy-config proxy.remote.conf.json
+```
+
+**Against a backend running on your computer.** Start the [backend](https://github.com/nifemi-cd/the-story-machine-backend) first by following its README. It listens on port `4563`. Then run:
+
 ```bash
 npm start
 ```
 
-Once the application has finished compiling, open:
+Either way, once the application has finished compiling, open:
 
 <http://localhost:4200>
 
 To stop the development server, press `Ctrl + C` in the terminal.
+
+### Run with Docker
+
+To run the production version of the site, which uses the deployed backend:
+
+```bash
+docker build -t the-story-machine .
+docker run --rm -p 8080:80 the-story-machine
+```
+
+Then open <http://localhost:8080>.
 
 ### Run the Tests
 
 ```bash
 npm run test:ci
 ```
+
+This runs every test once and checks that at least 75% of the code is covered.
 
 ## Group Members
 

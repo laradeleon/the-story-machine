@@ -9,7 +9,7 @@ export const SNIPPETS = {
 };
 
 // a choice with this many options, each pointing at a flag
-export function choice_snippet(count: number): string {
+export function choiceSnippet(count: number): string {
   const options = Array.from({ length: count }, (_, i) => `[option ${i + 1} text] -> [flag name]`);
   return ['Choice:', ...options].join('\n');
 }
@@ -17,7 +17,7 @@ export function choice_snippet(count: number): string {
 // puts text where the cursor is (replacing any selected text) and moves the cursor to the end of it.
 // flags and choices have to be on their own lines, so line breaks are added if there's text
 // before or after the cursor on the same line
-export function insert_on_own_line(view: EditorView, text: string) {
+export function insertOnOwnLine(view: EditorView, text: string) {
   const { from, to } = view.state.selection.main; // the cursor, or the selected text if there is some
   const startLine = view.state.doc.lineAt(from);
   const endLine = view.state.doc.lineAt(to);

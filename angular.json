@@ -71,6 +71,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "setupFiles": ["src/test-setup.ts"],
+            "coverageReporters": ["html", "text-summary", "json-summary"],
             "coverageThresholds": {
               "statements": 75,
               "branches": 75,

@@ -1,4 +1,5 @@
 import { StoryJSON } from './story';
+import { StoryStatus } from './story-details';
 
 // structure of responses from backend
 
@@ -15,6 +16,7 @@ export interface StoryResponse {
   title: string;
   description: string;
   updatedAt: string;
+  status?: StoryStatus; // the backend always sends it, optional so test stories can leave it out
 }
 
 // one emotion of a character from GET /story/:id. portrait_x and portrait_y are always null for now

@@ -6,5 +6,8 @@
       <p class="story-progress">Chapter {{ chapter }}</p>
     }
     <p class="story-author">{{ story().author }}</p>
+    @if (showUpdated()) {
+      <p class="story-updated">Edited {{ story().updatedAt | date: 'mediumDate' }}</p>
+    }
   </div>
 </button>

@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../services/account/auth.service';
 import { AuthFormMode, SignInPopup } from '../sign-in-popup/sign-in-popup';
 
 /**

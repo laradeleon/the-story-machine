@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { Landing } from './pages/landing/landing';
 import { Reader } from './pages/reader/reader';
 import { Profile } from './pages/profile/profile';
-import { open_story_from_url } from './pages/writer/open-story';
+import { openStoryFromUrl } from './pages/writer/open-story';
 
 export const routes: Routes = [
   { path: '', component: Landing }, //home page
@@ -17,6 +17,6 @@ export const routes: Routes = [
     path: 'write/:storyId',
     // loaded only when someone opens the writer so the editor isn't downloaded on every page
     loadComponent: () => import('./pages/writer/writer').then((m) => m.Writer),
-    resolve: { opened: open_story_from_url }, // the editor starts with this story's script
+    resolve: { opened: openStoryFromUrl }, // the editor starts with this story's script
   },
 ];

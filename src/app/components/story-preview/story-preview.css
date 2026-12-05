@@ -1,20 +1,7 @@
 .story-preview {
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  width: min(90vw, 480px);
+  --dialog-width: 680px;
   min-height: 500px;
-
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
-  padding: 0;
-  background: var(--color-surface-raised);
-  color: var(--color-text);
   display: flex; /* make content stretch to full height of popup*/
-}
-
-/* when a story preview is up, blur the landing page in the background */
-.story-preview::backdrop {
-  background: rgba(5, 5, 15, 0.5);
-  backdrop-filter: blur(4px);
 }
 
 .preview-content {
@@ -72,9 +59,16 @@
   line-height: 1.6;
 }
 
+/* tells the author a draft isn't public yet */
+.preview-draft-note {
+  color: var(--color-accent);
+  font-size: 0.875rem;
+}
+
 .preview-actions {
   gap: 12px;
   display: flex;
+  flex-wrap: wrap; /* the author can have up to five buttons, so they go onto a second row if needed */
   margin-top: auto; /*push buttons to bottom of popup*/
 }
 
