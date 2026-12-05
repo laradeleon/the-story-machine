@@ -94,10 +94,40 @@
 }
 
 .preview-actions {
-  gap: 12px;
   display: flex;
-  flex-wrap: wrap; /* the author can have up to five buttons, so they go onto a second row if needed */
+  flex-direction: column;
+  gap: 20px;
   margin-top: auto; /*push buttons to bottom of popup*/
+}
+
+/* read story (or continue reading and start over) */
+.reading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* edit, unpublish and delete are under a line so they read as a separate group for the author */
+.author-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.author-actions-label {
+  margin-right: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* smaller than the reading buttons */
+.author-actions .preview-button {
+  padding: 6px 14px;
+  font-size: 0.875rem;
 }
 
 .preview-button {
@@ -121,7 +151,7 @@
   cursor: default;
 }
 
-/* only shown to the story's author, pushed to the right end of the row */
+/* at the end of the author's row so it isnt pressed by accident */
 .delete-button {
   margin-left: auto;
   color: #ff8a80; /* same red as the error messages */

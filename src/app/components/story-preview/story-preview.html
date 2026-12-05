@@ -39,44 +39,52 @@
     <div class="preview-actions">
       <!-- a draft can't be read yet, so it only gets the author's buttons -->
       @if (!isDraft()) {
-        <!-- show "show continue reading" "instead of "read story" if the user has made progress in this book -->
-        @if (hasProgress()) {
-          <a class="primary-button" [routerLink]="['/read', story().story_id]">Continue Reading</a>
-          <!-- clears their saved place first, so the reader opens on the first page -->
-          <button type="button" class="preview-button" (click)="startOver()">Start Over</button>
-        } @else {
-          <a class="primary-button" [routerLink]="['/read', story().story_id]">Read Story</a>
-        }
+        <div class="reading-actions">
+          <!-- show "show continue reading" "instead of "read story" if the user has made progress in this book -->
+          @if (hasProgress()) {
+            <a class="primary-button" [routerLink]="['/read', story().story_id]"
+              >Continue Reading</a
+            >
+            <!-- clears their saved place first, so the reader opens on the first page -->
+            <button type="button" class="preview-button" (click)="startOver()">Start Over</button>
+          } @else {
+            <a class="primary-button" [routerLink]="['/read', story().story_id]">Read Story</a>
+          }
+        </div>
       }
-      <!-- only the story's author can edit or delete it -->
+      <!-- only the story's author can edit or delete it. kept in their own row under the
+           reading buttons so they don't look like ways to read the story -->
       @if (isAuthor()) {
-        <button
-          type="button"
-          class="preview-button edit-button"
-          [disabled]="opening()"
-          (click)="editStory()"
-        >
-          {{ opening() ? 'Opening...' : 'Edit' }}
-        </button>
-        <!-- a published story can be turned back into a draft, publishing again is done in the writer -->
-        @if (!isDraft()) {
+        <div class="author-actions">
+          <span class="author-actions-label">Your story</span>
           <button
             type="button"
-            class="preview-button unpublish-button"
-            [disabled]="unpublishing()"
-            (click)="confirmUnpublishOpen.set(true)"
+            class="preview-button edit-button"
+            [disabled]="opening()"
+            (click)="editStory()"
           >
-            {{ unpublishing() ? 'Unpublishing...' : 'Unpublish' }}
+            {{ opening() ? 'Opening...' : 'Edit' }}
           </button>
-        }
-        <button
-          type="button"
-          class="preview-button delete-button"
-          [disabled]="deleting()"
-          (click)="confirmDeleteOpen.set(true)"
-        >
-          {{ deleting() ? 'Deleting...' : 'Delete' }}
-        </button>
+          <!-- a published story can be turned back into a draft, publishing again is done in the writer -->
+          @if (!isDraft()) {
+            <button
+              type="button"
+              class="preview-button unpublish-button"
+              [disabled]="unpublishing()"
+              (click)="confirmUnpublishOpen.set(true)"
+            >
+              {{ unpublishing() ? 'Unpublishing...' : 'Unpublish' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="preview-button delete-button"
+            [disabled]="deleting()"
+            (click)="confirmDeleteOpen.set(true)"
+          >
+            {{ deleting() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
       }
     </div>
 

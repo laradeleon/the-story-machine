@@ -223,10 +223,10 @@ describe('StoryPreview reading buttons', () => {
     await fixture.whenStable();
   }
 
-  // the text of every button and link at the bottom of the popup
+  // the text of every button and link at the bottom of the popup, reading ones first then the author's
   function actions() {
-    return Array.from(compiled.querySelectorAll('.preview-actions > *')).map((el) =>
-      el.textContent?.trim(),
+    return Array.from(compiled.querySelectorAll('.preview-actions a, .preview-actions button')).map(
+      (el) => el.textContent?.trim(),
     );
   }
 
@@ -328,8 +328,8 @@ describe('StoryPreview author buttons', () => {
 
   // the text of every button and link in the bottom row, in order
   function actions() {
-    return Array.from(compiled.querySelectorAll('.preview-actions > *')).map((el) =>
-      el.textContent?.trim(),
+    return Array.from(compiled.querySelectorAll('.preview-actions a, .preview-actions button')).map(
+      (el) => el.textContent?.trim(),
     );
   }
 
@@ -342,6 +342,21 @@ describe('StoryPreview author buttons', () => {
     currentUser.set(author);
     await openPreview('published');
     expect(actions()).toEqual(['Read Story', 'Edit', 'Unpublish', 'Delete']);
+  });
+
+  // so edit, unpublish and delete don't look like more ways to read the story
+  it("should keep the author's buttons in their own row under the reading buttons", async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    expect(compiled.querySelector('.reading-actions')?.textContent).toContain('Read Story');
+    expect(compiled.querySelector('.reading-actions')?.textContent).not.toContain('Edit');
+    expect(compiled.querySelector('.author-actions')?.textContent).toContain('Your story');
+  });
+
+  it('should not show the author row to someone else', async () => {
+    currentUser.set(someoneElse);
+    await openPreview('published');
+    expect(compiled.querySelector('.author-actions')).toBeNull();
   });
 
   it('should put the author buttons after continue reading and start over', async () => {
