@@ -84,7 +84,7 @@ export class Writer {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private storyService = inject(StoryService);
-  private assetSync = inject(AssetSyncService); //uploads and deletes the characters' pictures
+  private assetSync = inject(AssetSyncService); //deletes the pictures the characters stopped using
 
   //the div in the .html the editor goes in
   private editorHost = viewChild.required<ElementRef<HTMLElement>>('editor');
@@ -271,18 +271,20 @@ export class Writer {
     }
   }
 
-  //uploads new pictures, sends the title, description, characters and script, then deletes the
-  //pictures the story stopped using. throws if any of it fails, except the deletes, which are tried again next time
+  //sends the title, description, characters and script, then deletes the pictures the story
+  //stopped using. throws if any of it fails, except the deletes, which are tried again next time
   private async saveToBackend(storyId: string) {
-    await this.assetSync.uploadNew(storyId);
+    //all read before the first request, so a story opened meanwhile can't send its parts under this id
     const metadata = this.state.metadata();
-    await this.storyService.updateStory(storyId, {
+    const changes = {
       //the backend won't take a blank title, so the story keeps the one it has
       ...(this.hasTitle() ? { title: metadata.title } : {}),
       description: metadata.description,
       characters: toCharacterRequests(this.state.characters()),
-    });
-    await this.storyService.uploadScript(storyId, this.currentScript());
+    };
+    const script = this.currentScript();
+    await this.storyService.updateStory(storyId, changes);
+    await this.storyService.uploadScript(storyId, script);
     await this.assetSync.deleteRemoved(storyId);
   }
 

@@ -5,7 +5,8 @@ import {
   duplicatedKeys,
   findEmotion,
   fromCharacterResponses,
-  imagesOf,
+  fromSavedCharacters,
+  imageUrlsOf,
   nameKey,
   newCharacter,
   newEmotion,
@@ -15,7 +16,6 @@ import {
   portraitOf,
   removeCharacter,
   removeEmotion,
-  setImageUrl,
   toCharacterRequests,
   unapprovedCharacters,
   updateCharacter,
@@ -31,7 +31,7 @@ function character(name: string, emotions: string[] = []): Character {
     emotions: emotions.map((emotion, i) => ({
       id: `${name}-${i}`,
       emotion,
-      image: null,
+      image_url: null,
       portrait_x: 0,
       portrait_y: 0,
       zoom: 100,
@@ -40,14 +40,14 @@ function character(name: string, emotions: string[] = []): Character {
 }
 
 function emotion(name: string): Emotion {
-  return { id: name, emotion: name, image: null, portrait_x: 0, portrait_y: 0, zoom: 100 };
+  return { id: name, emotion: name, image_url: null, portrait_x: 0, portrait_y: 0, zoom: 100 };
 }
 
 describe('characters rules', () => {
   describe('toCharacterRequests', () => {
     it('keeps only the name, description and emotion names', () => {
       const dave = { ...character('Dave', ['happy']), description: 'A farmer' };
-      dave.emotions[0].image = { asset_id: 'a1', url: 'https://example.com/a1.webp' };
+      dave.emotions[0].image_url = 'https://example.com/a1.webp';
 
       expect(toCharacterRequests([dave])).toEqual([
         { name: 'Dave', description: 'A farmer', emotions: [{ emotion: 'happy' }] },
@@ -84,7 +84,7 @@ describe('characters rules', () => {
         {
           id: expect.any(String),
           emotion: 'happy',
-          image: null,
+          image_url: null,
           ...placementFields(defaultPlacement),
         },
       ]);
@@ -96,7 +96,7 @@ describe('characters rules', () => {
 
     it('keeps the id, picture and placement of characters and emotions with the same names', () => {
       const old = character('Dave', ['happy']);
-      old.emotions[0] = { ...old.emotions[0], image: { asset_id: 'a1', url: null }, zoom: 150 };
+      old.emotions[0] = { ...old.emotions[0], image_url: 'https://example.com/a1.webp', zoom: 150 };
 
       const [dave] = fromCharacterResponses([response('dave', ['default', 'Happy'])], [old]);
 
@@ -174,7 +174,7 @@ describe('characters rules', () => {
 
       expect(first).toMatchObject({
         emotion: 'Emotion 1',
-        image: null,
+        image_url: null,
         portrait_x: 0,
         portrait_y: 0,
         zoom: 100,
@@ -284,18 +284,25 @@ describe('characters rules', () => {
       expect(changed[0].emotions.map((e) => e.emotion)).toEqual(['sad']);
       expect(changed[1].emotions).toHaveLength(1);
     });
+  });
 
-    it('gives a picture its url wherever it is used', () => {
-      const pending = { asset_id: 'a1', url: null };
-      const characters = updateEmotion(list(), 'Sam', 'Sam-0', (e) => ({ ...e, image: pending }));
+  describe('fromSavedCharacters', () => {
+    it('keeps pictures that are already urls', () => {
+      const dave = character('Dave', ['happy']);
+      dave.emotions[0].image_url = 'https://example.com/a.webp';
 
-      const changed = setImageUrl(characters, 'a1', 'https://example.com/a1.webp');
+      expect(fromSavedCharacters([dave])).toEqual([dave]);
+    });
 
-      expect(changed[1].emotions[0].image).toEqual({
-        asset_id: 'a1',
-        url: 'https://example.com/a1.webp',
-      });
-      expect(changed[0].emotions[0].image).toBeNull();
+    it('drops the never uploaded pictures of older drafts', () => {
+      const [old] = character('Dave', ['happy']).emotions;
+      const oldShape: Partial<Emotion> & { image: unknown } = { ...old, image: { asset_id: 'a' } };
+      delete oldShape.image_url;
+      const saved = { ...character('Dave'), emotions: [oldShape] };
+
+      const [dave] = fromSavedCharacters([saved as unknown as Character]);
+
+      expect(dave.emotions).toEqual([old]);
     });
   });
 
@@ -312,13 +319,13 @@ describe('characters rules', () => {
     });
 
     it('lists every picture the characters use, skipping emotions with none', () => {
-      const a = { asset_id: 'a', url: null };
-      const b = { asset_id: 'b', url: 'https://example.com/b.webp' };
+      const a = 'https://example.com/a.webp';
+      const b = 'https://example.com/b.webp';
       let characters = [character('Dave', ['happy', 'sad']), character('Sam', ['calm'])];
-      characters = updateEmotion(characters, 'Dave', 'Dave-0', (e) => ({ ...e, image: a }));
-      characters = updateEmotion(characters, 'Sam', 'Sam-0', (e) => ({ ...e, image: b }));
+      characters = updateEmotion(characters, 'Dave', 'Dave-0', (e) => ({ ...e, image_url: a }));
+      characters = updateEmotion(characters, 'Sam', 'Sam-0', (e) => ({ ...e, image_url: b }));
 
-      expect(imagesOf(characters)).toEqual([a, b]);
+      expect(imageUrlsOf(characters)).toEqual([a, b]);
     });
   });
 
@@ -329,7 +336,7 @@ describe('characters rules', () => {
       for (const id of ['Dave-0', 'Dave-2']) {
         characters = updateEmotion(characters, 'Dave', id, (e) => ({
           ...e,
-          image: { asset_id: id, url: `https://example.com/${id}.webp` },
+          image_url: `https://example.com/${id}.webp`,
         }));
       }
       return characters;
@@ -348,7 +355,7 @@ describe('characters rules', () => {
       for (const id of ['Dave-0', 'Dave-1']) {
         characters = updateEmotion(characters, 'Dave', id, (e) => ({
           ...e,
-          image: { asset_id: id, url: null },
+          image_url: `https://example.com/${id}.webp`,
         }));
       }
       expect(portraitOf(characters, 'Dave', 'default')?.id).toBe('Dave-1');

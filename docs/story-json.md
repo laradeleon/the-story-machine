@@ -89,7 +89,7 @@ Each emotion the backend sends has:
 - `emotion`: its name, such as `"angry"`. Every character has a `"default"` one.
 - `portrait_x` and `portrait_y`: where the portrait goes. Always `null` for now.
 
-In the writer's Characters popup, authors can already add a picture to each emotion and move and zoom it. That picture and its position are only saved in the author's browser (IndexedDB) for now, because the backend doesn't store them yet. Once it does, each emotion will also have the picture's url, `portrait_x` and `portrait_y` (how far the picture is moved, as a % of the picture area, from `-100` to `100`) and `zoom` (how big it is, as a %, from `50` to `300`). The reader doesn't show portraits yet.
+In the writer's Characters popup, authors can already add a picture to each emotion and move and zoom it. The picture is uploaded (`POST /story/:id/asset`) as soon as it's added, but which emotion it belongs to and its position are only saved in the author's browser (IndexedDB) for now, because the backend doesn't store them yet. Once it does, each emotion will also have `image_url` (the uploaded picture's url, or `null`), `portrait_x` and `portrait_y` (how far the picture is moved, as a % of the picture area, from `-100` to `100`) and `zoom` (how big it is, as a %, from `50` to `300`).
 
 ### `prose`
 

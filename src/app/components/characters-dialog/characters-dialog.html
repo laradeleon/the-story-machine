@@ -8,10 +8,10 @@
 >
   <div class="characters-content">
     <h2>Characters</h2>
-    <!-- TEMPORARY: until the backend takes pictures and the reader shows them -->
+    <!-- TEMPORARY: until the backend stores each emotion's picture url -->
     <p class="characters-note">
-      Portraits aren't saved to your story or shown in Preview yet. Names, descriptions and emotions
-      are saved.
+      Portraits only show in Preview in this browser for now. Names, descriptions and emotions are
+      saved to your story.
     </p>
 
     @if (error()) {
@@ -148,6 +148,7 @@
             [altText]="emotion.emotion"
             [guide]="true"
             [guideVisible]="outlineVisible()"
+            [busy]="selectedUploading()"
             (imageChosen)="setImageFromFile($event)"
             (placementChanged)="setPlacement($event)"
             (imageDeleted)="deleteImage()"
@@ -157,8 +158,8 @@
               Delete emotion
             </button>
           </app-image-editor>
-          @if (imageProblem(emotion); as problem) {
-            <p class="modal-error image-problem" role="alert">{{ problem }}</p>
+          @if (selectedUploading()) {
+            <p class="modal-warning image-problem" role="status">Uploading the picture…</p>
           }
         } @else {
           <p class="column-empty">Select an emotion to see its portrait.</p>

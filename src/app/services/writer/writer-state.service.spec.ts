@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Draft } from '../../../models/draft';
-import { AssetService } from './asset.service';
-import { clearAll, loadDraft, loadStoryAssets, saveAsset, saveDraft } from '../shared/saved-values';
+import { StoryService } from '../stories/story.service';
+import { clearAll, loadDraft, saveDraft } from '../shared/saved-values';
 import { SAVE_DELAY, WriterStateService } from './writer-state.service';
 
 function wait(ms: number) {
@@ -96,13 +96,15 @@ describe('WriterStateService', () => {
   it('should set the characters from the backend, keeping pictures of ones with the same name', async () => {
     const state = TestBed.inject(WriterStateService);
     await state.openStory('story-1');
-    const image = { asset_id: 'a1', url: 'https://example.com/a1.webp' };
+    const image_url = 'https://example.com/a1.webp';
     state.characters.set([
       {
         id: 'c1',
         name: 'Dave',
         description: '',
-        emotions: [{ id: 'e1', emotion: 'happy', image, portrait_x: 0, portrait_y: 0, zoom: 100 }],
+        emotions: [
+          { id: 'e1', emotion: 'happy', image_url, portrait_x: 0, portrait_y: 0, zoom: 100 },
+        ],
       },
     ]);
 
@@ -119,7 +121,9 @@ describe('WriterStateService', () => {
         id: 'c1',
         name: 'Dave',
         description: 'A farmer',
-        emotions: [{ id: 'e1', emotion: 'happy', image, portrait_x: 0, portrait_y: 0, zoom: 100 }],
+        emotions: [
+          { id: 'e1', emotion: 'happy', image_url, portrait_x: 0, portrait_y: 0, zoom: 100 },
+        ],
       },
     ]);
   });
@@ -225,279 +229,257 @@ describe('WriterStateService', () => {
   });
 
   describe('pictures', () => {
-    // opens story-1 and gives it one character with one emotion whose picture isn't uploaded yet
+    const oldUrl = 'https://example.blob.core.windows.net/images/story-1/old.webp';
+    const newUrl = 'https://example.blob.core.windows.net/images/story-1/new.webp';
+
+    // opens story-1 with one character whose one emotion has oldUrl, moved and zoomed. uploads give back newUrl
     async function storyWithPicture() {
       const state = TestBed.inject(WriterStateService);
+      const stories = TestBed.inject(StoryService);
+      const upload = vi.spyOn(stories, 'uploadAsset').mockResolvedValue(newUrl);
+      const remove = vi.spyOn(stories, 'deleteAsset').mockResolvedValue();
       await state.openStory('story-1');
-      const image = await TestBed.inject(AssetService).add('story-1', new Blob(['x']));
       state.characters.set([
         {
           id: 'c1',
           name: 'Dave',
           description: '',
           emotions: [
-            { id: 'e1', emotion: 'happy', image, portrait_x: 0, portrait_y: 0, zoom: 100 },
+            {
+              id: 'e1',
+              emotion: 'happy',
+              image_url: oldUrl,
+              portrait_x: 10,
+              portrait_y: 0,
+              zoom: 150,
+            },
           ],
         },
       ]);
-      await state.saveScriptNow('');
-      return { state, image };
+      return { state, upload, remove };
     }
 
-    it('should show a picture that is not uploaded yet after the story is reopened', async () => {
-      const { image } = await storyWithPicture();
-
-      // a reload: new services, the blob: URLs in memory are gone
-      TestBed.resetTestingModule();
-      await TestBed.inject(WriterStateService).openStory('story-1');
-
-      expect(TestBed.inject(AssetService).urlOf(image)!.startsWith('blob:')).toBe(true);
-    });
-
-    it('should put the Azure url in the story once the picture is uploaded', async () => {
-      const { state, image } = await storyWithPicture();
-      const url = 'https://example.blob.core.windows.net/e1.webp';
-
-      await state.assetUploaded(image.asset_id, url);
-
-      expect(state.characters()[0].emotions[0].image).toEqual({ asset_id: image.asset_id, url });
-      expect((await loadDraft('story-1'))!.characters[0].emotions[0].image!.url).toBe(url);
-      expect(await loadStoryAssets('story-1')).toEqual([]); // the local copy is dropped
-    });
-
-    it('should keep the local copy when the open story does not use the picture', async () => {
-      const { state, image } = await storyWithPicture();
-      await state.openStory('story-2'); // the writer switched stories during the upload
-
-      await state.assetUploaded(image.asset_id, 'https://example.blob.core.windows.net/e1.webp');
-
-      expect(await loadStoryAssets('story-1')).toHaveLength(1);
-      expect((await loadDraft('story-1'))!.characters[0].emotions[0].image!.url).toBeNull();
-    });
-
-    it('should keep the local copy when the story with the url could not be saved', async () => {
-      const { state, image } = await storyWithPicture();
-      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
-        throw new Error('full');
-      });
-
-      await state.assetUploaded(image.asset_id, 'https://example.blob.core.windows.net/e1.webp');
-      vi.restoreAllMocks();
-
-      expect(await loadStoryAssets('story-1')).toHaveLength(1);
-    });
-
-    it('should keep the pictures when the saved draft cannot be read', async () => {
-      await storyWithPicture();
-      await saveAsset({
-        asset_id: 'old',
-        story_id: 'story-1',
-        blob: new Blob(['x']),
-        created_at: 0,
-      });
-
-      TestBed.resetTestingModule();
-      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => {
-        throw new Error('blocked');
-      });
-      await TestBed.inject(WriterStateService).openStory('story-1');
-      vi.restoreAllMocks();
-
-      expect(await loadStoryAssets('story-1')).toHaveLength(2);
-    });
-
-    // the stored pictures of story-1. throwing pictures away isn't waited for, so this waits a moment
-    async function storedPictures() {
-      await savesFinished();
-      return (await loadStoryAssets('story-1')).map((a) => a.asset_id);
+    // an upload that only finishes when finish() is called
+    function pendingUpload(upload: ReturnType<typeof vi.fn>) {
+      let finish!: (url: string) => void;
+      upload.mockReturnValue(new Promise<string>((resolve) => (finish = resolve)));
+      return (url: string) => finish(url);
     }
 
-    it('should put a new picture on an emotion, save, and throw the old one away', async () => {
-      const { state, image: old } = await storyWithPicture();
+    const urlInStory = (state: WriterStateService) => state.characters()[0].emotions[0].image_url;
 
-      expect(await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']))).toBe(true);
+    it('should upload a new picture, put it on the emotion centred at 100% and queue the old one', async () => {
+      const { state, upload } = await storyWithPicture();
+      const picture = new Blob(['y']);
 
-      const image = state.characters()[0].emotions[0].image!;
-      expect(image.asset_id).not.toBe(old.asset_id);
-      expect((await loadDraft('story-1'))!.characters[0].emotions[0].image).toEqual(image);
-      expect(await storedPictures()).toEqual([image.asset_id]);
+      expect(await state.setEmotionImage('story-1', 'c1', 'e1', picture)).toBe(true);
+
+      expect(upload).toHaveBeenCalledWith('story-1', picture);
+      expect(state.characters()[0].emotions[0]).toMatchObject({
+        image_url: newUrl,
+        portrait_x: 0,
+        portrait_y: 0,
+        zoom: 100,
+      });
+      expect(state.removedUrls()).toEqual([oldUrl]);
     });
 
-    it('should not store the picture when another story was opened since it was picked', async () => {
+    it('should save the new picture and the queued old one in the draft before giving back', async () => {
       const { state } = await storyWithPicture();
+
+      await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']));
+
+      // no autosave wait, a reload straight after must not lose the upload
+      const saved = (await loadDraft('story-1'))!;
+      expect(saved.characters[0].emotions[0].image_url).toBe(newUrl);
+      expect(saved.removed_urls).toEqual([oldUrl]);
+    });
+
+    it('should mark the emotion as uploading until the upload finishes', async () => {
+      const { state, upload } = await storyWithPicture();
+      const finish = pendingUpload(upload);
+
+      const setting = state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']));
+      expect(state.uploading().has('e1')).toBe(true);
+      finish(newUrl);
+      await setting;
+
+      expect(state.uploading().has('e1')).toBe(false);
+    });
+
+    it('should not start a second upload for an emotion that is still uploading', async () => {
+      const { state, upload } = await storyWithPicture();
+      const finish = pendingUpload(upload);
+
+      const first = state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']));
+      expect(await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['z']))).toBe(false);
+      finish(newUrl);
+      await first;
+
+      expect(upload).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not upload when another story was opened since the picture was picked', async () => {
+      const { state, upload } = await storyWithPicture();
       await state.openStory('story-2');
 
       expect(await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']))).toBe(false);
-      expect(await loadStoryAssets('story-2')).toEqual([]);
+      expect(upload).not.toHaveBeenCalled();
     });
 
-    it('should throw the new picture away when its emotion is gone', async () => {
-      const { state, image: old } = await storyWithPicture();
+    it('should delete the upload when another story was opened during it', async () => {
+      const { state, upload, remove } = await storyWithPicture();
+      upload.mockImplementation(async () => {
+        await state.openStory('story-2');
+        return newUrl;
+      });
 
-      expect(await state.setEmotionImage('story-1', 'c1', 'missing', new Blob(['y']))).toBe(false);
-      expect(await storedPictures()).toEqual([old.asset_id]);
+      expect(await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']))).toBe(false);
+      expect(remove).toHaveBeenCalledWith('story-1', newUrl);
+      expect(state.uploading().size).toBe(0);
     });
 
-    it('should throw a picture away when it is taken off its emotion', async () => {
+    it('should delete the upload when its emotion was removed during it', async () => {
+      const { state, upload, remove } = await storyWithPicture();
+      upload.mockImplementation(async () => {
+        state.removeEmotion('c1', 'e1');
+        return newUrl;
+      });
+
+      expect(await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']))).toBe(false);
+      expect(remove).toHaveBeenCalledWith('story-1', newUrl);
+      expect(state.removedUrls()).toEqual([oldUrl]); // queued by the removal
+    });
+
+    it('should throw and keep the old picture when the upload fails', async () => {
+      const { state, upload } = await storyWithPicture();
+      upload.mockRejectedValue(new Error('offline'));
+
+      await expect(state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']))).rejects.toThrow(
+        'offline',
+      );
+      expect(urlInStory(state)).toBe(oldUrl);
+      expect(state.removedUrls()).toEqual([]);
+      expect(state.uploading().size).toBe(0);
+    });
+
+    it('should queue a picture for deletion when it is taken off its emotion', async () => {
       const { state } = await storyWithPicture();
 
       state.removeEmotionImage('c1', 'e1');
+      await savesFinished(); // saved straight away, no autosave wait
 
-      expect(state.characters()[0].emotions[0].image).toBeNull();
-      expect(await storedPictures()).toEqual([]);
+      expect(urlInStory(state)).toBeNull();
+      expect(state.removedUrls()).toEqual([oldUrl]);
+      expect((await loadDraft('story-1'))!.removed_urls).toEqual([oldUrl]);
     });
 
-    it("should throw an emotion's picture away when the emotion is removed", async () => {
+    it("should queue an emotion's picture when the emotion is removed", async () => {
       const { state } = await storyWithPicture();
 
       state.removeEmotion('c1', 'e1');
 
       expect(state.characters()[0].emotions).toEqual([]);
-      expect(await storedPictures()).toEqual([]);
+      expect(state.removedUrls()).toEqual([oldUrl]);
     });
 
-    it("should throw a character's pictures away when the character is removed", async () => {
+    it("should queue a character's pictures when the character is removed", async () => {
       const { state } = await storyWithPicture();
 
       state.removeCharacter('c1');
+      await savesFinished(); // saved straight away, no autosave wait
 
       expect(state.characters()).toEqual([]);
-      expect(await storedPictures()).toEqual([]);
+      expect(state.removedUrls()).toEqual([oldUrl]);
+      const saved = (await loadDraft('story-1'))!;
+      expect(saved.characters).toEqual([]);
+      expect(saved.removed_urls).toEqual([oldUrl]);
     });
 
-    describe('uploaded pictures', () => {
-      const url = 'https://example.blob.core.windows.net/images/story-1/a1.webp';
+    it('should not save a queued picture before a story is opened', async () => {
+      const state = TestBed.inject(WriterStateService);
+      state.characters.set([
+        {
+          id: 'c1',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            {
+              id: 'e1',
+              emotion: 'happy',
+              image_url: oldUrl,
+              portrait_x: 0,
+              portrait_y: 0,
+              zoom: 100,
+            },
+          ],
+        },
+      ]);
 
-      // story-1 with one emotion whose picture is uploaded
-      async function storyWithUploadedPicture() {
-        const { state, image } = await storyWithPicture();
-        await state.assetUploaded(image.asset_id, url);
-        return state;
-      }
-
-      it('should queue an uploaded picture for deletion when it is taken off its emotion', async () => {
-        const state = await storyWithUploadedPicture();
-
-        state.removeEmotionImage('c1', 'e1');
-        await savesFinished();
-
-        expect(state.removedUrls()).toEqual([url]);
-        expect((await loadDraft('story-1'))!.removed_urls).toEqual([url]);
-      });
-
-      it('should queue an uploaded picture for deletion when it is replaced', async () => {
-        const state = await storyWithUploadedPicture();
-
-        await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']));
-
-        expect(state.removedUrls()).toEqual([url]);
-      });
-
-      it("should queue a character's uploaded pictures when the character is removed", async () => {
-        const state = await storyWithUploadedPicture();
-
-        state.removeCharacter('c1');
-
-        expect(state.removedUrls()).toEqual([url]);
-      });
-
-      it('should queue an uploaded picture even when the draft could not be saved', async () => {
-        const state = await storyWithUploadedPicture();
-        draftsCannotSave();
-
-        state.removeEmotion('c1', 'e1');
-        await savesFinished();
-        vi.restoreAllMocks();
-
-        expect(state.removedUrls()).toEqual([url]);
-      });
-
-      it('should queue the uploaded pictures of emotions the backend no longer has', async () => {
-        const state = await storyWithUploadedPicture();
-
-        state.setCharacters([{ name: 'Dave', description: null, emotions: [] }]);
-
-        expect(state.removedUrls()).toEqual([url]);
-      });
-
-      it('should not queue an uploaded picture the backend still has', async () => {
-        const state = await storyWithUploadedPicture();
-
-        state.setCharacters([
-          {
-            name: 'Dave',
-            description: null,
-            emotions: [{ emotion: 'happy', portrait_x: null, portrait_y: null }],
-          },
-        ]);
-
-        expect(state.removedUrls()).toEqual([]);
-      });
-
-      it('should not queue a picture that was never uploaded', async () => {
-        const { state } = await storyWithPicture();
-
-        state.removeEmotionImage('c1', 'e1');
-
-        expect(state.removedUrls()).toEqual([]);
-      });
-
-      it('should keep the queue when the story is reopened', async () => {
-        const state = await storyWithUploadedPicture();
-        state.removeEmotionImage('c1', 'e1');
-        await savesFinished();
-
-        TestBed.resetTestingModule();
-        const reloaded = TestBed.inject(WriterStateService);
-        await reloaded.openStory('story-1');
-
-        expect(reloaded.removedUrls()).toEqual([url]);
-      });
-    });
-
-    // makes saving a draft fail, while pictures still save
-    function draftsCannotSave() {
-      const put = IDBObjectStore.prototype.put;
-      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
-        this: IDBObjectStore,
-        ...args: Parameters<IDBObjectStore['put']>
-      ) {
-        if (this.name === 'drafts') {
-          throw new Error('full');
-        }
-        return put.apply(this, args);
-      });
-    }
-
-    it('should save straight away when a picture is taken off its emotion', async () => {
-      const { state } = await storyWithPicture();
-
-      state.removeEmotionImage('c1', 'e1');
+      state.removeCharacter('c1');
       await savesFinished();
 
-      expect((await loadDraft('story-1'))!.characters[0].emotions[0].image).toBeNull();
+      expect(await loadDraft('')).toBeNull(); // '' is the id before a story is opened
     });
 
-    it('should keep the picture when the draft without it could not be saved', async () => {
-      const { state, image } = await storyWithPicture();
-      draftsCannotSave();
+    it('should not queue a picture another emotion still uses', async () => {
+      const { state } = await storyWithPicture();
+      const [happy] = state.characters()[0].emotions;
+      state.characters.update(([dave]) => [{ ...dave, emotions: [happy, { ...happy, id: 'e2' }] }]);
 
       state.removeEmotion('c1', 'e1');
-      const pictures = await storedPictures();
-      vi.restoreAllMocks();
 
-      expect(pictures).toEqual([image.asset_id]);
+      expect(state.removedUrls()).toEqual([]);
     });
 
-    it('should keep the old picture when the draft with the new one could not be saved', async () => {
-      const { state, image: old } = await storyWithPicture();
-      draftsCannotSave();
+    it('should queue the pictures of emotions the backend no longer has', async () => {
+      const { state } = await storyWithPicture();
 
-      await state.setEmotionImage('story-1', 'c1', 'e1', new Blob(['y']));
-      const pictures = await storedPictures();
-      vi.restoreAllMocks();
+      state.setCharacters([{ name: 'Dave', description: null, emotions: [] }]);
 
-      expect(pictures).toContain(old.asset_id);
+      expect(state.removedUrls()).toEqual([oldUrl]);
+    });
+
+    it('should not queue a picture the backend still has', async () => {
+      const { state } = await storyWithPicture();
+
+      state.setCharacters([
+        {
+          name: 'Dave',
+          description: null,
+          emotions: [{ emotion: 'happy', portrait_x: null, portrait_y: null }],
+        },
+      ]);
+
+      expect(state.removedUrls()).toEqual([]);
+    });
+
+    it('should keep the queue when the story is reopened', async () => {
+      const { state } = await storyWithPicture();
+      state.removeEmotionImage('c1', 'e1');
+      await state.saveNow();
+
+      TestBed.resetTestingModule();
+      const reloaded = TestBed.inject(WriterStateService);
+      await reloaded.openStory('story-1');
+
+      expect(reloaded.removedUrls()).toEqual([oldUrl]);
+    });
+
+    it('should drop the pictures of older drafts, which were never uploaded', async () => {
+      const emotion = { id: 'e1', emotion: 'happy', image: { asset_id: 'a1', url: null } };
+      const character = { id: 'c1', name: 'Dave', description: '', emotions: [emotion] };
+      await saveDraft({
+        ...draftWithScript('story-1', ''),
+        characters: [character] as unknown as Draft['characters'],
+      });
+      const state = TestBed.inject(WriterStateService);
+
+      await state.openStory('story-1');
+
+      expect(state.characters()[0].emotions).toEqual([
+        { id: 'e1', emotion: 'happy', image_url: null },
+      ]);
     });
   });
 

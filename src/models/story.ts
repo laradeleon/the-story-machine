@@ -1,8 +1,6 @@
 // The Story Script JSON format (see docs/story-json.md).
 // This is the contract between the scripting language (which produces it) and the reader (which plays it).
 
-import { AssetRef } from './asset';
-
 //info that isn't in the script itself, passed in by whoever calls toJSON
 export interface StoryInfo {
   title: string;
@@ -14,7 +12,7 @@ export interface StoryInfo {
 export interface Emotion {
   id: string; // unique key, so the emotion can be renamed without losing its place in the list
   emotion: string; // the word the author types to pick this portrait, e.g. "happy"
-  image: AssetRef | null; // the portrait picture, null until one is added
+  image_url: string | null; // where the portrait picture is in Azure, null until one is added
   portrait_x: number; // how far the portrait is moved sideways, as a % of the upload area (0 = centred)
   portrait_y: number; // how far the portrait is moved down, as a % of the upload area (0 = centred)
   zoom: number; // how big the portrait is, as a % (100 = fits the upload area)
@@ -26,6 +24,16 @@ export interface Character {
   name: string; // the name shown in dialogue
   description: string; // free-text description the author writes about the character (can be empty)
   emotions: Emotion[]; // every portrait this character has
+}
+
+// a scene picture, shown behind the characters from a "background:" line on
+export interface Background {
+  id: string; // unique key, so the background can be renamed without losing its place in the list
+  background: string; // the name the author types to pick it, e.g. "Cabin interior"
+  image_url: string | null; // where the picture is in Azure, null until one is added
+  portrait_x: number; // how far the picture is moved sideways, as a % of the upload area (0 = centred)
+  portrait_y: number; // how far the picture is moved down, as a % of the upload area (0 = centred)
+  zoom: number; // how big the picture is, as a % (100 = fits the upload area)
 }
 
 export interface Text {
