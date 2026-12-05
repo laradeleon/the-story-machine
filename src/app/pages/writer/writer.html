@@ -15,6 +15,11 @@
       Characters
     </button>
 
+    <!-- opens the popup for the story's backgrounds and their pictures -->
+    <button type="button" class="primary-button" (click)="backgroundsOpen.set(true)">
+      Backgrounds
+    </button>
+
     <!-- Replace with a proper tutorial, maybe a slide-deck or a dedicated page? -->
     <a
       href="https://github.com/laradeleon/the-story-machine/blob/develop/docs/example_story_to_json_sprint1.md"
@@ -144,6 +149,11 @@
 <!-- the characters popup, opened by the Characters button -->
 @if (charactersOpen()) {
   <app-characters-dialog (closed)="charactersOpen.set(false)" />
+}
+
+<!-- the backgrounds popup, opened by the Backgrounds button -->
+@if (backgroundsOpen()) {
+  <app-backgrounds-dialog (closed)="backgroundsOpen.set(false)" />
 }
 
 <!-- the parser's AST, opened by the AST button -->

@@ -22,6 +22,21 @@
     <a class="primary-button" routerLink="/">Back to stories</a>
   </div>
 } @else {
+  <!-- the picture from the last background line, behind everything else, placed like in the editor -->
+  @if (background(); as scene) {
+    <div class="scene-background" aria-hidden="true">
+      <div class="scene-frame">
+        <img
+          class="scene-picture"
+          draggable="false"
+          [src]="scene.url"
+          alt=""
+          [style]="scene.style"
+        />
+      </div>
+    </div>
+  }
+
   @let currentChapter = page();
   <!-- types are title, text, choice and end, check for each one -->
   <!-- chapter title -->

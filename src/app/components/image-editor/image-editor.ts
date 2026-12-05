@@ -24,6 +24,7 @@ export class ImageEditor {
   altText = input<string>(''); // a description of the picture, for screen readers
   guide = input(false); // whether the see-through person guide can be shown (portraits only)
   guideVisible = input(true); // whether the guide is drawn now, held by the parent
+  widescreen = input(false); // whether the area is the reader screen's 16:9 shape (backgrounds)
   busy = input(false); // true while the parent is uploading a picture, so nothing can be changed
 
   imageChosen = output<File>(); // a file was dropped or picked, the parent checks and reads it

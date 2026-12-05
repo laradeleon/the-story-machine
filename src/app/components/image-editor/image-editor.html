@@ -3,6 +3,7 @@
   #area
   class="portrait-area"
   [class.dragging]="dragging()"
+  [class.widescreen]="widescreen()"
   [class.movable]="imageUrl()"
   [attr.role]="imageUrl() ? null : 'button'"
   [attr.tabindex]="imageUrl() ? null : 0"

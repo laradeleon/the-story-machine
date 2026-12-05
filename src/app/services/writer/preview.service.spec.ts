@@ -100,7 +100,25 @@ describe('PreviewService', () => {
     const preview = TestBed.inject(PreviewService);
     await preview.restore();
 
-    expect(preview.chapter()).toEqual({ title: 'Old', lines: [], characters: [] });
+    expect(preview.chapter()).toEqual({ title: 'Old', lines: [], characters: [], backgrounds: [] });
+  });
+
+  it('should give the chapter the backgrounds as they are now', () => {
+    const state = TestBed.inject(WriterStateService);
+    const preview = TestBed.inject(PreviewService);
+    preview.buildPreview(parse('Hello, world.'));
+
+    const cabin = {
+      id: 'b',
+      background: 'Cabin',
+      image_url: 'https://example.com/cabin.webp',
+      portrait_x: 0,
+      portrait_y: 0,
+      zoom: 100,
+    };
+    state.backgrounds.set([cabin]);
+
+    expect(preview.chapter()!.backgrounds).toEqual([cabin]);
   });
 
   it('should fall back to "Untitled Story" when the title is blank', () => {

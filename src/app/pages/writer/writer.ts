@@ -12,6 +12,7 @@ import { PreviewService } from '../../services/writer/preview.service';
 import { WriterStateService } from '../../services/writer/writer-state.service';
 import { MetadataDialog } from '../../components/metadata-dialog/metadata-dialog';
 import { CharactersDialog } from '../../components/characters-dialog/characters-dialog';
+import { BackgroundsDialog } from '../../components/backgrounds-dialog/backgrounds-dialog';
 import { ErrorDialog } from '../../components/error-dialog/error-dialog';
 import { AstDialog } from '../../components/ast-dialog/ast-dialog';
 import Parser, { MAX_OPTIONS } from '../../../scripting_language/parser';
@@ -64,7 +65,14 @@ const exampleCharacters = ['Arthur', 'Paul', 'Krupal'];
 
 //setup for writer component
 @Component({
-  imports: [RouterLink, MetadataDialog, CharactersDialog, ErrorDialog, AstDialog],
+  imports: [
+    RouterLink,
+    MetadataDialog,
+    CharactersDialog,
+    BackgroundsDialog,
+    ErrorDialog,
+    AstDialog,
+  ],
   selector: 'app-writer',
   styleUrl: './writer.css',
   templateUrl: './writer.html',
@@ -84,7 +92,7 @@ export class Writer {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private storyService = inject(StoryService);
-  private assetSync = inject(AssetSyncService); //deletes the pictures the characters stopped using
+  private assetSync = inject(AssetSyncService); //deletes the pictures the story stopped using
 
   //the div in the .html the editor goes in
   private editorHost = viewChild.required<ElementRef<HTMLElement>>('editor');
@@ -94,6 +102,9 @@ export class Writer {
 
   //whether the characters popup is showing
   protected charactersOpen = signal(false);
+
+  //whether the backgrounds popup is showing
+  protected backgroundsOpen = signal(false);
 
   //the numbered buttons next to "Choice", each adds a choice with that many options
   protected choiceCounts = Array.from({ length: MAX_OPTIONS }, (_, i) => i + 1); //[1, 2, 3, 4], the parser's limit
@@ -263,8 +274,9 @@ export class Writer {
       //only the story part is kept, so the title and author don't matter here.
       //names are trimmed like Save Draft sends them, so the check matches the backend's
       const characterNames = this.state.characters().map((c) => c.name.trim());
+      const backgroundNames = this.state.backgrounds().map((b) => b.background);
       const info = { title: '', author: '', story_id: this.state.storyId() };
-      return toJSON(ast, info, characterNames).story;
+      return toJSON(ast, info, characterNames, backgroundNames).story;
     } catch (error) {
       this.showParseError(error);
       return null;

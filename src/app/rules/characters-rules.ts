@@ -35,12 +35,15 @@ export function nextName(prefix: string, existing: string[]): string {
   return `${prefix} ${number}`;
 }
 
-// an emotion's portrait_x, portrait_y and zoom as the image editor's placement
-export function placementOf(emotion?: Emotion): Placement {
-  if (!emotion) {
+// anything with a placed picture: an emotion or a background
+export type PlacedPicture = Pick<Emotion, 'portrait_x' | 'portrait_y' | 'zoom'>;
+
+// an emotion's or background's portrait_x, portrait_y and zoom as the image editor's placement
+export function placementOf(item?: PlacedPicture): Placement {
+  if (!item) {
     return { ...defaultPlacement };
   }
-  return { x: emotion.portrait_x, y: emotion.portrait_y, zoom: emotion.zoom };
+  return { x: item.portrait_x, y: item.portrait_y, zoom: item.zoom };
 }
 
 export function placementFields(placement: Placement) {
