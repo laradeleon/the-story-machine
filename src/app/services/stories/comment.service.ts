@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CommentResponse, PaginatedAPIResponse } from '../../../models/api';
-import { CommentPage } from '../../../models/comment';
+import { APIResponse, CommentResponse, PaginatedAPIResponse } from '../../../models/api';
+import { CommentPage, StoryComment } from '../../../models/comment';
 import { ProfileService } from '../account/profile.service';
 
 // the backend counts pages from 1
@@ -35,9 +35,11 @@ export class CommentService {
     return {
       comments: response.data.map((comment) => ({
         comment_id: comment._id,
+        authorId: comment.authorId,
         displayName: comment.author?.displayName ?? 'Unknown user',
         username: usernames.get(comment.authorId) ?? null,
         text: comment.text,
+        editedAt: comment.editedAt,
         createdAt: comment.createdAt,
       })),
       total: response.meta.total,
@@ -48,6 +50,26 @@ export class CommentService {
   // posts a comment as the signed in user
   async postComment(storyId: string, text: string) {
     await firstValueFrom(this.http.post(this.commentsURL(storyId), { text }));
+  }
+
+  // changes the text of one of the signed in user's own comments
+  // gives back the saved text and when it was edited, so the panel can show it without loading the page again
+  async updateComment(
+    storyId: string,
+    commentId: string,
+    text: string,
+  ): Promise<Pick<StoryComment, 'text' | 'editedAt'>> {
+    const response = await firstValueFrom(
+      this.http.patch<APIResponse<CommentResponse>>(`${this.commentsURL(storyId)}/${commentId}`, {
+        text,
+      }),
+    );
+    return { text: response.data.text, editedAt: response.data.editedAt };
+  }
+
+  // deletes one of the signed in user's own comments
+  async deleteComment(storyId: string, commentId: string) {
+    await firstValueFrom(this.http.delete(`${this.commentsURL(storyId)}/${commentId}`));
   }
 
   // backend only gives display names with comments

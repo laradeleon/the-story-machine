@@ -64,6 +64,7 @@ export interface CommentResponse {
   authorId: string;
   author: { displayName: string } | null; // null if their account is gone
   text: string;
+  editedAt: string | null;
   createdAt: string;
 }
 

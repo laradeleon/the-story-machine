@@ -30,6 +30,10 @@
   </button>
 }
 
+@if (deleteError(); as error) {
+  <p class="comments-error">{{ error }}</p>
+}
+
 @if (comments.error()) {
   <p class="comments-error">Sorry, comments couldn't be loaded right now.</p>
 } @else if (shown(); as shown) {
@@ -46,9 +50,68 @@
                 <div class="comment-username">&#64;{{ comment.username }}</div>
               }
             </div>
-            <span class="comment-time">{{ postedTime(comment.createdAt) }}</span>
+            <span class="comment-time">
+              {{ postedTime(comment.createdAt) }}
+              @if (comment.editedAt) {
+                <span class="edited-label">(edited)</span>
+              }
+            </span>
           </div>
-          <p class="comment-text">{{ comment.text }}</p>
+
+          @if (editing()?.comment_id === comment.comment_id) {
+            <!-- if editing, show the same kind of box as posting, but filled in with what the comment says now -->
+            <form class="comment-form edit-form" (submit)="$event.preventDefault(); saveEdit()">
+              <textarea
+                #editBox
+                rows="3"
+                [maxLength]="maxLength"
+                [value]="editText()"
+                [readOnly]="saving()"
+                (input)="editText.set(editBox.value)"
+              ></textarea>
+              <div class="comment-form-footer">
+                <span class="comment-length">{{ editText().length }}/{{ maxLength }}</span>
+                <div class="edit-buttons">
+                  <button
+                    type="button"
+                    class="cancel-button cancel-edit"
+                    [disabled]="saving()"
+                    (click)="cancelEdit()"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    class="primary-button post-button save-edit"
+                    [disabled]="!canSave()"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </form>
+            @if (editError(); as error) {
+              <p class="comments-error">{{ error }}</p>
+            }
+          } @else {
+            <p class="comment-text">{{ comment.text }}</p>
+            <!-- only on the signed in user's own comments -->
+            @if (isOwn(comment)) {
+              <div class="comment-actions">
+                <button type="button" class="edit-comment" (click)="startEdit(comment)">
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="delete-comment"
+                  [disabled]="deleting()"
+                  (click)="confirmingDelete.set(comment)"
+                >
+                  Delete
+                </button>
+              </div>
+            }
+          }
         </div>
       </article>
     } @empty {
@@ -82,6 +145,16 @@
       </button>
     </div>
   }
+}
+
+@if (confirmingDelete(); as comment) {
+  <app-confirm-dialog
+    title="Delete this comment?"
+    message="Your comment will be deleted. This can't be undone."
+    confirmLabel="Delete"
+    (confirmed)="deleteComment(comment)"
+    (closed)="confirmingDelete.set(null)"
+  />
 }
 
 @if (showSignIn()) {

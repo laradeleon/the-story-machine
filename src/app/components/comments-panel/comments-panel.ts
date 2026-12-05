@@ -1,6 +1,6 @@
 import { formatDate } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
-import { CommentPage } from '../../../models/comment';
+import { CommentPage, StoryComment } from '../../../models/comment';
 import { AuthService } from '../../services/account/auth.service';
 import { apiReason } from '../../services/shared/api-errors';
 import {
@@ -8,6 +8,7 @@ import {
   FIRST_PAGE,
   MAX_COMMENT_LENGTH,
 } from '../../services/stories/comment.service';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { SignInPopup } from '../sign-in-popup/sign-in-popup';
 
 export const MS_PER_MINUTE = 60 * 1000;
@@ -41,7 +42,7 @@ export function postedTime(createdAt: string): string {
 // a story's comments section
 // has a box to write in and shows on the right of the story's popup
 @Component({
-  imports: [SignInPopup],
+  imports: [ConfirmDialog, SignInPopup],
   selector: 'app-comments-panel',
   styleUrl: './comments-panel.css',
   templateUrl: './comments-panel.html',
@@ -50,7 +51,8 @@ export class CommentsPanel {
   storyId = input.required<string>();
 
   private commentService = inject(CommentService);
-  protected isSignedIn = inject(AuthService).isSignedIn; // guests can read comments but not post
+  private auth = inject(AuthService);
+  protected isSignedIn = this.auth.isSignedIn; // guests can read comments but not post
   protected showSignIn = signal(false);
 
   protected readonly maxLength = MAX_COMMENT_LENGTH;
@@ -58,11 +60,11 @@ export class CommentsPanel {
 
   protected readonly firstPage = FIRST_PAGE;
   protected page = signal(FIRST_PAGE);
-  private postedCount = signal(0); // goes up after each post
-  // whenever this is incremented, it reloads the comments again so the newly posted one shows
+  private changeCount = signal(0); // goes up after each post or delete
+  // whenever this is incremented, it reloads the comments again so the new one shows (or the deleted one is gone)
 
   protected comments = resource({
-    params: () => ({ storyId: this.storyId(), page: this.page(), posted: this.postedCount() }),
+    params: () => ({ storyId: this.storyId(), page: this.page(), changes: this.changeCount() }),
     loader: ({ params }) => this.commentService.getComments(params.storyId, params.page),
   });
 
@@ -95,12 +97,110 @@ export class CommentsPanel {
         this.text.set('');
         // newest comments come first so go back to the first page to show it
         this.page.set(FIRST_PAGE);
-        this.postedCount.update((count) => count + 1);
+        this.changeCount.update((count) => count + 1);
       } catch (error) {
         this.postError.set(`Your comment couldn't be posted. ${apiReason(error)}`);
       } finally {
         this.posting.set(false);
       }
+    }
+  }
+
+  // only the person who posted a comment can edit or delete it
+  protected isOwn(comment: StoryComment) {
+    return this.isSignedIn() && comment.authorId === this.auth.currentUser()._id;
+  }
+
+  protected editing = signal<StoryComment | null>(null); // the comment being edited
+  protected editText = signal(''); // whats typed in the edit box
+  protected saving = signal(false); // while the edit is on its way to backend
+  protected editError = signal<string | null>(null);
+
+  // can't save an empty comment, or one that wasn't changed
+  protected canSave = computed(() => {
+    const text = this.editText().trim();
+    return text !== '' && text !== this.editing()?.text && !this.saving();
+  });
+
+  // opens the edit box with what the comment says now
+  protected startEdit(comment: StoryComment) {
+    this.editing.set(comment);
+    this.editText.set(comment.text);
+    this.editError.set(null);
+  }
+
+  protected cancelEdit() {
+    this.editing.set(null);
+    this.editError.set(null);
+  }
+
+  protected async saveEdit() {
+    const comment = this.editing();
+    // the button is disabled for these anyway, this is in case the form gets sent some other way
+    if (comment && this.canSave()) {
+      this.saving.set(true);
+      this.editError.set(null);
+      try {
+        const saved = await this.commentService.updateComment(
+          this.storyId(),
+          comment.comment_id,
+          this.editText().trim(),
+        );
+        // just swap the edited comment in instead of loading the page again since the comment just stays where it was
+        this.replaceComment({ ...comment, ...saved });
+        this.editing.set(null);
+      } catch (error) {
+        this.editError.set(`Your changes couldn't be saved. ${apiReason(error)}`);
+      } finally {
+        this.saving.set(false);
+      }
+    }
+  }
+
+  // puts the edited comment in place of the old one in the comments on screen
+  private replaceComment(updated: StoryComment) {
+    this.shown.update((current) => {
+      let next = current;
+      if (current) {
+        next = {
+          ...current,
+          comments: current.comments.map((comment) => {
+            let kept = comment;
+            if (comment.comment_id === updated.comment_id) {
+              kept = updated;
+            }
+            return kept;
+          }),
+        };
+      }
+      return next;
+    });
+  }
+
+  protected confirmingDelete = signal<StoryComment | null>(null); // the comment the "are you sure?" popup is for
+  protected deleting = signal(false); // while the delete is on its way to backend
+  protected deleteError = signal<string | null>(null);
+
+  // runs once user confirms in the popup
+  protected async deleteComment(comment: StoryComment) {
+    this.deleting.set(true);
+    this.deleteError.set(null);
+    try {
+      await this.commentService.deleteComment(this.storyId(), comment.comment_id);
+      if (this.editing()?.comment_id === comment.comment_id) {
+        this.editing.set(null); // nothing left to edit
+      }
+      // special case where the comment we're deleting was the ONLY comment on a later page
+      // that page is empty now so go back one
+      const onlyCommentOnPage = this.shown()?.comments.length === 1;
+      if (onlyCommentOnPage && this.page() > FIRST_PAGE) {
+        this.page.update((page) => page - 1);
+      }
+      this.changeCount.update((count) => count + 1);
+    } catch (error) {
+      this.deleteError.set(`Your comment couldn't be deleted. ${apiReason(error)}`);
+    } finally {
+      this.deleting.set(false);
     }
   }
 }

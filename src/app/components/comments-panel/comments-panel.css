@@ -121,6 +121,55 @@
   flex-shrink: 0;
 }
 
+/* shows (edited) next to the time if comment was changed after it was posted */
+.edited-label {
+  margin-left: 4px;
+}
+
+/* shows edit and delete comments if you wrote them */
+.comment-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.comment-actions button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.comment-actions button:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.comment-actions .delete-comment:hover:not(:disabled) {
+  color: #ff8a80;
+}
+
+.comment-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.edit-form {
+  margin-top: 8px;
+}
+
+.edit-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.edit-buttons .cancel-button {
+  padding: 6px 12px;
+  border-radius: 1rem;
+}
+
 .comment-text {
   margin: 8px 0 0;
   font-size: 0.9375rem;
