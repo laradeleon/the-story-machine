@@ -9,6 +9,11 @@ export interface APIResponse<T> {
   data: T;
 }
 
+// a list the backend sends one page at a time
+export interface PaginatedAPIResponse<T> extends APIResponse<T[]> {
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
 export interface StoryResponse {
   _id: string;
   authorId: string;
@@ -51,6 +56,16 @@ export interface ChapterSummaryResponse {
 export interface ChapterResponse extends ChapterSummaryResponse {
   characters: StoryJSON['characters'];
   story: StoryJSON['story']; // would have no lines until the author saves a script
+}
+
+// one comment from GET /story/:storyId/comment
+export interface CommentResponse {
+  _id: string;
+  authorId: string;
+  author: { displayName: string } | null; // null if their account is gone
+  text: string;
+  editedAt: string | null;
+  createdAt: string;
 }
 
 // structure of requests to backend

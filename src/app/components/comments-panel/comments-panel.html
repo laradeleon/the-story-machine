@@ -1,0 +1,162 @@
+<h3 class="comments-heading">
+  Comments
+  @if (shown(); as shown) {
+    <span class="comment-count">{{ shown.total }}</span>
+  }
+</h3>
+
+@if (isSignedIn()) {
+  <form class="comment-form" (submit)="$event.preventDefault(); post()">
+    <textarea
+      #box
+      rows="3"
+      placeholder="Add comment..."
+      [maxLength]="maxLength"
+      [value]="text()"
+      [readOnly]="posting()"
+      (input)="text.set(box.value)"
+    ></textarea>
+    <div class="comment-form-footer">
+      <span class="comment-length">{{ text().length }}/{{ maxLength }}</span>
+      <button type="submit" class="primary-button post-button" [disabled]="!canPost()">Post</button>
+    </div>
+  </form>
+  @if (postError(); as error) {
+    <p class="comments-error">{{ error }}</p>
+  }
+} @else {
+  <button type="button" class="cancel-button" (click)="showSignIn.set(true)">
+    Sign in to comment
+  </button>
+}
+
+@if (deleteError(); as error) {
+  <p class="comments-error">{{ error }}</p>
+}
+
+@if (comments.error()) {
+  <p class="comments-error">Sorry, comments couldn't be loaded right now.</p>
+} @else if (shown(); as shown) {
+  <div class="comment-list">
+    @for (comment of shown.comments; track comment.comment_id) {
+      <article class="comment">
+        <!-- everyone will just have the same profile picture for now -->
+        <img class="comment-picture" src="/images/profile.png" alt="" width="40" height="40" />
+        <div class="comment-body">
+          <div class="comment-header">
+            <div class="comment-names">
+              <div class="comment-display-name">{{ comment.displayName }}</div>
+              @if (comment.username) {
+                <div class="comment-username">&#64;{{ comment.username }}</div>
+              }
+            </div>
+            <span class="comment-time">
+              {{ postedTime(comment.createdAt) }}
+              @if (comment.editedAt) {
+                <span class="edited-label">(edited)</span>
+              }
+            </span>
+          </div>
+
+          @if (editing()?.comment_id === comment.comment_id) {
+            <!-- if editing, show the same kind of box as posting, but filled in with what the comment says now -->
+            <form class="comment-form edit-form" (submit)="$event.preventDefault(); saveEdit()">
+              <textarea
+                #editBox
+                rows="3"
+                [maxLength]="maxLength"
+                [value]="editText()"
+                [readOnly]="saving()"
+                (input)="editText.set(editBox.value)"
+              ></textarea>
+              <div class="comment-form-footer">
+                <span class="comment-length">{{ editText().length }}/{{ maxLength }}</span>
+                <div class="edit-buttons">
+                  <button
+                    type="button"
+                    class="cancel-button cancel-edit"
+                    [disabled]="saving()"
+                    (click)="cancelEdit()"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    class="primary-button post-button save-edit"
+                    [disabled]="!canSave()"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </form>
+            @if (editError(); as error) {
+              <p class="comments-error">{{ error }}</p>
+            }
+          } @else {
+            <p class="comment-text">{{ comment.text }}</p>
+            <!-- only on the signed in user's own comments -->
+            @if (isOwn(comment)) {
+              <div class="comment-actions">
+                <button type="button" class="edit-comment" (click)="startEdit(comment)">
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="delete-comment"
+                  [disabled]="deleting()"
+                  (click)="confirmingDelete.set(comment)"
+                >
+                  Delete
+                </button>
+              </div>
+            }
+          }
+        </div>
+      </article>
+    } @empty {
+      <p class="comments-message">No comments yet.</p>
+    }
+  </div>
+} @else {
+  <p class="comments-message">Loading comments...</p>
+}
+
+<!-- if comments don't all fit on one page -->
+@if (shown(); as shown) {
+  @if (shown.totalPages > 1) {
+    <div class="comment-pages">
+      <button
+        type="button"
+        class="cancel-button previous-page"
+        [disabled]="page() === firstPage || comments.isLoading()"
+        (click)="page.set(page() - 1)"
+      >
+        Previous
+      </button>
+      <span>Page {{ page() }} of {{ shown.totalPages }}</span>
+      <button
+        type="button"
+        class="cancel-button next-page"
+        [disabled]="page() >= shown.totalPages || comments.isLoading()"
+        (click)="page.set(page() + 1)"
+      >
+        Next
+      </button>
+    </div>
+  }
+}
+
+@if (confirmingDelete(); as comment) {
+  <app-confirm-dialog
+    title="Delete this comment?"
+    message="Your comment will be deleted. This can't be undone."
+    confirmLabel="Delete"
+    (confirmed)="deleteComment(comment)"
+    (closed)="confirmingDelete.set(null)"
+  />
+}
+
+@if (showSignIn()) {
+  <app-sign-in-popup startMode="signIn" (closed)="showSignIn.set(false)" />
+}
