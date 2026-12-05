@@ -111,4 +111,51 @@ describe('ProfileService', () => {
       httpTesting.expectNone(() => true);
     });
   });
+
+  describe('drafts', () => {
+    const draftsRequest = `/api/v1/story?authorId=${USER_ID}&status=draft&limit=100`;
+
+    // only drafts are asked for, and each one keeps its draft status so the preview knows
+    it("gets the author's drafts", async () => {
+      const drafts = profiles.getDrafts(USER_ID);
+      httpTesting.expectOne(draftsRequest).flush({
+        success: true,
+        message: 'ok',
+        data: [
+          {
+            _id: 'd1',
+            title: 'Half Finished',
+            authorId: USER_ID,
+            author: { displayName: 'Grader' },
+            description: 'Not done yet.',
+            updatedAt: '2026-11-20T12:00:00.000Z',
+            status: 'draft',
+          },
+        ],
+      });
+
+      expect(await drafts).toEqual([
+        {
+          story_id: 'd1',
+          title: 'Half Finished',
+          author: 'Grader',
+          author_id: USER_ID,
+          description: 'Not done yet.',
+          updatedAt: '2026-11-20T12:00:00.000Z',
+          status: 'draft',
+        },
+      ]);
+    });
+
+    it('gives back no drafts if they have none', async () => {
+      const drafts = profiles.getDrafts(USER_ID);
+      httpTesting.expectOne(draftsRequest).flush({ success: true, message: 'ok', data: [] });
+      expect(await drafts).toEqual([]);
+    });
+
+    it("doesn't ask the backend about something that isn't a user id", async () => {
+      expect(await profiles.getDrafts('guest')).toEqual([]);
+      httpTesting.expectNone(() => true);
+    });
+  });
 });

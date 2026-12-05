@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, resource } from '@angular/core';
+import { Component, resource, signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 import { Reader } from './reader';
 import { StoryService } from '../../services/stories/story.service';
+import { PreviewService } from '../../services/writer/preview.service';
 import { Chapter } from '../../../models/chapter';
 import { ChapterNotFoundError } from '../../../models/errors';
 
@@ -96,10 +97,31 @@ describe('Reader', () => {
       expect(compiled.textContent).toContain('Loading in chapter');
     });
 
+    // theres no chapter loaded so the user shouldnt be able to progress in the story
+    it('should ignore space while the chapter is loading', async () => {
+      await createReader(() => new Promise(() => undefined));
+      fixture.detectChanges();
+      const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+      document.dispatchEvent(event);
+      fixture.detectChanges();
+
+      expect(compiled.textContent).toContain('Loading in chapter');
+      expect(event.defaultPrevented).toBe(false);
+    });
+
     it('should show an error message if the chapter fails to load', async () => {
       await createReader(() => Promise.reject(new Error('could not load')));
       await fixture.whenStable();
       expect(compiled.textContent).toContain('Sorry, this chapter could not be retrieved.');
+    });
+
+    // broken chapters should give users a way out
+    it('should link back to the stories from the error page', async () => {
+      await createReader(() => Promise.reject(new Error('could not load')));
+      await fixture.whenStable();
+      const backLink = compiled.querySelector('a.primary-button');
+      expect(backLink?.textContent).toContain('Back to stories');
+      expect(backLink?.getAttribute('href')).toBe('/');
     });
 
     // testing Chapter error
@@ -277,6 +299,27 @@ describe('Reader', () => {
       await clickPage();
       expect(compiled.textContent).toContain('The End.');
     });
+  });
+
+  // on a choice page, the line JUST BEFORE the choice is shown again above the options so they can get context
+  // when that line is prose, it should show without a name and in the square prose box
+  it('should show a prose line before a choice without a speaker name', async () => {
+    await createReader(async () => ({
+      title: 'Prose then choice',
+      lines: [
+        { line_id: 0, prose: { text: { words: ['Two', 'doors.'] }, text_color: null } },
+        { line_id: 1, choice: [{ goto_line: 2, option_body: 'Go left', condition: null }] },
+        { line_id: 2, end: true },
+      ],
+    }));
+    await fixture.whenStable();
+    await clickPage(); // line 0
+    await clickPage(); // the choice on line 1
+
+    const prompt = compiled.querySelector('.dialogue-box');
+    expect(prompt?.textContent).toContain('Two doors.');
+    expect(prompt?.classList.contains('prose-box')).toBe(true);
+    expect(compiled.querySelector('.speaker-name')).toBeNull();
   });
 
   it('should not show a prompt if the choice is the first line', async () => {
@@ -488,5 +531,404 @@ describe('Reader progress and exit', () => {
         'Chapter 1: The Lion at the Door',
       );
     });
+  });
+});
+
+// in a two chapter story, the first chapter should end with a next chapter button
+const firstChapter: Chapter = {
+  title: 'Chapter 1: The Door',
+  lines: [
+    { line_id: 0, prose: { text: { words: ['First', 'chapter.'] }, text_color: null } },
+    { line_id: 1, end: true },
+  ],
+  hasNextChapter: true,
+};
+const secondChapter: Chapter = {
+  title: 'Chapter 2: The Lion',
+  lines: [
+    { line_id: 0, prose: { text: { words: ['Second', 'chapter.'] }, text_color: null } },
+    { line_id: 1, end: true },
+  ],
+  hasNextChapter: false,
+};
+const FIRST_CHAPTER_INDEX = 0;
+const SECOND_CHAPTER_INDEX = 1;
+
+describe('Reader chapters', () => {
+  let harness: RouterTestingHarness;
+  let progress: ReadingProgressService;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'read/:storyId', component: Reader },
+          { path: '', component: StoryListStandIn },
+        ]),
+        // fake story service that gives back whichever chapter the reader asks for
+        // and the same not found error when there's no chapter there
+        {
+          provide: StoryService,
+          useValue: {
+            getChapter: (storyId: () => string, chapterIndex: () => number) =>
+              resource({
+                params: () => chapterIndex(),
+                loader: async ({ params }) => {
+                  const chapter = [firstChapter, secondChapter][params];
+                  if (!chapter) {
+                    throw new ChapterNotFoundError(storyId(), params);
+                  }
+                  return chapter;
+                },
+              }),
+          },
+        },
+      ],
+    });
+    progress = TestBed.inject(ReadingProgressService);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  async function openStory() {
+    await harness.navigateByUrl('/read/s1', Reader);
+    await harness.fixture.whenStable();
+  }
+
+  function page() {
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  async function clickPage() {
+    (page().querySelector('button.reader-page') as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+  }
+
+  async function clickNextChapter() {
+    const buttons = Array.from(page().querySelectorAll('button'));
+    (buttons.find((b) => b.textContent?.includes('Next Chapter')) as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+  }
+
+  // reads chapter 1 to its end page
+  async function finishFirstChapter() {
+    await clickPage(); // line 0
+    await clickPage(); // line 1 is the end
+  }
+
+  it("should open the next chapter's title page when next chapter is clicked", async () => {
+    await openStory();
+    await finishFirstChapter();
+    await clickNextChapter();
+
+    expect(page().querySelector('.chapter-title')?.textContent).toContain('Chapter 2: The Lion');
+    await clickPage();
+    expect(page().querySelector('.dialogue-box')?.textContent).toContain('Second chapter.');
+  });
+
+  // only the last chapter's end is the end of the story
+  it('should keep their place at the end of a chapter that has another one after it', async () => {
+    await openStory();
+    await finishFirstChapter();
+    expect(progress.get('s1')).toEqual({ chapterIndex: FIRST_CHAPTER_INDEX, lineId: 1 });
+  });
+
+  // the second chapter's title page is a an actual place they should be able to come back to, unlike the first one's
+  it('should save their place on the next chapter and open there next time', async () => {
+    await openStory();
+    await finishFirstChapter();
+    await clickNextChapter();
+    expect(progress.get('s1')).toEqual({ chapterIndex: SECOND_CHAPTER_INDEX, lineId: null });
+
+    await harness.navigateByUrl('/');
+    await openStory();
+    expect(page().querySelector('.chapter-title')?.textContent).toContain('Chapter 2: The Lion');
+  });
+
+  it('should forget their place after finishing the last chapter', async () => {
+    progress.save('s1', { chapterIndex: SECOND_CHAPTER_INDEX, lineId: 0 });
+    await openStory();
+    await clickPage(); // line 1 is the end of the last chapter
+
+    expect(page().textContent).toContain('The End.');
+    expect(progress.get('s1')).toBeNull();
+  });
+
+  // if author deletes a chapter someone's progress was saved on
+  it('should start from the first chapter if the saved chapter no longer exists', async () => {
+    const deletedChapterIndex = 5;
+    progress.save('s1', { chapterIndex: deletedChapterIndex, lineId: 2 });
+    await openStory();
+    await harness.fixture.whenStable(); // the missing chapter fails then the first chapter loads
+
+    expect(page().querySelector('.chapter-title')?.textContent).toContain('Chapter 1: The Door');
+    expect(page().textContent).not.toContain("doesn't have any chapters");
+  });
+});
+
+describe('Reader keyboard', () => {
+  let harness: RouterTestingHarness;
+  let loadChapter: () => Promise<Chapter>;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    loadChapter = async () => mockChapter;
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'read/:storyId', component: Reader }]),
+        {
+          provide: StoryService,
+          useValue: { getChapter: () => resource({ loader: () => loadChapter() }) },
+        },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  async function openStory() {
+    await harness.navigateByUrl('/read/s1', Reader);
+    await harness.fixture.whenStable();
+  }
+
+  function page() {
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  function shownText() {
+    return page().querySelector('.dialogue-box')?.textContent ?? '';
+  }
+
+  // presses a key on the page or on a given element
+  // gives back the event so we can test whether its default action was stopped
+  async function pressKey(
+    key: string,
+    options: KeyboardEventInit = {},
+    target: EventTarget = document,
+  ) {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    target.dispatchEvent(event);
+    await harness.fixture.whenStable();
+    return event;
+  }
+
+  // gets from the title page to the choice on line 2
+  async function goToChoice() {
+    await pressKey(' '); // line 0
+    await pressKey(' '); // line 1
+    await pressKey(' '); // the choice on line 2
+  }
+
+  it('should go to the next page when space is pressed', async () => {
+    await openStory();
+    await pressKey(' ');
+    expect(shownText()).toContain('The fire burned low.');
+  });
+
+  it('should go to the next page when enter is pressed', async () => {
+    await openStory();
+    await pressKey('Enter'); // line 0
+    await pressKey('Enter'); // line 1
+    expect(shownText()).toContain('Who is there?');
+  });
+
+  // otherwise space would also scroll the page
+  it("should stop space from doing the browser's usual thing", async () => {
+    await openStory();
+    const event = await pressKey(' ');
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  // holding the key down repeats it, which would skip through the whole story
+  it('should ignore a key that is being held down', async () => {
+    await openStory();
+    await pressKey(' '); // line 0
+    await pressKey(' ', { repeat: true });
+    expect(shownText()).toContain('The fire burned low.');
+  });
+
+  // space or enter on a focused button presses it so it shouldn't also turn the page
+  it('should not turn the page when space is pressed on the exit button', async () => {
+    await openStory();
+    const exitButton = page().querySelector('.exit-button') as HTMLButtonElement;
+    await pressKey(' ', {}, exitButton);
+    expect(page().querySelector('.chapter-title')?.textContent).toContain(
+      'Chapter 1: The Lion at the Door',
+    );
+  });
+
+  it('should pick an option with its number on a choice page', async () => {
+    await openStory();
+    await goToChoice();
+    await pressKey('2'); // Hide under the table
+    expect(shownText()).toContain('You hide.');
+  });
+
+  // the reader has to pick so these can't skip the choice
+  it('should not leave a choice page with space, enter or a number with no option', async () => {
+    await openStory();
+    await goToChoice();
+    const optionCount = page().querySelectorAll('.choice-option').length;
+
+    await pressKey(' ');
+    await pressKey('Enter');
+    await pressKey(String(optionCount + 1));
+
+    expect(page().querySelectorAll('.choice-option').length).toBe(optionCount);
+  });
+
+  it('should ignore keys that do nothing in the reader', async () => {
+    await openStory();
+    await pressKey(' '); // line 0
+    await pressKey('a');
+    await pressKey('2'); // numbers only mean something on a choice page
+    expect(shownText()).toContain('The fire burned low.');
+  });
+
+  // there's no story to move through, and pressing keys shouldn't break the error page
+  it('should ignore space when the chapter failed to load', async () => {
+    loadChapter = () => Promise.reject(new Error('could not load'));
+    await openStory();
+    const event = await pressKey(' ');
+
+    expect(page().textContent).toContain('Sorry, this chapter could not be retrieved.');
+    expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+// stands in for the writer page so there's somewhere for a preview to go back to
+@Component({ template: '' })
+class WriterStandIn {}
+
+describe('Reader preview', () => {
+  let harness: RouterTestingHarness;
+  let progress: ReadingProgressService;
+  const previewChapter = signal<Chapter | null>(null); // what the writer's Preview button outputs
+  const getChapter = vi.fn();
+
+  const realShowModal = HTMLDialogElement.prototype.showModal;
+  const realClose = HTMLDialogElement.prototype.close;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    previewChapter.set(mockChapter);
+    getChapter.mockReset();
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'preview/:storyId', component: Reader, data: { preview: true } },
+          { path: 'preview', component: Reader, data: { preview: true } },
+          { path: 'write/:storyId', component: WriterStandIn },
+          { path: 'write', component: WriterStandIn },
+        ]),
+        { provide: StoryService, useValue: { getChapter } },
+        { provide: PreviewService, useValue: { chapter: previewChapter } },
+      ],
+    });
+    progress = TestBed.inject(ReadingProgressService);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    HTMLDialogElement.prototype.showModal = realShowModal;
+    HTMLDialogElement.prototype.close = realClose;
+    localStorage.clear();
+  });
+
+  async function openPreview(url = '/preview/s1') {
+    await harness.navigateByUrl(url, Reader);
+    await harness.fixture.whenStable();
+  }
+
+  function page() {
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  async function clickPage() {
+    (page().querySelector('button.reader-page') as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+  }
+
+  async function pressEscape() {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await harness.fixture.whenStable();
+  }
+
+  function popupButton(text: string) {
+    return Array.from(page().querySelectorAll('dialog button')).find((b) =>
+      b.textContent?.includes(text),
+    ) as HTMLButtonElement;
+  }
+
+  // the preview should play the script thats in the writer, not the saved story
+  it("should play the writer's script without loading the saved story", async () => {
+    await openPreview();
+    expect(page().querySelector('.chapter-title')?.textContent).toContain(
+      'Chapter 1: The Lion at the Door',
+    );
+    expect(getChapter).not.toHaveBeenCalled();
+  });
+
+  // the author previewing their story from the editor shouldnt put that story in their continue reading list
+  it('should not save reading progress', async () => {
+    await openPreview();
+    await clickPage(); // line 0
+    await clickPage(); // line 1
+    expect(progress.get('s1')).toBeNull();
+  });
+
+  // if /preview was opened from a bookmark in their browser without them actually pressing Preview
+  it('should show an error when there is nothing to preview', async () => {
+    previewChapter.set(null);
+    await openPreview();
+    expect(page().textContent).toContain('Sorry, this chapter could not be retrieved.');
+  });
+
+  it('should link back to the writer from the end page', async () => {
+    previewChapter.set({ title: 'Short', lines: [{ line_id: 0, end: true }] });
+    await openPreview();
+    await clickPage(); // line 0 is the end
+
+    const backLink = Array.from(page().querySelectorAll('a')).find((a) =>
+      a.textContent?.includes('Back to writing'),
+    );
+    expect(backLink?.getAttribute('href')).toBe('/write/s1');
+    expect(page().textContent).not.toContain('Back to stories');
+  });
+
+  it('should ask about leaving the preview, not the story', async () => {
+    await openPreview();
+    await pressEscape();
+    expect(page().textContent).toContain('Leave the preview?');
+    expect(page().textContent).toContain("You'll go back to writing your story.");
+    expect(page().textContent).not.toContain('Exit this story?');
+  });
+
+  it('should go back to the story in the writer after choosing Exit', async () => {
+    await openPreview();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    await pressEscape();
+    popupButton('Exit').click();
+    expect(navigate).toHaveBeenCalledWith(['/write', 's1']);
+  });
+
+  // older preview links have no story id, so it goes back to the writer without one
+  it('should go back to the writer from an old preview link with no story', async () => {
+    await openPreview('/preview');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    await pressEscape();
+    popupButton('Exit').click();
+    expect(navigate).toHaveBeenCalledWith(['/write']);
   });
 });
