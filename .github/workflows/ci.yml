@@ -36,7 +36,7 @@ jobs:
       - run: npm run format:check
       # type checks the app and the tests on their own
       - run: npm run typecheck
-      # unit and integration tests, fails if coverage drops below 75%
+      # unit and integration tests, fails if coverage drops below 90%
       - run: npm run test:ci
       # puts the coverage numbers on the run's summary page, so every run has its own evidence
       - name: Coverage summary
