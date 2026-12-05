@@ -7,8 +7,8 @@ import { WriterStateService } from './writer-state.service';
 // the key the previewed script is saved under in the browser's IndexedDB
 const CHAPTER_KEY = 'story-machine:preview-chapter';
 
-// what Preview saves: the chapter without its characters
-type PreviewScript = Omit<Chapter, 'characters'>;
+// what Preview saves: the chapter without its characters and backgrounds
+type PreviewScript = Omit<Chapter, 'characters' | 'backgrounds'>;
 
 // passes the writer's parsed script to the reader when Preview is pressed.
 // the writer and reader are different pages, a 'root' service is shared by both
@@ -21,11 +21,17 @@ export class PreviewService {
   // the title and lines from the last Preview press
   private script = signal<PreviewScript | null>(null);
 
-  // the chapter for the reader to play. characters aren't saved with it but always come from the
-  // writer, so pictures uploaded or removed by Save Draft since Preview was pressed still show right
+  // the chapter for the reader to play. characters and backgrounds aren't saved with it but always come
+  // from the writer, so pictures uploaded or removed since Preview was pressed still show right
   chapter = computed((): Chapter | null => {
     const script = this.script();
-    return script && { ...script, characters: this.state.characters() };
+    return (
+      script && {
+        ...script,
+        characters: this.state.characters(),
+        backgrounds: this.state.backgrounds(),
+      }
+    );
   });
 
   // false until restore() runs, so the empty start value isn't saved over the saved script

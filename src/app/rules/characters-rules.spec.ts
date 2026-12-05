@@ -45,12 +45,24 @@ function emotion(name: string): Emotion {
 
 describe('characters rules', () => {
   describe('toCharacterRequests', () => {
-    it('keeps only the name, description and emotion names', () => {
+    const centred = { image: null, portrait_x: 0, portrait_y: 0, zoom: 100 };
+
+    it('sends each emotion with its picture and placement, leaving out ids', () => {
       const dave = { ...character('Dave', ['happy']), description: 'A farmer' };
-      dave.emotions[0].image_url = 'https://example.com/a1.webp';
+      dave.emotions[0] = {
+        ...dave.emotions[0],
+        image_url: 'https://example.com/a1.webp',
+        zoom: 150,
+      };
 
       expect(toCharacterRequests([dave])).toEqual([
-        { name: 'Dave', description: 'A farmer', emotions: [{ emotion: 'happy' }] },
+        {
+          name: 'Dave',
+          description: 'A farmer',
+          emotions: [
+            { ...centred, emotion: 'happy', image: 'https://example.com/a1.webp', zoom: 150 },
+          ],
+        },
       ]);
     });
 
@@ -58,7 +70,7 @@ describe('characters rules', () => {
       const dave = { ...character(' Dave ', [' angry ']), description: '   ' };
 
       expect(toCharacterRequests([dave])).toEqual([
-        { name: 'Dave', description: null, emotions: [{ emotion: 'angry' }] },
+        { name: 'Dave', description: null, emotions: [{ ...centred, emotion: 'angry' }] },
       ]);
     });
 
@@ -103,6 +115,43 @@ describe('characters rules', () => {
       expect(dave.id).toBe(old.id);
       expect(dave.name).toBe('dave');
       expect(dave.emotions).toEqual([{ ...old.emotions[0], emotion: 'Happy' }]);
+    });
+
+    it('takes a new emotion picture and placement from the backend', () => {
+      const [dave] = fromCharacterResponses([
+        {
+          name: 'Dave',
+          description: null,
+          emotions: [
+            {
+              emotion: 'default',
+              image: 'https://x/d.webp',
+              portrait_x: 5,
+              portrait_y: -5,
+              zoom: 120,
+            },
+            { emotion: 'sad', portrait_x: null, portrait_y: null },
+          ],
+        },
+      ]);
+
+      // "default" is kept because it has a picture
+      expect(dave.emotions).toEqual([
+        {
+          id: expect.any(String),
+          emotion: 'default',
+          image_url: 'https://x/d.webp',
+          portrait_x: 5,
+          portrait_y: -5,
+          zoom: 120,
+        },
+        {
+          id: expect.any(String),
+          emotion: 'sad',
+          image_url: null,
+          ...placementFields(defaultPlacement),
+        },
+      ]);
     });
 
     it('keeps "default" when the writer made it themselves', () => {

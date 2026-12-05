@@ -1,9 +1,8 @@
 import { Component, computed, input } from '@angular/core';
-import { Emotion } from '../../../models/story';
-import { placementOf } from '../../rules/characters-rules';
+import { placementOf, PlacedPicture } from '../../rules/characters-rules';
 import { placementStyle } from '../../rules/placement';
 
-// a small square picture, placed the same way as in the image editor
+// a small square (or 16:9) picture, placed the same way as in the image editor
 @Component({
   selector: 'app-image-thumbnail',
   styleUrl: './image-thumbnail.css',
@@ -11,7 +10,8 @@ import { placementStyle } from '../../rules/placement';
 })
 export class ImageThumbnail {
   imageUrl = input<string | null>(null);
-  emotion = input<Emotion | undefined>(undefined); // undefined is centred at 100%
+  item = input<PlacedPicture | undefined>(undefined); // the emotion or background, undefined is centred at 100%
+  widescreen = input(false); // 16:9 like the image editor's widescreen area (backgrounds)
 
-  protected pictureStyle = computed(() => placementStyle(placementOf(this.emotion())));
+  protected pictureStyle = computed(() => placementStyle(placementOf(this.item())));
 }

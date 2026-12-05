@@ -12,6 +12,7 @@ import { PreviewService } from '../../services/writer/preview.service';
 import { WriterStateService } from '../../services/writer/writer-state.service';
 import { MetadataDialog } from '../../components/metadata-dialog/metadata-dialog';
 import { CharactersDialog } from '../../components/characters-dialog/characters-dialog';
+import { BackgroundsDialog } from '../../components/backgrounds-dialog/backgrounds-dialog';
 import { ErrorDialog } from '../../components/error-dialog/error-dialog';
 import { AstDialog } from '../../components/ast-dialog/ast-dialog';
 import Parser, { MAX_OPTIONS } from '../../../scripting_language/parser';
@@ -23,6 +24,7 @@ import { EditorView } from '@codemirror/view';
 import { StoryService } from '../../services/stories/story.service';
 import { AssetSyncService } from '../../services/writer/asset-sync.service';
 import { newId, toCharacterRequests } from '../../rules/characters-rules';
+import { toBackgroundRequests } from '../../rules/backgrounds-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
 import { apiReason } from '../../services/shared/api-errors';
@@ -64,7 +66,14 @@ const exampleCharacters = ['Arthur', 'Paul', 'Krupal'];
 
 //setup for writer component
 @Component({
-  imports: [RouterLink, MetadataDialog, CharactersDialog, ErrorDialog, AstDialog],
+  imports: [
+    RouterLink,
+    MetadataDialog,
+    CharactersDialog,
+    BackgroundsDialog,
+    ErrorDialog,
+    AstDialog,
+  ],
   selector: 'app-writer',
   styleUrl: './writer.css',
   templateUrl: './writer.html',
@@ -84,7 +93,7 @@ export class Writer {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private storyService = inject(StoryService);
-  private assetSync = inject(AssetSyncService); //deletes the pictures the characters stopped using
+  private assetSync = inject(AssetSyncService); //deletes the pictures the story stopped using
 
   //the div in the .html the editor goes in
   private editorHost = viewChild.required<ElementRef<HTMLElement>>('editor');
@@ -94,6 +103,9 @@ export class Writer {
 
   //whether the characters popup is showing
   protected charactersOpen = signal(false);
+
+  //whether the backgrounds popup is showing
+  protected backgroundsOpen = signal(false);
 
   //the numbered buttons next to "Choice", each adds a choice with that many options
   protected choiceCounts = Array.from({ length: MAX_OPTIONS }, (_, i) => i + 1); //[1, 2, 3, 4], the parser's limit
@@ -263,17 +275,20 @@ export class Writer {
       //only the story part is kept, so the title and author don't matter here.
       //names are trimmed like Save Draft sends them, so the check matches the backend's
       const characterNames = this.state.characters().map((c) => c.name.trim());
+      const backgroundNames = this.state.backgrounds().map((b) => b.background);
       const info = { title: '', author: '', story_id: this.state.storyId() };
-      return toJSON(ast, info, characterNames).story;
+      return toJSON(ast, info, characterNames, backgroundNames).story;
     } catch (error) {
       this.showParseError(error);
       return null;
     }
   }
 
-  //sends the title, description, characters and script, then deletes the pictures the story
-  //stopped using. throws if any of it fails, except the deletes, which are tried again next time
-  private async saveToBackend(storyId: string) {
+  //sends the title, description, characters, backgrounds and script, then deletes the pictures the story
+  //stopped using. throws if any of it fails, except the deletes, which are tried again next time.
+  //on a published story the backend keeps all of it as unpublished changes, readers don't see it.
+  //gives back whether the story is published
+  private async saveToBackend(storyId: string): Promise<boolean> {
     //all read before the first request, so a story opened meanwhile can't send its parts under this id
     const metadata = this.state.metadata();
     const changes = {
@@ -281,11 +296,13 @@ export class Writer {
       ...(this.hasTitle() ? { title: metadata.title } : {}),
       description: metadata.description,
       characters: toCharacterRequests(this.state.characters()),
+      backgrounds: toBackgroundRequests(this.state.backgrounds()),
     };
     const script = this.currentScript();
-    await this.storyService.updateStory(storyId, changes);
+    const story = await this.storyService.updateStory(storyId, changes);
     await this.storyService.uploadScript(storyId, script);
     await this.assetSync.deleteRemoved(storyId);
+    return story.status === 'published';
   }
 
   //runs Save Draft's or Publish's requests for the open story. only one runs at a time, or their
@@ -313,8 +330,8 @@ export class Writer {
   //saves the script, title, description and characters to the backend without publishing
   protected saveDraft() {
     return this.sendToBackend('saving', "Couldn't save the draft", async (storyId) => {
-      await this.saveToBackend(storyId);
-      return 'Draft saved.';
+      const published = await this.saveToBackend(storyId);
+      return published ? 'Draft saved. Readers will see it once you publish.' : 'Draft saved.';
     });
   }
 

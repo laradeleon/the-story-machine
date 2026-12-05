@@ -10,11 +10,14 @@ import {
   ChapterResponse,
   ChapterSummaryResponse,
   CharacterRequest,
+  BackgroundRequest,
 } from '../../../models/api';
 import { StoryDetails } from '../../../models/story-details';
 import { Chapter } from '../../../models/chapter';
 import { ChapterNotFoundError } from '../../../models/errors';
 import { StoryJSON } from '../../../models/story';
+import { fromCharacterResponses } from '../../rules/characters-rules';
+import { fromBackgroundResponses } from '../../rules/backgrounds-rules';
 
 // the name of a story's chapter, until the writer can have more than one
 export const FIRST_CHAPTER_NAME = 'Chapter 1';
@@ -39,6 +42,7 @@ export interface StoryChanges {
   title?: string; // can't be blank
   description?: string;
   characters?: CharacterRequest[]; // replaces the whole list
+  backgrounds?: BackgroundRequest[]; // replaces the whole list
 }
 
 @Injectable({ providedIn: 'root' }) // global singleton
@@ -199,6 +203,9 @@ export class StoryService {
           title: chapter.chapter_name,
           lines: chapter.story?.lines ?? [], // a chapter with no script saved yet will display nothing
           hasNextChapter: params.chapterIndex < chapters.length - 1,
+          // the backend keys these by name, the reader wants lists with pictures as image_url
+          characters: fromCharacterResponses(Object.values(chapter.characters ?? {})),
+          backgrounds: fromBackgroundResponses(Object.values(chapter.backgrounds ?? {})),
         };
       },
     });

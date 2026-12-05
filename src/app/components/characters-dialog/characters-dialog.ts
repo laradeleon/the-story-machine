@@ -32,7 +32,7 @@ import {
 @Component({
   imports: [ModalDialog, ImageEditor, ImageThumbnail, ConfirmDialog],
   selector: 'app-characters-dialog',
-  styleUrl: './characters-dialog.css',
+  styleUrls: ['../../styles/columns-dialog.css', './characters-dialog.css'],
   templateUrl: './characters-dialog.html',
 })
 export class CharactersDialog {

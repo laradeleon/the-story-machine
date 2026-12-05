@@ -15,6 +15,8 @@ export interface ReadingPosition {
   speaker?: string | null;
   // the last emotion each character showed on the reader's path, keyed by nameKey, on screen or not
   emotions?: Record<string, string>;
+  // the name from the last background line on the reader's path, null before the first. missing in older progress
+  background?: string | null;
 }
 
 // what gets saved for each story is the position IN the story they were at and when they last read it
@@ -101,6 +103,9 @@ export class ReadingProgressService {
     }
     if (isUsableEmotions(entry.emotions)) {
       position.emotions = entry.emotions;
+    }
+    if (typeof entry.background === 'string') {
+      position.background = entry.background;
     }
     return position;
   }

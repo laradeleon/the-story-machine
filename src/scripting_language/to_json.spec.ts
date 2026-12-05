@@ -91,6 +91,23 @@ describe('toJSON', () => {
     expect(result.story.lines).toEqual([{ line_id: 0, background: 'forest.jpg' }]);
   });
 
+  it('accepts a background named in the list ignoring case and spaces, writing the list name', () => {
+    const input = story([{ kind: 'BackgroundNode', lineNumber: 1, background: 'cabin INTERIOR' }]);
+
+    const result = toJSON(input, info, characters, ['  Cabin interior ']);
+
+    // the backend matches names exactly, so the line gets the trimmed name from the list
+    expect(result.story.lines).toEqual([{ line_id: 0, background: 'Cabin interior' }]);
+  });
+
+  it('throws when a background is not in the list', () => {
+    const input = story([{ kind: 'BackgroundNode', lineNumber: 3, background: 'cabin interor' }]);
+
+    expect(() => toJSON(input, info, characters, ['Cabin interior'])).toThrow(
+      errors.formatError(ErrorKind.BackgroundDoesNotExist, 3, 'cabin interor'),
+    );
+  });
+
   it('converts EnterNode and ExitNode into enter and exit lines', () => {
     const input = story([
       { kind: 'EnterNode', lineNumber: 1, character: 'Logan' },

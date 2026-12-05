@@ -483,6 +483,163 @@ describe('WriterStateService', () => {
     });
   });
 
+  describe('background pictures', () => {
+    const oldUrl = 'https://example.blob.core.windows.net/images/story-1/cabin.webp';
+    const newUrl = 'https://example.blob.core.windows.net/images/story-1/forest.webp';
+
+    // opens story-1 with one background whose picture is oldUrl, moved and zoomed. uploads give back newUrl
+    async function storyWithBackground() {
+      const state = TestBed.inject(WriterStateService);
+      const stories = TestBed.inject(StoryService);
+      const upload = vi.spyOn(stories, 'uploadAsset').mockResolvedValue(newUrl);
+      const remove = vi.spyOn(stories, 'deleteAsset').mockResolvedValue();
+      await state.openStory('story-1');
+      state.backgrounds.set([
+        {
+          id: 'b1',
+          background: 'Cabin',
+          image_url: oldUrl,
+          portrait_x: 10,
+          portrait_y: 5,
+          zoom: 150,
+        },
+      ]);
+      return { state, upload, remove };
+    }
+
+    it('should upload a new picture, put it on the background centred at 100% and queue the old one', async () => {
+      const { state, upload } = await storyWithBackground();
+      const picture = new Blob(['y']);
+
+      expect(await state.setBackgroundImage('story-1', 'b1', picture)).toBe(true);
+
+      expect(upload).toHaveBeenCalledWith('story-1', picture);
+      expect(state.backgrounds()[0]).toMatchObject({
+        image_url: newUrl,
+        portrait_x: 0,
+        portrait_y: 0,
+        zoom: 100,
+      });
+      expect(state.removedUrls()).toEqual([oldUrl]);
+      // saved straight away, a reload must not lose the upload
+      const saved = (await loadDraft('story-1'))!;
+      expect(saved.backgrounds![0].image_url).toBe(newUrl);
+      expect(saved.removed_urls).toEqual([oldUrl]);
+    });
+
+    it('should mark the background as uploading and not start a second upload for it', async () => {
+      const { state, upload } = await storyWithBackground();
+      let finish!: (url: string) => void;
+      upload.mockReturnValue(new Promise<string>((resolve) => (finish = resolve)));
+
+      const first = state.setBackgroundImage('story-1', 'b1', new Blob(['y']));
+      expect(state.uploading().has('b1')).toBe(true);
+      expect(await state.setBackgroundImage('story-1', 'b1', new Blob(['z']))).toBe(false);
+      finish(newUrl);
+      await first;
+
+      expect(upload).toHaveBeenCalledTimes(1);
+      expect(state.uploading().has('b1')).toBe(false);
+    });
+
+    it('should delete the upload when its background was removed during it', async () => {
+      const { state, upload, remove } = await storyWithBackground();
+      upload.mockImplementation(async () => {
+        state.removeBackground('b1');
+        return newUrl;
+      });
+
+      expect(await state.setBackgroundImage('story-1', 'b1', new Blob(['y']))).toBe(false);
+      expect(remove).toHaveBeenCalledWith('story-1', newUrl);
+      expect(state.removedUrls()).toEqual([oldUrl]); // queued by the removal
+    });
+
+    it('should delete the upload when another story was opened during it', async () => {
+      const { state, upload, remove } = await storyWithBackground();
+      upload.mockImplementation(async () => {
+        await state.openStory('story-2');
+        return newUrl;
+      });
+
+      expect(await state.setBackgroundImage('story-1', 'b1', new Blob(['y']))).toBe(false);
+      expect(remove).toHaveBeenCalledWith('story-1', newUrl);
+    });
+
+    it('should queue the picture when it is taken off the background, keeping the background', async () => {
+      const { state } = await storyWithBackground();
+
+      state.removeBackgroundImage('b1');
+
+      expect(state.backgrounds()[0]).toMatchObject({ background: 'Cabin', image_url: null });
+      expect(state.removedUrls()).toEqual([oldUrl]);
+    });
+
+    it('should not queue a picture an emotion still uses', async () => {
+      const { state } = await storyWithBackground();
+      state.characters.set([
+        {
+          id: 'c1',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            {
+              id: 'e1',
+              emotion: 'happy',
+              image_url: oldUrl,
+              portrait_x: 0,
+              portrait_y: 0,
+              zoom: 100,
+            },
+          ],
+        },
+      ]);
+
+      state.removeBackground('b1');
+
+      expect(state.backgrounds()).toEqual([]);
+      expect(state.removedUrls()).toEqual([]);
+    });
+
+    it('should not queue an emotion picture a background still uses', async () => {
+      const { state } = await storyWithBackground();
+      state.characters.set([
+        {
+          id: 'c1',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            {
+              id: 'e1',
+              emotion: 'happy',
+              image_url: oldUrl,
+              portrait_x: 0,
+              portrait_y: 0,
+              zoom: 100,
+            },
+          ],
+        },
+      ]);
+
+      state.removeCharacter('c1');
+
+      expect(state.removedUrls()).toEqual([]);
+    });
+
+    it('should keep the backgrounds when the story is reopened, and start drafts without them empty', async () => {
+      const { state } = await storyWithBackground();
+      await state.saveNow();
+      await saveDraft(draftWithScript('story-2', 'Older draft')); // saved before backgrounds existed
+
+      TestBed.resetTestingModule();
+      const reloaded = TestBed.inject(WriterStateService);
+      await reloaded.openStory('story-1');
+      expect(reloaded.backgrounds()[0].background).toBe('Cabin');
+
+      await reloaded.openStory('story-2');
+      expect(reloaded.backgrounds()).toEqual([]);
+    });
+  });
+
   it('should save the open story before switching to another', async () => {
     const state = TestBed.inject(WriterStateService);
     await state.openStory('story-1');

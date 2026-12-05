@@ -1,5 +1,10 @@
 // the rules for characters and their emotions, with no Angular so they can be tested on their own
-import { CharacterRequest, CharacterResponse, EmotionResponse } from '../../models/api';
+import {
+  CharacterRequest,
+  CharacterResponse,
+  EmotionResponse,
+  PictureResponse,
+} from '../../models/api';
 import { Character, Emotion } from '../../models/story';
 import { defaultPlacement, Placement } from './placement';
 
@@ -35,12 +40,15 @@ export function nextName(prefix: string, existing: string[]): string {
   return `${prefix} ${number}`;
 }
 
-// an emotion's portrait_x, portrait_y and zoom as the image editor's placement
-export function placementOf(emotion?: Emotion): Placement {
-  if (!emotion) {
+// anything with a placed picture: an emotion or a background
+export type PlacedPicture = Pick<Emotion, 'portrait_x' | 'portrait_y' | 'zoom'>;
+
+// an emotion's or background's portrait_x, portrait_y and zoom as the image editor's placement
+export function placementOf(item?: PlacedPicture): Placement {
+  if (!item) {
     return { ...defaultPlacement };
   }
-  return { x: emotion.portrait_x, y: emotion.portrait_y, zoom: emotion.zoom };
+  return { x: item.portrait_x, y: item.portrait_y, zoom: item.zoom };
 }
 
 export function placementFields(placement: Placement) {
@@ -166,17 +174,19 @@ export function portraitOf(
 // the characters as PATCH /story/:id takes them. names are trimmed because the backend trims
 // them too, and the script's dialogue has to match them exactly.
 // blank or repeated names get a 400, characterProblems stops the popup closing with those.
-// what changes once the backend has emotions:
-// - id: stays out, the backend finds characters by name and emotions by their emotion name
-// - description: no change, '' is sent as null like the story JSON docs
-// - image_url: sent as it is
-// - portrait_x, portrait_y, zoom: sent as they are, the backend only allows null for now
-// - "default": stays out, the backend adds it to every character itself
+// ids stay out (the backend goes by name), '' descriptions are sent as null, and the backend
+// adds "default" to a character that doesn't have it
 export function toCharacterRequests(characters: Character[]): CharacterRequest[] {
   return characters.map((character) => ({
     name: character.name.trim(),
     description: character.description.trim() || null,
-    emotions: character.emotions.map((e) => ({ emotion: e.emotion.trim() })),
+    emotions: character.emotions.map((e) => ({
+      emotion: e.emotion.trim(),
+      image: e.image_url,
+      portrait_x: e.portrait_x,
+      portrait_y: e.portrait_y,
+      zoom: e.zoom,
+    })),
   }));
 }
 
@@ -185,9 +195,10 @@ export function toCharacterRequests(characters: Character[]): CharacterRequest[]
 // the emotion the backend adds to every character
 export const DEFAULT_EMOTION = 'default';
 
-// the characters from GET /story/:id as the popup holds them, the reverse of toCharacterRequests.
-// the backend has no ids or pictures yet, so a character or emotion with the same name in existing
-// keeps its id, picture and placement. "default" is left out unless the writer made it themselves
+// the characters from the backend as the popup and reader hold them, the reverse of toCharacterRequests.
+// the backend has no ids, so a character or emotion with the same name in existing keeps its id,
+// picture and placement. the "default" the backend adds is left out unless it has a picture or
+// the writer made it themselves
 export function fromCharacterResponses(
   responses: CharacterResponse[],
   existing: Character[] = [],
@@ -203,6 +214,7 @@ export function fromCharacterResponses(
         .filter(
           (e) =>
             nameKey(e.emotion) !== DEFAULT_EMOTION ||
+            !!e.image ||
             oldEmotions.some((o) => nameKey(o.emotion) === DEFAULT_EMOTION),
         )
         .map((e) => fromEmotionResponse(e, oldEmotions)),
@@ -216,13 +228,16 @@ function fromEmotionResponse(response: EmotionResponse, existing: Emotion[]): Em
   if (old) {
     return { ...old, emotion: response.emotion };
   }
+  return { id: newId(), emotion: response.emotion, ...fromPictureResponse(response) };
+}
+
+// a picture from the backend in the frontend's shape, with anything missing filled in
+export function fromPictureResponse(response: PictureResponse) {
   return {
-    id: newId(),
-    emotion: response.emotion,
-    image_url: null,
-    ...placementFields(defaultPlacement),
+    image_url: response.image ?? null,
     portrait_x: response.portrait_x ?? defaultPlacement.x,
     portrait_y: response.portrait_y ?? defaultPlacement.y,
+    zoom: response.zoom ?? defaultPlacement.zoom,
   };
 }
 

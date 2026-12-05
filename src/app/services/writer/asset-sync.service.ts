@@ -2,7 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { StoryService } from '../stories/story.service';
 import { WriterStateService } from './writer-state.service';
 
-// deletes the pictures the open story stopped using from Azure, on Save Draft and Publish
+// deletes the pictures the open story stopped using from Azure, on Save Draft and Publish.
+// on a published story the backend keeps ones readers still see until it's published again
 @Injectable({ providedIn: 'root' })
 export class AssetSyncService {
   private stories = inject(StoryService);

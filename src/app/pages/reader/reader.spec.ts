@@ -563,6 +563,99 @@ describe('Reader', () => {
       localStorage.clear();
     });
 
+    describe('backgrounds', () => {
+      const cabinUrl = 'https://example.com/cabin.webp';
+      const forestUrl = 'https://example.com/forest.webp';
+
+      // a background named name with a picture at url, moved and zoomed
+      function withBackground(name: string, url: string | null) {
+        return {
+          id: name,
+          background: name,
+          image_url: url,
+          portrait_x: 10,
+          portrait_y: -5,
+          zoom: 150,
+        };
+      }
+
+      // the scene above, with the backgrounds its lines can name and a second background line
+      const withBackgrounds: Chapter = {
+        ...scene,
+        backgrounds: [withBackground('cabin.jpg', cabinUrl), withBackground('Forest', forestUrl)],
+        lines: [
+          ...scene.lines.slice(0, 4),
+          { line_id: 4, background: 'forest' },
+          ...scene.lines.slice(5),
+        ],
+      };
+
+      function backgroundPicture() {
+        return compiled.querySelector<HTMLImageElement>('.scene-background img');
+      }
+
+      it('should show no background on the title page', async () => {
+        await createReader(async () => withBackgrounds);
+        await fixture.whenStable();
+        expect(backgroundPicture()).toBeNull();
+      });
+
+      it('should show the picture a background line names, placed like in the editor', async () => {
+        await createReader(async () => withBackgrounds);
+        await fixture.whenStable();
+        await clickPage(); // the background line, then line 3
+
+        const picture = backgroundPicture()!;
+        expect(picture.getAttribute('src')).toBe(cabinUrl);
+        expect(picture.style.left).toBe('calc(60%)');
+        expect(picture.style.top).toBe('calc(45%)');
+        expect(picture.style.transform).toContain('scale(1.5)');
+      });
+
+      it('should change to the next background line, matching its name ignoring case', async () => {
+        await createReader(async () => withBackgrounds);
+        await fixture.whenStable();
+        await clickPage(); // line 3
+        await clickPage(); // the forest line, then line 5
+
+        expect(backgroundPicture()!.getAttribute('src')).toBe(forestUrl);
+      });
+
+      it('should show no background for a name the story has no picture for', async () => {
+        await createReader(async () => ({
+          ...withBackgrounds,
+          backgrounds: [withBackground('cabin.jpg', null)],
+        }));
+        await fixture.whenStable();
+        await clickPage();
+
+        expect(backgroundPicture()).toBeNull();
+        expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('They sit down.');
+      });
+
+      it('should put back the background when reopening a saved place', async () => {
+        localStorage.clear();
+        TestBed.configureTestingModule({
+          providers: [
+            provideRouter([{ path: 'read/:storyId', component: Reader }]),
+            {
+              provide: StoryService,
+              useValue: { getChapter: () => resource({ loader: async () => withBackgrounds }) },
+            },
+          ],
+        });
+        const progress = TestBed.inject(ReadingProgressService);
+        progress.save('s1', { chapterIndex: 0, lineId: 3, background: 'Forest' });
+        const harness = await RouterTestingHarness.create('/read/s1');
+        await harness.fixture.whenStable();
+        compiled = harness.routeNativeElement as HTMLElement;
+
+        expect(backgroundPicture()!.getAttribute('src')).toBe(forestUrl);
+        expect(progress.get('s1')?.background).toBe('Forest');
+        localStorage.clear();
+      });
+    });
+
     it('should move on from a saved place that is now an exit line, not end the story', async () => {
       localStorage.clear();
       TestBed.configureTestingModule({

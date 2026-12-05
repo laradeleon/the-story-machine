@@ -10,6 +10,9 @@ import { ExitReaderDialog } from '../../components/exit-reader-dialog/exit-reade
 import { WriterStateService } from '../../services/writer/writer-state.service';
 import { PortraitManager } from '../../services/portrait-manager.service';
 import { PortraitStage } from '../../components/portrait-stage/portrait-stage';
+import { backgroundOf } from '../../rules/backgrounds-rules';
+import { placementOf } from '../../rules/characters-rules';
+import { placementStyle } from '../../rules/placement';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -167,6 +170,23 @@ export class Reader {
   // who was on screen at the saved place, until restoreStage() has put them back
   private stageToRestore = this.savedPosition;
 
+  // the name from the last background line the reader passed, null before the first one
+  private backgroundName = signal<string | null>(null);
+
+  // the picture behind everything and where it sits, null when there isn't one or it has no picture
+  protected background = computed(() => {
+    const name = this.backgroundName();
+    const background = name && backgroundOf(this.chapter()?.backgrounds ?? [], name);
+    if (!background) {
+      return null;
+    }
+    return {
+      url: background.image_url,
+      name: background.background,
+      style: placementStyle(placementOf(background)),
+    };
+  });
+
   constructor() {
     // only characters with a picture for their emotion go on screen
     this.stage.useCharacters(() => this.chapter()?.characters ?? []);
@@ -193,7 +213,7 @@ export class Reader {
         this.checkingSavedPosition = false;
         this.chapterIndex.set(0);
         this.lineId.set(null);
-        this.stage.clear();
+        this.clearScene();
         return;
       }
 
@@ -212,7 +232,7 @@ export class Reader {
         this.checkingSavedPosition = false;
         if (lineId !== null && lineId > chapter.lines.length) {
           this.lineId.set(null);
-          this.stage.clear();
+          this.clearScene();
           return;
         }
       }
@@ -236,6 +256,7 @@ export class Reader {
         onScreen: this.stage.onScreen(),
         speaker: this.stage.speaker(),
         emotions: this.stage.emotions(),
+        background: this.backgroundName(),
       });
     });
   }
@@ -299,7 +320,7 @@ export class Reader {
   protected nextChapter() {
     this.chapterIndex.update((index) => index + 1);
     this.lineId.set(null);
-    this.stage.clear();
+    this.clearScene();
   }
 
   // called by nextLine() when page is clicked and moves to specified line , and also by the choice buttons
@@ -317,10 +338,12 @@ export class Reader {
     this.lineId.set(lineId);
   }
 
-  // updates who's on screen for one line: enter brings someone on, exit takes them off,
-  // dialogue makes the speaker the one talking and prose means nobody is
+  // updates the scene for one line: background changes the picture behind, enter brings someone on,
+  // exit takes them off, dialogue makes the speaker the one talking and prose means nobody is
   private applyToStage(line: Line) {
-    if ('enter' in line) {
+    if ('background' in line) {
+      this.backgroundName.set(line.background);
+    } else if ('enter' in line) {
       this.stage.add(line.enter);
     } else if ('exit' in line) {
       this.stage.remove(line.exit);
@@ -331,7 +354,13 @@ export class Reader {
     }
   }
 
-  // puts back who was on screen and each character's emotion when the reader left, once, the first time the chapter loads.
+  // takes everyone off screen and the background away
+  private clearScene() {
+    this.stage.clear();
+    this.backgroundName.set(null);
+  }
+
+  // puts back the background, who was on screen and each character's emotion when the reader left, once, the first time the chapter loads.
   // not worked out from the lines, as lines on a branch they didn't pick shouldn't count
   private restoreStage() {
     const saved = this.stageToRestore;
@@ -339,6 +368,9 @@ export class Reader {
     const lineId = this.lineId();
     if (!saved || lineId === null) {
       return;
+    }
+    if (saved.background) {
+      this.backgroundName.set(saved.background);
     }
     if (saved.onScreen) {
       this.stage.clear();
