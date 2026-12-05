@@ -71,6 +71,26 @@
     <button type="button" class="primary-button" (click)="insertEnd()" title="Ends the story here">
       End
     </button>
+
+    <!-- adds "(enter [character name])" where the cursor is, see insertEnter() in writer.ts -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="insertEnter()"
+      title="Brings a character on screen"
+    >
+      Enter
+    </button>
+
+    <!-- adds "(exit [character name])" where the cursor is, see insertExit() in writer.ts -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="insertExit()"
+      title="Takes a character off screen"
+    >
+      Exit
+    </button>
   </div>
 
   <!-- The div that the codemirror is placed into, found by #editor in writer.ts -->

@@ -74,6 +74,15 @@ describe('Writer', () => {
     expect(editorText()).toContain('END');
   });
 
+  it('should add an enter and an exit on their own lines when Enter and Exit are pressed', () => {
+    setEditorText('');
+
+    buttonNamed('Enter').click();
+    buttonNamed('Exit').click();
+
+    expect(editorText()).toBe('(enter [character name])\n(exit [character name])');
+  });
+
   it('should add a choice with the number of options that was pressed', () => {
     setEditorText('');
 

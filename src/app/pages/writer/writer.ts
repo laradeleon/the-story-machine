@@ -191,6 +191,16 @@ export class Writer {
     this.insert(SNIPPETS.end);
   }
 
+  //adds an enter (a character comes on screen) where the cursor is in the editor
+  protected insertEnter() {
+    this.insert(SNIPPETS.enter);
+  }
+
+  //adds an exit (a character leaves the screen) where the cursor is in the editor
+  protected insertExit() {
+    this.insert(SNIPPETS.exit);
+  }
+
   //adds a choice with this many options where the cursor is in the editor
   protected insertChoice(count: number) {
     this.insert(choiceSnippet(count));
