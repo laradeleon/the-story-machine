@@ -24,7 +24,7 @@ import { StoryService } from '../../services/stories/story.service';
 import { newId, toCharacterRequests } from '../../rules/characters-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
-import { api_reason } from '../../services/shared/api-errors';
+import { apiReason } from '../../services/shared/api-errors';
 import { TutorialPopup } from '../../components/tutorial-popup/tutorial-popup';
 
 const exampleStory = `Welcome to The Story Machine!
