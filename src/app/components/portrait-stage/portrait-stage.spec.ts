@@ -13,7 +13,7 @@ function character(name: string, url: string | null): Character {
       {
         id: `${name}-calm`,
         emotion: 'calm',
-        image: url ? { asset_id: `${name}-a`, url } : null,
+        image_url: url,
         portrait_x: 0,
         portrait_y: 0,
         zoom: 100,

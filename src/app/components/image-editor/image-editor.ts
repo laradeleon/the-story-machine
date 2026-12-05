@@ -24,6 +24,7 @@ export class ImageEditor {
   altText = input<string>(''); // a description of the picture, for screen readers
   guide = input(false); // whether the see-through person guide can be shown (portraits only)
   guideVisible = input(true); // whether the guide is drawn now, held by the parent
+  busy = input(false); // true while the parent is uploading a picture, so nothing can be changed
 
   imageChosen = output<File>(); // a file was dropped or picked, the parent checks and reads it
   placementChanged = output<Placement>(); // the picture was moved, zoomed or typed in
@@ -70,7 +71,7 @@ export class ImageEditor {
     event.preventDefault();
     this.dragging.set(false);
     const file = event.dataTransfer?.files?.[0];
-    if (file) {
+    if (file && !this.busy()) {
       this.imageChosen.emit(file);
     }
   }
@@ -86,7 +87,7 @@ export class ImageEditor {
 
   // remembers where a drag of the picture started
   onPointerDown(event: PointerEvent, area: HTMLElement) {
-    if (!this.imageUrl()) {
+    if (!this.imageUrl() || this.busy()) {
       return;
     }
     this.panStart = {

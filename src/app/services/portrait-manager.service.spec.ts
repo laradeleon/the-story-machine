@@ -61,16 +61,30 @@ describe('PortraitManager', () => {
 
     describe('with characters', () => {
       // Dave has pictures for "calm" and "happy", "angry" has none. Ann has no pictures at all
-      const picture = { asset_id: 'a', url: 'https://example.com/a.webp' };
+      const picture = 'https://example.com/a.webp';
       const characters = [
         {
           id: 'dave',
           name: 'Dave',
           description: '',
           emotions: [
-            { id: 'c', emotion: 'calm', image: picture, portrait_x: 0, portrait_y: 0, zoom: 100 },
-            { id: 'h', emotion: 'happy', image: picture, portrait_x: 0, portrait_y: 0, zoom: 100 },
-            { id: 'a', emotion: 'angry', image: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
+            {
+              id: 'c',
+              emotion: 'calm',
+              image_url: picture,
+              portrait_x: 0,
+              portrait_y: 0,
+              zoom: 100,
+            },
+            {
+              id: 'h',
+              emotion: 'happy',
+              image_url: picture,
+              portrait_x: 0,
+              portrait_y: 0,
+              zoom: 100,
+            },
+            { id: 'a', emotion: 'angry', image_url: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
           ],
         },
         { id: 'ann', name: 'Ann', description: '', emotions: [] },

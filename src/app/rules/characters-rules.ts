@@ -1,6 +1,5 @@
 // the rules for characters and their emotions, with no Angular so they can be tested on their own
 import { CharacterRequest, CharacterResponse, EmotionResponse } from '../../models/api';
-import { AssetRef } from '../../models/asset';
 import { Character, Emotion } from '../../models/story';
 import { defaultPlacement, Placement } from './placement';
 
@@ -69,9 +68,25 @@ export function newEmotion(emotions: Emotion[]): Emotion {
       'Emotion',
       emotions.map((e) => e.emotion),
     ),
-    image: null,
+    image_url: null,
     ...placementFields(defaultPlacement),
   };
+}
+
+// characters from a saved draft. drafts from before pictures were uploaded straight away have
+// an `image` field instead, none of which were ever uploaded, so those count as no picture
+export function fromSavedCharacters(characters: Character[]): Character[] {
+  return characters.map((character) => ({
+    ...character,
+    emotions: character.emotions.map((saved) => {
+      const emotion: Emotion & { image?: unknown } = {
+        ...saved,
+        image_url: saved.image_url ?? null,
+      };
+      delete emotion.image;
+      return emotion;
+    }),
+  }));
 }
 
 // ---- changes: each gives back a new list so signals notice, an unknown id changes nothing
@@ -113,16 +128,6 @@ export function removeEmotion(
   }));
 }
 
-// gives the picture its Azure url wherever it's used
-export function setImageUrl(characters: Character[], assetId: string, url: string): Character[] {
-  return characters.map((character) => ({
-    ...character,
-    emotions: character.emotions.map((e) =>
-      e.image?.asset_id === assetId ? { ...e, image: { asset_id: assetId, url } } : e,
-    ),
-  }));
-}
-
 // ---- reading the list
 
 export function findEmotion(
@@ -134,10 +139,10 @@ export function findEmotion(
   return character?.emotions.find((e) => e.id === emotionId) ?? null;
 }
 
-// every picture the characters use
-export function imagesOf(characters: Character[]): AssetRef[] {
+// the url of every picture the characters use
+export function imageUrlsOf(characters: Character[]): string[] {
   return characters.flatMap((character) =>
-    character.emotions.flatMap((emotion) => (emotion.image ? [emotion.image] : [])),
+    character.emotions.flatMap((emotion) => (emotion.image_url ? [emotion.image_url] : [])),
   );
 }
 
@@ -148,7 +153,7 @@ export function portraitOf(
   portrait: string,
 ): Emotion | null {
   const character = characters.find((c) => nameKey(c.name) === nameKey(name));
-  const withPicture = character?.emotions.filter((e) => e.image) ?? [];
+  const withPicture = character?.emotions.filter((e) => e.image_url) ?? [];
   const named = withPicture.find((e) => nameKey(e.emotion) === nameKey(portrait));
   if (named) {
     return named;
@@ -164,7 +169,7 @@ export function portraitOf(
 // what changes once the backend has emotions:
 // - id: stays out, the backend finds characters by name and emotions by their emotion name
 // - description: no change, '' is sent as null like the story JSON docs
-// - image: becomes the Azure url, waiting for any picture still only stored locally (no url yet)
+// - image_url: sent as it is
 // - portrait_x, portrait_y, zoom: sent as they are, the backend only allows null for now
 // - "default": stays out, the backend adds it to every character itself
 export function toCharacterRequests(characters: Character[]): CharacterRequest[] {
@@ -214,7 +219,7 @@ function fromEmotionResponse(response: EmotionResponse, existing: Emotion[]): Em
   return {
     id: newId(),
     emotion: response.emotion,
-    image: null,
+    image_url: null,
     ...placementFields(defaultPlacement),
     portrait_x: response.portrait_x ?? defaultPlacement.x,
     portrait_y: response.portrait_y ?? defaultPlacement.y,

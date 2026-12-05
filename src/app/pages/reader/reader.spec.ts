@@ -292,7 +292,7 @@ describe('Reader', () => {
             {
               id: 'e1',
               emotion: 'calm',
-              image: { asset_id: 'a1', url: 'https://example.com/calm.webp' },
+              image_url: 'https://example.com/calm.webp',
               portrait_x: 0,
               portrait_y: 0,
               zoom: 100,
@@ -379,7 +379,7 @@ describe('Reader', () => {
           {
             id: 'e1',
             emotion: 'calm',
-            image: { asset_id: 'a1', url: calmUrl },
+            image_url: calmUrl,
             portrait_x: 0,
             portrait_y: 0,
             zoom: 100,
@@ -387,7 +387,7 @@ describe('Reader', () => {
           {
             id: 'e2',
             emotion: 'angry',
-            image: { asset_id: 'a2', url: angryUrl },
+            image_url: angryUrl,
             portrait_x: 0,
             portrait_y: 0,
             zoom: 100,
@@ -459,7 +459,7 @@ describe('Reader', () => {
           {
             id: `${name}-e`,
             emotion: 'default',
-            image: { asset_id: `${name}-a`, url },
+            image_url: url,
             portrait_x: 0,
             portrait_y: 0,
             zoom: 100,
@@ -629,7 +629,7 @@ describe('Reader', () => {
           {
             id: 'Dave-angry',
             emotion: 'angry',
-            image: { asset_id: 'Dave-b', url: 'https://example.com/dave-angry.webp' },
+            image_url: 'https://example.com/dave-angry.webp',
             portrait_x: 0,
             portrait_y: 0,
             zoom: 100,
