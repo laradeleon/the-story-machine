@@ -60,7 +60,7 @@ To perform load testing without affecting the production environment or consumin
 
 The frontend and backend were built using the project's existing production Dockerfiles. A custom Nginx configuration was introduced to redirect frontend API requests to the locally hosted backend. MongoDB 8.0.38 was selected to closely match the production database version of 8.0.39 and was configured as a single-node replica set to support database transactions. Azurite was used as a local replacement for Azure Blob Storage, allowing the existing backend storage implementation to operate without accessing Azure resources.
 
-A Python data seeding script was developed to populate the environment with synthetic users, stories, chapters, comments and draft files through the application's REST API. This provided a representative dataset while ensuring that production data remained unaffected.[script here](./load-testing/scripts/seed_loadtest.py)
+A Python data seeding script was developed to populate the environment with synthetic users, stories, chapters, comments and draft files through the application's REST API. This provided a representative dataset while ensuring that production data remained unaffected. [script here](./load-testing/scripts/seed_loadtest.py)
 
 Apache JMeter 5.6.3 was executed in non-GUI mode on the Windows host using Java 17. JMeter communicated directly with the backend REST API on port 4563, simulating both unauthenticated readers and authenticated writers. Constant Throughput Timers regulated request rates, while response assertions verified successful HTTP responses.
 
