@@ -47,7 +47,7 @@ describe('TutorialPopup', () => {
       expect(component.tutorialText).toEqual([
         'Open the metadata popup, allowing you to input your story title, genres, and description!',
       ]);
-      expect(component.tutorialImage).toEqual(['/images/metadata.png']);
+      expect(component.tutorialImage).toEqual(['/images/metadata-popup.png']);
       expect(component.maxIndex).toBe(0);
     });
 
@@ -58,10 +58,10 @@ describe('TutorialPopup', () => {
       expect(component.tutorialText).toHaveLength(component.tutorialImage.length);
       expect(new Set(component.tutorialText).size).toBe(component.tutorialText.length);
       expect(component.tutorialImage).toEqual([
-        '/images/character.png',
-        '/images/Character2.png',
-        '/images/Character3.png',
-        '/images/Character4.png',
+        '/images/characters-popup.png',
+        '/images/characters-add.png',
+        '/images/characters-details.png',
+        '/images/characters-emotion.png',
       ]);
       expect(component.maxIndex).toBe(3);
     });
@@ -100,8 +100,8 @@ describe('TutorialPopup', () => {
       expect(component.tutorialText).toHaveLength(component.tutorialImage.length);
       expect(new Set(component.tutorialText).size).toBe(component.tutorialText.length);
       expect(component.tutorialImage).toEqual([
-        '/images/choicetext.png',
-        '/images/choiceimage.png',
+        '/images/choice-script.png',
+        '/images/choice-reader.png',
       ]);
       expect(component.maxIndex).toBe(1);
     });
@@ -112,7 +112,7 @@ describe('TutorialPopup', () => {
       expect(component.tutorialText).toEqual([
         'Places a # [Flag] token on your currently selected line!',
       ]);
-      expect(component.tutorialImage).toEqual(['/images/gototext.png']);
+      expect(component.tutorialImage).toEqual(['/images/goto-script.png']);
       expect(component.maxIndex).toBe(0);
     });
 
@@ -122,7 +122,7 @@ describe('TutorialPopup', () => {
       expect(component.tutorialText).toEqual([
         'Places a -> [GoTo] token on your currently selected line!',
       ]);
-      expect(component.tutorialImage).toEqual(['/images/gototext.png']);
+      expect(component.tutorialImage).toEqual(['/images/goto-script.png']);
       expect(component.maxIndex).toBe(0);
     });
 
@@ -132,7 +132,7 @@ describe('TutorialPopup', () => {
       expect(component.tutorialText).toEqual([
         'Places an END token on your currently selected line!',
       ]);
-      expect(component.tutorialImage).toEqual(['/images/END.png']);
+      expect(component.tutorialImage).toEqual(['/images/end-script.png']);
       expect(component.maxIndex).toBe(0);
     });
 
