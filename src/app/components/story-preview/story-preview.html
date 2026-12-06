@@ -1,4 +1,11 @@
-<dialog appModal closeOnBackdrop #modal="appModal" class="story-preview" (closed)="closed.emit()">
+<dialog
+  appModal
+  closeOnBackdrop
+  #modal="appModal"
+  class="story-preview"
+  [class.with-comments]="commentsOpen()"
+  (closed)="closed.emit()"
+>
   <div class="preview-content">
     <!-- close fires whenever esc is pressed, x is clicked or if clicking outside the popup -->
     <button type="button" class="close-button" (click)="modal.close()">x</button>
@@ -17,49 +24,67 @@
     <!-- drafts are only on the author's own profile, so this tells them readers can't see it yet -->
     @if (isDraft()) {
       <p class="preview-draft-note">Draft: only you can see this story until it's published.</p>
+    } @else {
+      <!-- opens and closes the comments on the right. drafts can't have comments -->
+      <button type="button" class="comments-button" (click)="commentsOpen.set(!commentsOpen())">
+        <img src="/images/comment-bubble.png" alt="" width="20" height="20" />
+        @if (commentsOpen()) {
+          Hide comments
+        } @else {
+          Comments
+        }
+      </button>
     }
 
     <div class="preview-actions">
       <!-- a draft can't be read yet, so it only gets the author's buttons -->
       @if (!isDraft()) {
-        <!-- show "show continue reading" "instead of "read story" if the user has made progress in this book -->
-        @if (hasProgress()) {
-          <a class="primary-button" [routerLink]="['/read', story().story_id]">Continue Reading</a>
-          <!-- clears their saved place first, so the reader opens on the first page -->
-          <button type="button" class="preview-button" (click)="startOver()">Start Over</button>
-        } @else {
-          <a class="primary-button" [routerLink]="['/read', story().story_id]">Read Story</a>
-        }
+        <div class="reading-actions">
+          <!-- show "show continue reading" "instead of "read story" if the user has made progress in this book -->
+          @if (hasProgress()) {
+            <a class="primary-button" [routerLink]="['/read', story().story_id]"
+              >Continue Reading</a
+            >
+            <!-- clears their saved place first, so the reader opens on the first page -->
+            <button type="button" class="preview-button" (click)="startOver()">Start Over</button>
+          } @else {
+            <a class="primary-button" [routerLink]="['/read', story().story_id]">Read Story</a>
+          }
+        </div>
       }
-      <!-- only the story's author can edit or delete it -->
+      <!-- only the story's author can edit or delete it. kept in their own row under the
+           reading buttons so they don't look like ways to read the story -->
       @if (isAuthor()) {
-        <button
-          type="button"
-          class="preview-button edit-button"
-          [disabled]="opening()"
-          (click)="editStory()"
-        >
-          {{ opening() ? 'Opening...' : 'Edit' }}
-        </button>
-        <!-- a published story can be turned back into a draft, publishing again is done in the writer -->
-        @if (!isDraft()) {
+        <div class="author-actions">
+          <span class="author-actions-label">Your story</span>
           <button
             type="button"
-            class="preview-button unpublish-button"
-            [disabled]="unpublishing()"
-            (click)="confirmUnpublishOpen.set(true)"
+            class="preview-button edit-button"
+            [disabled]="opening()"
+            (click)="editStory()"
           >
-            {{ unpublishing() ? 'Unpublishing...' : 'Unpublish' }}
+            {{ opening() ? 'Opening...' : 'Edit' }}
           </button>
-        }
-        <button
-          type="button"
-          class="preview-button delete-button"
-          [disabled]="deleting()"
-          (click)="confirmDeleteOpen.set(true)"
-        >
-          {{ deleting() ? 'Deleting...' : 'Delete' }}
-        </button>
+          <!-- a published story can be turned back into a draft, publishing again is done in the writer -->
+          @if (!isDraft()) {
+            <button
+              type="button"
+              class="preview-button unpublish-button"
+              [disabled]="unpublishing()"
+              (click)="confirmUnpublishOpen.set(true)"
+            >
+              {{ unpublishing() ? 'Unpublishing...' : 'Unpublish' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="preview-button delete-button"
+            [disabled]="deleting()"
+            (click)="confirmDeleteOpen.set(true)"
+          >
+            {{ deleting() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
       }
     </div>
 
@@ -73,6 +98,10 @@
       <p class="delete-error unpublish-error" role="alert">{{ error }}</p>
     }
   </div>
+
+  @if (commentsOpen()) {
+    <app-comments-panel [storyId]="story().story_id" />
+  }
 
   @if (confirmUnpublishOpen()) {
     <app-confirm-dialog

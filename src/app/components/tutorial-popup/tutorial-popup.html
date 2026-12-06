@@ -1,0 +1,157 @@
+<dialog appModal #modal="appModal" class="tutorial-popup" (closed)="closed.emit()">
+  <!-- the x in the top right to close tutorial popup -->
+  <button type="button" class="close-button" (click)="modal.close()">x</button>
+
+  <!-- the title, then 2 rows of buttons. the button for the topic being shown is filled in -->
+  <div class="tutorial-content">
+    <h2>Tutorial</h2>
+
+    <div class="tutorial-content-row">
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Metadata'"
+        (click)="this.changeTutorial('Metadata')"
+      >
+        Metadata
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Characters'"
+        (click)="this.changeTutorial('Characters')"
+      >
+        Characters
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Enter & Exit'"
+        (click)="this.changeTutorial('Enter & Exit')"
+      >
+        Enter &amp; Exit
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Backgrounds'"
+        (click)="this.changeTutorial('Backgrounds')"
+      >
+        Backgrounds
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Choice'"
+        (click)="this.changeTutorial('Choice')"
+      >
+        Choice
+      </button>
+    </div>
+    <div class="tutorial-content-row">
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Flag'"
+        (click)="this.changeTutorial('Flag')"
+      >
+        Flag
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Goto'"
+        (click)="this.changeTutorial('Goto')"
+      >
+        Goto
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'End'"
+        (click)="this.changeTutorial('End')"
+      >
+        End
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Preview'"
+        (click)="this.changeTutorial('Preview')"
+      >
+        Preview
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Publish'"
+        (click)="this.changeTutorial('Publish')"
+      >
+        Publish
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
+        [class.selected-topic]="currentTopic === 'Save Draft'"
+        (click)="this.changeTutorial('Save Draft')"
+      >
+        Save Draft
+      </button>
+    </div>
+  </div>
+
+  <!-- the picture for the topic with description of it underneath -->
+  <div class="tutorial-content">
+    <img [src]="tutorialImage[imageIndex]" class="resizeImage" alt="" />
+    <p>{{ tutorialText[imageIndex] }}</p>
+  </div>
+
+  <!--Two buttons that control which image is being shown-->
+  <!-- only show the arrows when theres more than one picture to flip through -->
+  @if (maxIndex > 0) {
+    <div class="footer-buttons">
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="imageIndex === 0"
+        (click)="this.changeIndex('-')"
+      >
+        &lt;-
+      </button>
+
+      <!-- like "2 / 4"-->
+      <span class="image-counter">{{ imageIndex + 1 }} / {{ maxIndex + 1 }}</span>
+
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="imageIndex === maxIndex"
+        (click)="this.changeIndex('+')"
+      >
+        -&gt;
+      </button>
+    </div>
+  }
+
+  <!-- a tip linking to a whole story written out -->
+  <div class="modal-actions tutorial-actions">
+    <p class="example-note">
+      Want to see a whole story written out?
+      <a
+        href="https://github.com/laradeleon/the-story-machine/blob/develop/docs/example_story_to_json_sprint1.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Read the example story</a
+      >
+    </p>
+  </div>
+</dialog>

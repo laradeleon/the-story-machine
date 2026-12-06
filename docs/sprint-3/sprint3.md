@@ -1,5 +1,134 @@
 # Sprint 3
 
+## Final Project Summary
+
+The Story Machine is a website for writing, publishing and reading interactive stories, where the reader's choices decide what happens next. Authors write a story as a script in our built in editor, preview it the way readers will see it, save it as a draft and publish it when it's ready. Readers can read any published story without an account, pick up where they left off, and comment on the stories they read.
+
+### What we added in Sprint 3
+
+**Characters and backgrounds in the reader.**
+
+- Characters now appear on screen while a story is read. Authors bring characters on and off with `(enter Name)` and `(exit Name)`, which the writer has buttons for. Up to 3 characters fit on screen at once, and whoever is talking is highlighted so readers can tell who's speaking ([#151](https://github.com/laradeleon/the-story-machine/pull/151), [#85](https://github.com/laradeleon/the-story-machine/issues/85)).
+- Characters can show emotions. Writing `Arthur is angry: "..."` shows Arthur's angry picture for that line ([#126](https://github.com/laradeleon/the-story-machine/pull/126), [#89](https://github.com/laradeleon/the-story-machine/issues/89)).
+- Authors can add backgrounds to a story and switch between them with `background: Name` ([#150](https://github.com/laradeleon/the-story-machine/pull/150), [#151](https://github.com/laradeleon/the-story-machine/pull/151)).
+- Pictures upload to the backend as soon as they're dropped in ([#144](https://github.com/laradeleon/the-story-machine/pull/144), [backend #37](https://github.com/nifemi-cd/the-story-machine-backend/pull/37)).
+- Authors can leave notes for themselves in a script with `//`, which readers never see ([#141](https://github.com/laradeleon/the-story-machine/pull/141)).
+
+**Updated draft functionality.**
+
+- Saving a draft of a published story no longer changes what readers see. Changes only go live when the author publishes them ([backend #43](https://github.com/nifemi-cd/the-story-machine-backend/pull/43), [backend #44](https://github.com/nifemi-cd/the-story-machine-backend/pull/44), [#151](https://github.com/laradeleon/the-story-machine/pull/151)).
+- Authors can find their unpublished drafts again under **Your Drafts** on their profile, which also shows when each story was last edited ([#121](https://github.com/laradeleon/the-story-machine/pull/121), [#143](https://github.com/laradeleon/the-story-machine/pull/143), [#92](https://github.com/laradeleon/the-story-machine/issues/92)).
+- Authors can unpublish a story, which moves it back to their drafts ([#143](https://github.com/laradeleon/the-story-machine/pull/143)).
+- Drafts are private. Only their author can see them or download their scripts ([backend #38](https://github.com/nifemi-cd/the-story-machine-backend/pull/38), [backend #40](https://github.com/nifemi-cd/the-story-machine-backend/pull/40)).
+
+**Comments.** Signed in readers can comment on published stories, and edit or delete their own comments ([#145](https://github.com/laradeleon/the-story-machine/pull/145), [backend #38](https://github.com/nifemi-cd/the-story-machine-backend/pull/38), [#18](https://github.com/laradeleon/the-story-machine/issues/18), [#20](https://github.com/laradeleon/the-story-machine/issues/20)).
+
+**Password reset.** Users who forget their password can get a reset link by email and choose a new one ([#152](https://github.com/laradeleon/the-story-machine/pull/152)).
+
+**A tutorial for the writer.** The editor's tutorial now walks through every feature, with pictures for each step: metadata, characters, entering and exiting, backgrounds, choices, flags, gotos, endings, previewing, saving and publishing ([#149](https://github.com/laradeleon/the-story-machine/pull/149), [#117](https://github.com/laradeleon/the-story-machine/issues/117)).
+
+## Testing Status
+
+How we test, and what each group of tests checks, is described in [Testing](../testing.md) for the frontend and in [Regression testing](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/docs/regression-testing.md) for the backend. This section covers where testing ended up and what changed since Sprint 2.
+
+### Unit and integration tests
+
+The frontend has unit tests for every service, page and component, and integration tests for the places where parts of our system interact such as: a script going through the lexer, parser and JSON steps, that JSON being played by the reader, and the whole app being used through its real routes.
+
+The backend has unit tests for every service, controller, guard, DTO and database schema, with MongoDB, Azure storage and email replaced by fakes. Its integration tests are end-to-end: they start the whole API the way it runs in production and send real HTTP requests to every route, against a throwaway in-memory MongoDB. They cover accounts, profiles, stories, drafts, chapters and comments, including the error cases: invalid IDs, not being signed in, editing someone else's story or comment, and records that don't exist. The backend also checks the story JSON it accepts against the same examples as our [Story Script JSON](../story-json.md) docs, so both sides agree on the story format.
+
+### Regression testing
+
+In both repositories, the whole test suite runs on every pull request into `develop` or `main`, and again on every push to them. A pull request can't be merged until it passes, and the live site is only deployed after it passes on `main` (see [Deployment / CD](#deployment--cd)). We run every test instead of picking a subset because each suite only takes seconds, and on the backend many routes share code, so a change in one place can break a route that doesn't look related.
+
+### Coverage
+
+**TODO: once all code is finalized and merged into `develop` or `main`, we need to run the final coverage for both repositories and add the report to `docs/sprint-3/test-coverage-report`. Then we'll just put in the Sprint 3 numbers below and link the report here.**
+
+|                | Frontend Sprint 2 | Frontend Sprint 3 | Backend Sprint 2 | Backend Sprint 3 |
+| -------------- | ----------------- | ----------------- | ---------------- | ---------------- |
+| Test files     | 38                | [TODO]            | 30               | [TODO]           |
+| Tests          | 510               | [TODO]            | 319              | [TODO]           |
+| Statements     | 94.81%            | [TODO]            | 98.5%            | [TODO]           |
+| Branches       | 91.21%            | [TODO]            | 86.3%            | [TODO]           |
+| Lines          | 96.64%            | [TODO]            | 98.9%            | [TODO]           |
+| CI fails below | 75%               | **90%**           | No minimum       | No minimum       |
+
+In Sprint 2, the frontend's CI only failed if coverage dropped below 75%. We raised the minimum to 90% for statements, branches, functions and lines ([#147](https://github.com/laradeleon/the-story-machine/pull/147)), so any new code has to come with tests to keep CI passing.
+
+In both repositories, every CI run puts its coverage numbers on its summary page and keeps the full coverage report for download, so every change has its own evidence.
+
+The backend's branch coverage is lower than its other numbers mostly because of code TypeScript generates for decorators, which tests can't reach, not because of missing tests. The backend's [regression testing doc](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/docs/regression-testing.md#7-coverage-and-what-it-tells-us) explains this in detail.
+
+### Sprint 2 gaps
+
+- **Reader controls (fixed):** keyboard controls, the Next Chapter button and resuming in a chapter that was deleted weren't tested, so `reader.ts` only had 79% of its lines covered. We added tests for all of them, along with preview mode and the exit popup ([#147](https://github.com/laradeleon/the-story-machine/pull/147)).
+
+### Remaining gaps
+
+- **No tests use the real frontend and backend together.** Each side is tested on its own, so if the frontend and backend stopped agreeing on what a request or response looks like, both test suites would still pass. Tests that run both together would catch this.
+- **No tests run in a real browser.** The tests run in jsdom, a pretend browser, so anything that only breaks in a real browser, like layout or how pictures look, wouldn't be caught.
+
+## Load Testing
+
+[TODO]
+
+## Performance Investigation
+
+We looked into how our login performs when a lot of people log in at the same time ([#125](https://github.com/laradeleon/the-story-machine/issues/125)). Every user has to log in, and login is the most CPU-heavy request in our API because it checks the password with bcrypt, so we wanted to know how well it holds up and whether it slows down the rest of the API.
+
+### How we investigated it
+
+We used two tools: **JMeter** to send the logins and measure how long they took, and Node's built in **CPU profiler** to see which code was using the CPU.
+
+- **JMeter 5.6.3** ([test plan](./performance/login-investigation.jmx)): one thread group logs in 1, 5, 10, 15 and then 20 users at once, with a ramp-up of 0, and each user logs in 5 times. A second thread group with 1 user loads the home feed (`GET /api/v1/story?status=published`) 20 times while the logins are running, so we could see if logins slow down other requests. JMeter's Aggregate Report gave us the average and maximum response times, throughput and error rate. We also watched the backend's CPU use in Task Manager.
+- **CPU profiler** ([profile](./performance/login-20-users.cpuprofile)): we ran the 20-user test again with Node's profiler recording the backend, then opened the profile in Chrome DevTools (**Performance -> Load profile**) to see which code used the CPU time.
+
+The backend ran locally (`npm run start:prod`) against a temporary in-memory MongoDB, so the shared database wasn't touched. We created one test account before the runs.
+
+### What we found
+
+| Users logging in at once | Login average | Login max | Login throughput | Home feed average | Errors |
+| ------------------------ | ------------- | --------- | ---------------- | ----------------- | ------ |
+| 1                        | 235 ms        | 244 ms    | 4.19 / s         | 59 ms             | 0%     |
+| 5                        | 1,122 ms      | 1,554 ms  | 4.36 / s         | 286 ms            | 0%     |
+| 10                       | 2,260 ms      | 2,906 ms  | 4.37 / s         | 571 ms            | 0%     |
+| 15                       | 3,379 ms      | 4,304 ms  | 4.39 / s         | 853 ms            | 0%     |
+| 20                       | 4,514 ms      | 5,369 ms  | 4.39 / s         | 1,137 ms          | 0%     |
+
+![CPU profile in Chrome DevTools: bcrypt's _encipher is at the top with 88% of the whole recording. Leaving out the idle time, bcrypt used about 99% of the CPU.](./performance/cpu-profile.png)
+
+- **Throughput stays at about 4.4 logins per second.** Adding more users doesn't get more logins done, it just makes everyone wait longer. Each extra user adds about 225 ms to the average login time.
+- **bcrypt uses almost all of the CPU.** In the 20-user run, bcrypt used 98.7% of the backend's CPU time, while MongoDB, NestJS/Express, JWT signing and our own code used less than 0.5% together. Almost all of bcrypt's time was in `_encipher`, its hashing loop, which runs 2¹² times for every password check (12 rounds). bcrypt is slow on purpose, so stolen password hashes are hard to crack.
+- **Only one CPU core gets used.** The backend was busy for about one full core the whole time, and never more. We use `bcryptjs`, which is written in plain JavaScript and runs on Node's single main thread, so password checks run one after another even though the machine had more cores free.
+- **Logins slow down the whole API.** The home feed doesn't use passwords at all, but during the 20-user run its average went from 59 ms to 1,137 ms (19 times slower), because it has to wait behind bcrypt on the same thread.
+
+### Is it fixable?
+
+We could make login faster, but each option has a trade-off we didn't want to make right now:
+
+| Option                          | What it would do                                                                | Why we didn't do it                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fewer bcrypt rounds**         | 10 rounds would be about 4 times faster.                                        | Passwords would be much easier to crack. We chose 12 rounds on purpose.                                                                                                         |
+| **More CPU or more servers**    | It would help.                                                                  | It costs more than our student Azure budget allows.                                                                                                                             |
+| **The native `bcrypt` package** | It runs hashes on Node's background threads, so a few logins could run at once. | It needs native code compiled into our Docker image, and it's still limited by how many cores the container has. We felt it was too risky to switch this close to the deadline. |
+
+We kept the current setup as a deliberate security choice and listed it under [Known Limitations](#known-limitations).
+
+### What we learned
+
+**Security and speed pull against each other.**
+
+bcrypt is what makes our login slow, but it's also what protects our users' passwords.
+
+**In Node, one CPU-heavy task slows down every request.**
+
+Before this, we assumed slow logins would only affect people logging in. Since bcrypt runs on the same thread as everything else, it holds up the rest of the API too.
+
+**Throughput told us more than response time.**
+
+A single login at 235 ms looked fine, but the flat 4.4 logins per second is what showed the real limit. With 20 users, our login still handles about 263 requests per minute, which meets the course's baseline of 200 per minute, but each user waits about 4 to 5 seconds.
+
 ## Security / Static Analysis
 
 ### Tools
@@ -78,3 +207,133 @@ This response time improvement may be attributed to repeated requests for the sa
 You can view the results [here](./load-testing/results/) by opening the index.html files in each report folder in your local browser.
 
 Based on these results, we can conclude that our application successfully met the course baseline and demonstrated its ability to handle a significant, product-specific increase in traffic. The functionality and business logic of our application did not appear to be a bottleneck under the tested workloads. However, real-world network latency, remote database connections, and cloud storage performance may introduce additional bottlenecks that could not be observed in our local testing environment.
+
+## Docker / DockerHub
+
+[TODO]
+
+## Deployment / CD
+
+### Live site
+
+**<https://comp4350-frontend.proudmoss-9dbb54ec.westus.azurecontainerapps.io/>**
+
+You can read published stories without an account. If you want to write stories, save drafts, publish stories or comment on other stories, you will have to **Sign in** or create an account. You can also use this test account:
+
+- **Email**: 4350grader@example.com
+
+- **Username**: grader
+
+### How it's hosted
+
+Both the frontend and backend run on **Azure Container Apps** and each has its own container app:
+
+| Part     | Container app       | Repository                                                                          |
+| -------- | ------------------- | ----------------------------------------------------------------------------------- |
+| Frontend | `comp4350-frontend` | [the-story-machine](https://github.com/laradeleon/the-story-machine)                |
+| Backend  | `comp4350-api`      | [the-story-machine-backend](https://github.com/nifemi-cd/the-story-machine-backend) |
+
+The frontend's container runs nginx, which serves the built Angular app and passes every `/api/` request on to the backend ([`nginx.conf`](https://github.com/laradeleon/the-story-machine/blob/main/nginx.conf)). The app only ever calls `/api/...` on its own address so it doesn't need the backend's URL built into it.
+
+The live site is built from our own [`Dockerfile`](https://github.com/laradeleon/the-story-machine/blob/main/Dockerfile), but its images go to our Azure Container Registry, not DockerHub. DockerHub is covered in [Docker / DockerHub](#docker--dockerhub).
+
+### Continuous delivery
+
+Both repositories deploy the same way:
+
+- **Frontend:** [`ci.yml`](https://github.com/laradeleon/the-story-machine/blob/main/.github/workflows/ci.yml), [`cd.yml`](https://github.com/laradeleon/the-story-machine/blob/main/.github/workflows/cd.yml)
+- **Backend:** [`ci.yml`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/.github/workflows/ci.yml), [`cd.yml`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/.github/workflows/cd.yml)
+
+1. A pull request is merged into `main`
+2. CI runs on the new commit
+3. CD starts only after CI finishes, and only deploys if CI passed
+   - If CI fails, nothing is deployed and the live site stays on the last version that passed.
+4. CD builds a Docker image of the exact commit CI tested, tags it with that commit's ID and pushes it to our Azure Container Registry
+5. The container app switches to the new image
+6. A smoke test checks that the live site answers
+   - On the frontend, it loads the home page, opens a story page directly and makes sure `/api` requests reach the backend
+   - If the check fails, the deploy run fails so we know straight away
+
+A deploy can also be started by hand from **Actions -> CD -> Run workflow**.
+
+The full steps are in [Getting Started: Deployment (CD)](../getting-started.md#deployment-cd).
+
+### Secrets and configuration
+
+No passwords, keys or connection strings are committed to either repository or built into an image.
+
+- **Deploying:** GitHub Actions logs in to Azure with OpenID Connect (OIDC). GitHub gives each run a token that Azure trusts, so we don't store an Azure password anywhere. The only values we store are the client, tenant and subscription IDs, which are kept as GitHub Actions secrets (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`).
+- **Frontend:** the frontend has no secrets. Its only setting is the backend address in `nginx.conf`, which is public anyway.
+- **Backend:** the backend reads its settings from environment variables: `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER`, `PASSWORD_RESET_URL`, `PORT` and `LOG_LEVEL`. On the live site these are set on the `comp4350-api` container app in Azure. For local development, they go in a `.env` file. The backend's [README](https://github.com/nifemi-cd/the-story-machine-backend#readme) lists what each one does.
+
+After the Sprint 2 feedback about the MongoDB password in the backend's git history, we changed that password (see [Feedback & Reflection](#feedback--reflection)).
+
+## Final Documentation
+
+All of our documentation is linked from the README.
+
+| Documentation                                                                                 | Where                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **README:** what the project is, how the repository is organized and where everything else is | [README](https://github.com/laradeleon/the-story-machine/blob/main/README.md)                                                                                                                                                                                                           |
+| **Architecture:** the main parts of the system and how they connect                           | [TODO: updated architecture diagram]                                                                                                                                                                                                                                                    |
+| **API / interfaces:** the contracts between the frontend, backend and stories                 | [Story Script JSON](../story-json.md): the story format the writer saves, the backend stores and the reader plays. The backend's [Swagger page](https://comp4350-api.proudmoss-9dbb54ec.westus.azurecontainerapps.io/api/docs) lists every endpoint, what it takes and what it returns. |
+| **Local setup:** how to install, run and test the project, with the versions we use           | [README: Running Locally](../../README.md#running-locally)                                                                                                                                                                                                                              |
+| **Testing:** unit, integration and regression tests, coverage and gaps                        | [Testing](../testing.md), [Backend regression testing](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/docs/regression-testing.md)                                                                                                                                     |
+| **Deployment / configuration:** how the live site is configured and deployed                  | [Deployment / CD](#deployment--cd)                                                                                                                                                                                                                                                      |
+| **How we work:** branches, pull requests and the checks they have to pass                     | [Branches and Pull Requests](../branching-and-pull-requests.md)                                                                                                                                                                                                                         |
+
+### Dependencies and versions
+
+Both repositories use **Node.js 26** and npm. The frontend's version is pinned in [`.nvmrc`](https://github.com/laradeleon/the-story-machine/blob/main/.nvmrc), and CI uses the same file. Every package and its exact version is locked in each repository's `package-lock.json`, and `npm ci` installs exactly those versions. The backend also needs a MongoDB database, which it connects to through `MONGO_URI`.
+
+### Issues and project board
+
+- **Issues:** <https://github.com/laradeleon/the-story-machine/issues>
+- **Project board:** <https://github.com/users/laradeleon/projects/1>
+
+Every issue is on the project board, and its column shows where it stands:
+
+| Column             | What it means                                                                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Current sprint** | Issues that are ready for someone to pick up.                                                                                                                                                               |
+| **In progress**    | Issues someone is actively working on.                                                                                                                                                                      |
+| **In review**      | A PR has been made for this issue and someone needs to review it.                                                                                                                                           |
+| **Done**           | Issues that have been completed, provided someone has approved and merged their PR into `develop`.                                                                                                          |
+| **Stretch Goal**   | Work we deliberately deferred. This column used to be our backlog, but by Sprint 3 we knew we wouldn't get to everything in it, so we renamed it to show that these are ideas for if development continued. |
+
+## Feedback & Reflection
+
+### Feedback addressed since Sprint 2
+
+**Save Draft changed the live story.**
+
+When an author edited a story that was already published, pressing Save Draft updated the live title and characters right away, so readers saw unfinished changes before the author pressed Publish. Drafts are now stored separately from the published story, so readers only see changes once the author publishes them. Pictures uploaded to a draft are also stored separately, so changing a picture in a draft doesn't change the published story's picture ([backend #43](https://github.com/nifemi-cd/the-story-machine-backend/pull/43), [backend #44](https://github.com/nifemi-cd/the-story-machine-backend/pull/44)).
+
+**Drafts couldn't be found again.**
+
+The home and profile pages only showed published stories, so once an author left a draft that wasn't published, there was no way to get back to it in the app. Your own profile now has a **Your Drafts** section under your stories. Clicking a draft opens the usual preview, where you can edit or delete it ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).
+
+We also fixed the rest of the Sprint 2 feedback listed below:
+
+| Feedback                                                                                                                                                                     | What we changed                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **We weren't following our own branching flow.** Our docs said our work went through `staging` before `main`, but we were actually merging `develop` straight into `main`.   | We didn't need the extra step, so we changed the docs to match what we actually do: your branch -> `develop` -> `main`. [`branching-and-pull-requests.md`](../branching-and-pull-requests.md) now describes that flow and says that merging into `main` deploys the site ([#121](https://github.com/laradeleon/the-story-machine/pull/121)). |
+| **Code that failed CI could still go live.** The frontend deploy started at the same time as CI instead of waiting for it.                                                   | [`cd.yml`](https://github.com/laradeleon/the-story-machine/blob/main/.github/workflows/cd.yml) now runs only after CI finishes on `main`, and it only deploys if CI passed ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                               |
+| **Drafts weren't private.** Anyone could list drafts and download their scripts through the API without signing in.                                                          | Only the author can now list their drafts or download a draft's script ([backend #38](https://github.com/nifemi-cd/the-story-machine-backend/pull/38), [backend #40](https://github.com/nifemi-cd/the-story-machine-backend/pull/40)).                                                                                                       |
+| **The sample story failed Preview.** Every new story starts with a sample where Arthur, Paul and Krupal talk, but a new story had no characters, so Preview showed an error. | New stories now start with those three characters, and we also added a test that checks if Preview works on a new story ([#118](https://github.com/laradeleon/the-story-machine/pull/118)).                                                                                                                                                  |
+| **Mixed naming styles.** The front end used both camelCase and snake_case, for example `getStories` next to `delete_story`.                                                  | We renamed about 325 names to camelCase. Names the backend or saved data depend on, like `story_id`, stayed the same ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                                                                                     |
+| **Copied popup code.** `sign-in-popup` and `story-preview` each had their own copy of the popup-closing code.                                                                | Both now use the shared `appModal` directive ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                                                                                                                                                             |
+| **Unused code.** `coming-soon-dialog` was never used and `lexer.ts` had a block of commented out code.                                                                       | We deleted both ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                                                                                                                                                                                          |
+| **A database password was in the backend's git history.** A MongoDB username and password from Sprint 1 were still in an old commit.                                         | We changed the password. The old one is still in the history, but it no longer works.                                                                                                                                                                                                                                                        |
+
+In the same PR where we addressed the sprint 2 feedback, we also brought the README, [`getting-started.md`](../getting-started.md), [`testing.md`](../testing.md) and [`story-json.md`](../story-json.md) up to date with the current state of our code.
+
+### Final team reflection
+
+[TODO]
+
+## Known Limitations
+
+- **Login is CPU-bound.** bcrypt (12 rounds, `bcryptjs`) runs on Node's single main thread, so the server handles about 4.4 logins per second, and other requests slow down while many people log in at once. Possible fixes are the native `bcrypt` package or more CPU. See [Performance Investigation](#performance-investigation).
+
+[TODO: add more]
