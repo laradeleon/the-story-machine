@@ -17,7 +17,11 @@ describe('SignInPopup', () => {
   let compiled: HTMLElement;
   let closed = vi.fn<() => void>(); // checks if the popup told the landing page it closed
   // fake auth service so nothing gets sent to the backend, each test decides what it answers
-  let auth: { login: ReturnType<typeof vi.fn>; register: ReturnType<typeof vi.fn> };
+  let auth: {
+    login: ReturnType<typeof vi.fn>;
+    register: ReturnType<typeof vi.fn>;
+    forgotPassword: ReturnType<typeof vi.fn>;
+  };
 
   // the real showModal and close (these don't exist in the test browser)
   const realShowModal = HTMLDialogElement.prototype.showModal;
@@ -37,6 +41,7 @@ describe('SignInPopup', () => {
     auth = {
       login: vi.fn().mockResolvedValue(undefined),
       register: vi.fn().mockResolvedValue(undefined),
+      forgotPassword: vi.fn().mockResolvedValue(undefined),
     };
 
     await TestBed.configureTestingModule({
@@ -96,6 +101,11 @@ describe('SignInPopup', () => {
     it('should open on the create account form when asked to', async () => {
       await openPopup('createAccount');
       expect(heading()).toBe('Create an account');
+    });
+
+    it('should open on the forgot password form when asked to', async () => {
+      await openPopup('forgotPassword');
+      expect(heading()).toBe('Reset your password');
     });
 
     it('should switch between the two forms with the links at the bottom', async () => {
@@ -312,6 +322,119 @@ describe('SignInPopup', () => {
       const email = compiled.querySelector<HTMLInputElement>('input[type="email"]')!;
       expect(email.value).toBe('ada@example.com');
       expect(closed).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('forgot password', () => {
+    beforeEach(() => openPopup());
+
+    it('should open from the sign in form with the email already filled in', async () => {
+      await type('email', 'ada@example.com');
+      await clickButton('Forgot password?');
+
+      expect(heading()).toBe('Reset your password');
+      const email = compiled.querySelector<HTMLInputElement>('input[type="email"]')!;
+      expect(email.value).toBe('ada@example.com');
+    });
+
+    it('should not send anything without a proper email', async () => {
+      await clickButton('Forgot password?');
+      await type('email', 'ada@localhost');
+      await submit();
+
+      expect(compiled.textContent).toContain(AUTH_MESSAGES.emailInvalid);
+      expect(auth.forgotPassword).not.toHaveBeenCalled();
+    });
+
+    it('should send the link and say to check the email', async () => {
+      await clickButton('Forgot password?');
+      await type('email', 'ada@example.com');
+      await submit();
+
+      expect(auth.forgotPassword).toHaveBeenCalledWith('ada@example.com');
+      expect(compiled.querySelector('.form-notice')?.textContent).toContain(
+        AUTH_MESSAGES.resetLinkSent,
+      );
+      expect(compiled.querySelector('form')).toBeNull(); // nothing left to fill in
+      expect(closed).not.toHaveBeenCalled();
+    });
+
+    it('should say when the server cannot be reached, so they can try again', async () => {
+      auth.forgotPassword.mockRejectedValue(backendError(0, null));
+      await clickButton('Forgot password?');
+      await type('email', 'ada@example.com');
+      await submit();
+
+      expect(compiled.querySelector('.form-error')?.textContent).toContain(
+        AUTH_MESSAGES.serverUnreachable,
+      );
+      expect(compiled.querySelector('form')).not.toBeNull();
+    });
+
+    it('should not sign in when "Forgot password?" is pressed', async () => {
+      await type('email', 'ada@example.com');
+      await type('password', GOOD_PASSWORD);
+      await clickButton('Forgot password?');
+
+      expect(auth.login).not.toHaveBeenCalled();
+      expect(heading()).toBe('Reset your password');
+    });
+
+    it('should only send one email when the button is pressed twice', async () => {
+      auth.forgotPassword.mockReturnValue(new Promise(() => undefined)); // still waiting
+      await clickButton('Forgot password?');
+      await type('email', 'ada@example.com');
+      compiled.querySelector('form')!.dispatchEvent(new Event('submit'));
+      compiled.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+
+      expect(auth.forgotPassword).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not show a sign in error on the forgot password form', async () => {
+      auth.login.mockRejectedValue(
+        backendError(401, { success: false, message: 'Invalid credentials' }),
+      );
+      await type('email', 'ada@example.com');
+      await type('password', 'wrong');
+      await submit();
+      await clickButton('Forgot password?');
+
+      expect(compiled.querySelector('.form-error')).toBeNull();
+    });
+
+    it("should show the backend's message when it turns the email away", async () => {
+      auth.forgotPassword.mockRejectedValue(
+        backendError(400, {
+          success: false,
+          message: 'Validation failed',
+          errors: [{ field: 'email', message: 'email must be an email' }],
+        }),
+      );
+      await clickButton('Forgot password?');
+      await type('email', 'ada@example.com');
+      await submit();
+
+      expect(compiled.querySelector('.form-error')?.textContent).toContain(
+        'email must be an email',
+      );
+    });
+
+    it('should show the form again, not the old note, when it is opened a second time', async () => {
+      await clickButton('Forgot password?');
+      await type('email', 'ada@example.com');
+      await submit();
+      await clickButton('Sign in');
+      await clickButton('Forgot password?');
+
+      expect(compiled.querySelector('.form-notice')).toBeNull();
+      expect(compiled.querySelector('form')).not.toBeNull();
+    });
+
+    it('should go back to the sign in form with the link at the bottom', async () => {
+      await clickButton('Forgot password?');
+      await clickButton('Sign in');
+      expect(heading()).toBe('Sign in');
     });
   });
 });

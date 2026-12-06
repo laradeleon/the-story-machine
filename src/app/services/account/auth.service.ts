@@ -83,6 +83,19 @@ export class AuthService {
     this.user.set(response.data.user);
   }
 
+  // asks the backend to email a reset link
+  // it answers the same whether the email has an account or not
+  async forgotPassword(email: string) {
+    await firstValueFrom(this.http.post(`${this.authURL}/forgot-password`, { email }));
+  }
+
+  // sets a new password with the token from the reset link
+  // the backend signs that account out everywhere, so this browser signs out too and starts fresh
+  async resetPassword(token: string, password: string) {
+    await firstValueFrom(this.http.post(`${this.authURL}/reset-password`, { token, password }));
+    this.logout();
+  }
+
   // saves changes to the signed in user's own profile (like their bio) then shows the saved version right away
   async updateProfile(changes: ProfileChanges) {
     const response = await firstValueFrom(

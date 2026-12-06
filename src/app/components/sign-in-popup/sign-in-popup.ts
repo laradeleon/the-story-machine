@@ -18,45 +18,16 @@ import {
   Validators,
 } from '@angular/forms';
 import { AuthService, readApiError } from '../../services/account/auth.service';
+import {
+  checkPasswordRules,
+  emailHasDomain,
+  passwordNotTooLong,
+  passwordsMatch,
+  strongPassword,
+} from '../../services/account/auth-validators';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
 import { GUEST_USER } from '../../../models/auth';
 import { ModalDialog } from '../../directives/modal-dialog';
-
-// the symbols the backend accepts
-const PASSWORD_SYMBOLS = /[-#!$@£%^&*()_+|~=`{}[\]:";'<>?,./\\ ]/;
-
-// the same password rules the backend checks, shown as a checklist while you type
-const PASSWORD_RULES = [
-  { label: AUTH_MESSAGES.passwordRuleLength, test: (password: string) => password.length >= 8 },
-  {
-    label: AUTH_MESSAGES.passwordRuleUppercase,
-    test: (password: string) => /[A-Z]/.test(password),
-  },
-  {
-    label: AUTH_MESSAGES.passwordRuleLowercase,
-    test: (password: string) => /[a-z]/.test(password),
-  },
-  { label: AUTH_MESSAGES.passwordRuleNumber, test: (password: string) => /\d/.test(password) },
-  {
-    label: AUTH_MESSAGES.passwordRuleSymbol,
-    test: (password: string) => PASSWORD_SYMBOLS.test(password),
-  },
-];
-
-// the backend saves passwords with bcrypt, which only reads the first 72 bytes
-// most characters are 1 byte, but emojis and accented letters take more
-const MAX_PASSWORD_BYTES = 72;
-const passwordNotTooLong: ValidatorFn = (control) =>
-  new TextEncoder().encode(control.value).length <= MAX_PASSWORD_BYTES
-    ? null
-    : { passwordTooLong: true };
-
-// Angular's email check allows "ada@localhost", but the backend needs a dot after the @ (like .com)
-const emailHasDomain = Validators.pattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
-
-// fails until the password passes every rule above
-const strongPassword: ValidatorFn = (control) =>
-  PASSWORD_RULES.every((rule) => rule.test(control.value)) ? null : { weakPassword: true };
 
 // usernames nobody can register with (for now just 'guest')
 const RESERVED_USERNAMES = [GUEST_USER.username];
@@ -69,21 +40,16 @@ const notReservedUsername: ValidatorFn = (control) => {
   }
   return null;
 };
-// the two forms the popup can show
-export type AuthFormMode = 'signIn' | 'createAccount';
-
-// fails when the two password boxes are different
-const passwordsMatch: ValidatorFn = (form) =>
-  form.get('password')?.value === form.get('confirmPassword')?.value
-    ? null
-    : { passwordsDontMatch: true };
+// the forms the popup can show
+export type AuthFormMode = 'signIn' | 'createAccount' | 'forgotPassword';
 
 /**
  * SignInPopup
  *
  * Opened by the Profile button on the landing page, only shown to guests.
  * startMode picks which form shows first (Sign in or Create account in the menu)
- * Has two forms: sign in, and create account. A link at the bottom switches between them.
+ * Has three forms: sign in, create account, and forgot password (sends a reset link by email).
+ * Links at the bottom switch between them.
  * Closes the same ways as the story preview: the x, esc, or clicking the background.
  */
 @Component({
@@ -139,9 +105,16 @@ export class SignInPopup {
   private newPassword = toSignal(this.createAccountForm.controls.password.valueChanges, {
     initialValue: '',
   });
-  protected passwordChecks = computed(() =>
-    PASSWORD_RULES.map((rule) => ({ label: rule.label, met: rule.test(this.newPassword()) })),
-  );
+  protected passwordChecks = computed(() => checkPasswordRules(this.newPassword()));
+
+  // the forgot password form, just the email to send the reset link to
+  protected forgotPasswordForm = new FormGroup({
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email, emailHasDomain],
+    }),
+  });
+  protected resetLinkSent = signal(false); // swaps the forgot password form for the "check your email" note
 
   protected submitting = signal(false);
   protected errorMessage = signal<string | null>(null); // shown above the form
@@ -172,9 +145,41 @@ export class SignInPopup {
   // swaps between the sign in and create account forms
   protected switchTo(mode: AuthFormMode) {
     this.mode.set(mode);
+    this.resetLinkSent.set(false);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
     this.fieldErrors.set({});
+  }
+
+  // from the sign in form, keeps the email they already typed so they don't type it twice
+  protected forgotPassword() {
+    this.forgotPasswordForm.setValue({ email: this.signInForm.controls.email.value });
+    this.switchTo('forgotPassword');
+  }
+
+  // asks the backend to email a reset link
+  protected async sendResetLink() {
+    if (this.submitting()) {
+      return; // already waiting for the backend
+    }
+    if (this.forgotPasswordForm.invalid) {
+      this.forgotPasswordForm.markAllAsTouched(); // shows the messages under the email
+      return;
+    }
+
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+    try {
+      await this.auth.forgotPassword(this.forgotPasswordForm.controls.email.value);
+      // the backend answers the same whether the email has an account or not,
+      // so the note doesn't say which either
+      this.resetLinkSent.set(true);
+    } catch (error) {
+      const { message, fieldErrors } = readApiError(error);
+      this.errorMessage.set(Object.values(fieldErrors)[0] ?? message);
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
   protected async signIn() {

@@ -104,3 +104,16 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* "Forgot password?" under the password box, on the right */
+.forgot-password {
+  align-self: flex-end;
+  margin-top: -8px;
+  font-size: 0.85rem;
+}
+
+/* a line explaining the form, above its fields */
+.form-intro {
+  margin: 0;
+  color: var(--color-text-muted);
+}
