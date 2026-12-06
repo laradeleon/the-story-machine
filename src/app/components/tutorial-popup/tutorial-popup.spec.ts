@@ -66,6 +66,20 @@ describe('TutorialPopup', () => {
       expect(component.maxIndex).toBe(3);
     });
 
+    it('should load Enter & Exit tutorial', () => {
+      component.changeTutorial('Enter & Exit');
+
+      // verify that description is diff for each picture
+      expect(component.tutorialText).toHaveLength(component.tutorialImage.length);
+      expect(new Set(component.tutorialText).size).toBe(component.tutorialText.length);
+      expect(component.tutorialImage).toEqual([
+        '/images/enter-exit-script.png',
+        '/images/enter-exit-talking.jpg',
+        '/images/enter-exit-gone.jpg',
+      ]);
+      expect(component.maxIndex).toBe(component.tutorialImage.length - 1);
+    });
+
     it('should load Backgrounds tutorial', () => {
       component.changeTutorial('Backgrounds');
 
@@ -247,6 +261,10 @@ describe('TutorialPopup', () => {
       // picking another topic moves the highlight over to it
       await clickButton('Flag');
       expect(selected()).toEqual(['Flag']);
+
+      // the & in this one's name still matches its button
+      await clickButton('Enter & Exit');
+      expect(selected()).toEqual(['Enter & Exit']);
     });
 
     it('links to the example story in a new tab', () => {

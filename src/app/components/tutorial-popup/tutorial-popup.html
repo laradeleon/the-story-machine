@@ -28,6 +28,15 @@
       <button
         type="button"
         class="topic-button"
+        [class.selected-topic]="currentTopic === 'Enter & Exit'"
+        (click)="this.changeTutorial('Enter & Exit')"
+      >
+        Enter &amp; Exit
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
         [class.selected-topic]="currentTopic === 'Backgrounds'"
         (click)="this.changeTutorial('Backgrounds')"
       >
@@ -42,7 +51,8 @@
       >
         Choice
       </button>
-
+    </div>
+    <div class="tutorial-content-row">
       <button
         type="button"
         class="topic-button"
@@ -51,8 +61,7 @@
       >
         Flag
       </button>
-    </div>
-    <div class="tutorial-content-row">
+
       <button
         type="button"
         class="topic-button"

@@ -47,6 +47,20 @@ export class TutorialPopup {
         ];
         break;
 
+      case 'Enter & Exit':
+        // load Enter & Exit tutorial
+        this.tutorialText = [
+          'Press Enter or Exit at the top to add a line like (enter Blue) or (exit Blue) where your cursor is. Enter brings that character on screen and Exit takes them off. The name has to match one of your characters, and they need a picture in Characters to show up.',
+          "Everyone on screen stands side by side, in the order they came on. Whoever is talking stays bright and everyone else goes grey, so readers can tell who's speaking. A character who talks without an enter line comes on by themselves.",
+          'After (exit Blue), only Red is left on screen. Up to 3 characters fit at once. If a 4th comes on, the one who has been on screen the longest is taken off to make room.',
+        ];
+        this.tutorialImage = [
+          '/images/enter-exit-script.png',
+          '/images/enter-exit-talking.jpg',
+          '/images/enter-exit-gone.jpg',
+        ];
+        break;
+
       case 'Backgrounds':
         // load backgrounds tutorial
         this.tutorialText = [
