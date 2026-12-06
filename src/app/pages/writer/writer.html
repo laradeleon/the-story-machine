@@ -20,14 +20,6 @@
       Backgrounds
     </button>
 
-    <!-- Replace with a proper tutorial, maybe a slide-deck or a dedicated page? -->
-    <a
-      href="https://github.com/laradeleon/the-story-machine/blob/develop/docs/example_story_to_json_sprint1.md"
-      target="_blank"
-      rel="noopener noreferrer"
-      >Example</a
-    >
-
     <!-- one joined button: [ Choice | 1 | 2 | 3 | 4 ]
          "Choice" is just a label, clicking a number adds a choice with that many options
          where the cursor is, see insertChoice() in writer.ts -->
@@ -90,6 +82,8 @@
       title="Takes a character off screen"
     >
       Exit
+    </button>
+
     <!-- opens the tutorial popup -->
     <button
       type="button"
@@ -183,11 +177,6 @@
 <!-- the backgrounds popup, opened by the Backgrounds button -->
 @if (backgroundsOpen()) {
   <app-backgrounds-dialog (closed)="backgroundsOpen.set(false)" />
-}
-
-<!-- the parser's AST, opened by the AST button -->
-@if (astOutput(); as ast) {
-  <app-ast-dialog [ast]="ast" (closed)="astOutput.set(null)" />
 }
 
 <!-- what went wrong when Save Draft or Publish couldn't reach the backend -->
