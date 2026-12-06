@@ -483,28 +483,4 @@ describe('Writer', () => {
       expect(buttonNamed('Publish').disabled).toBe(false);
     });
   });
-
-  it('should show the parser output when AST is pressed with a valid script', () => {
-    setEditorText('Hello, world.');
-
-    buttonNamed('AST').click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.ast-output').textContent).toContain(
-      '"kind": "StoryNode"',
-    );
-  });
-
-  it('should show the parser error and no AST when AST is pressed with a syntax mistake', () => {
-    // a flag with no name is a syntax mistake, so the parser throws
-    setEditorText('#');
-
-    buttonNamed('AST').click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.ast-output')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.preview-error').textContent).toContain(
-      errors.formatError(ErrorKind.MissingFlagName, 1).message,
-    );
-  });
 });

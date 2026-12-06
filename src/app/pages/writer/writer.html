@@ -90,6 +90,14 @@
       title="Takes a character off screen"
     >
       Exit
+    <!-- opens the tutorial popup -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="tutorialOpen.set(true)"
+      title="Brings up the tutorial"
+    >
+      Tutorial
     </button>
   </div>
 
@@ -116,16 +124,6 @@
 
     <!-- these buttons are grouped so they can sit together on the right -->
     <div class="toolbar-right">
-      <!-- parses the script and shows the parser's AST in a popup, see showAst() in writer.ts -->
-      <button
-        type="button"
-        class="primary-button"
-        (click)="showAst()"
-        title="Show how the parser read the script, before it's turned into JSON"
-      >
-        AST
-      </button>
-
       <!-- parses the script and plays it in the reader, see preview() in writer.ts -->
       <button type="button" class="primary-button" (click)="preview()">Preview</button>
 
@@ -170,6 +168,11 @@
     (saved)="state.metadata.set($event)"
     (closed)="metadataOpen.set(false)"
   />
+}
+
+<!-- the tutorial popup, opened by the tutorial button -->
+@if (tutorialOpen()) {
+  <app-tutorial-popup (closed)="tutorialOpen.set(false)" />
 }
 
 <!-- the characters popup, opened by the Characters button -->

@@ -14,7 +14,6 @@ import { MetadataDialog } from '../../components/metadata-dialog/metadata-dialog
 import { CharactersDialog } from '../../components/characters-dialog/characters-dialog';
 import { BackgroundsDialog } from '../../components/backgrounds-dialog/backgrounds-dialog';
 import { ErrorDialog } from '../../components/error-dialog/error-dialog';
-import { AstDialog } from '../../components/ast-dialog/ast-dialog';
 import Parser, { MAX_OPTIONS } from '../../../scripting_language/parser';
 import { StoryNode } from '../../../scripting_language/ast';
 import { lineFromError, setErrorLine } from './error-line';
@@ -28,6 +27,7 @@ import { toBackgroundRequests } from '../../rules/backgrounds-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
 import { apiReason } from '../../services/shared/api-errors';
+import { TutorialPopup } from '../../components/tutorial-popup/tutorial-popup';
 
 const exampleStory = `Welcome to The Story Machine!
 
@@ -72,7 +72,7 @@ const exampleCharacters = ['Arthur', 'Paul', 'Krupal'];
     CharactersDialog,
     BackgroundsDialog,
     ErrorDialog,
-    AstDialog,
+    TutorialPopup,
   ],
   selector: 'app-writer',
   styleUrl: './writer.css',
@@ -101,6 +101,9 @@ export class Writer {
   //whether the metadata popup is showing
   protected metadataOpen = signal(false);
 
+  //whether the metadata popup is showing
+  protected tutorialOpen = signal(false);
+
   //whether the characters popup is showing
   protected charactersOpen = signal(false);
 
@@ -113,9 +116,6 @@ export class Writer {
   //what's wrong with the story when Preview or Publish can't use it (a mistake in the script,
   //or no title to publish with), null when there isn't anything
   protected previewError = signal<string | null>(null);
-
-  //the parser's AST as formatted text, shown in the AST popup. null when the popup is closed
-  protected astOutput = signal<string | null>(null);
 
   //what's being sent to the backend, so Save Draft and Publish can't run at the same time
   protected busy = signal<'saving' | 'publishing' | null>(null);
@@ -227,14 +227,6 @@ export class Writer {
   private insert(text: string) {
     if (this.editorView) {
       insertOnOwnLine(this.editorView, text);
-    }
-  }
-
-  //parse the script in the editor and show the AST the parser made, before it's turned into JSON
-  protected showAst() {
-    const ast = this.parseScript();
-    if (ast) {
-      this.astOutput.set(JSON.stringify(ast, null, 2)); //indented 2 spaces so it's readable
     }
   }
 
