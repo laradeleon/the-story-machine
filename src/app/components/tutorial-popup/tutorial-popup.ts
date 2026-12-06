@@ -12,7 +12,7 @@ export class TutorialPopup {
 
   private modal = viewChild.required(ModalDialog); // the popup, opened by the appModal directive
 
-  tutorialText = ''; //the text of the tutorial
+  tutorialText: string[] = []; //the text for each image so that tutorialText[i] goes with tutorialImage[i]
   tutorialImage: string[] = []; //the image for the tutorial, if there is one
   imageIndex = 0; //the index of the current shown image
   maxIndex = 0; //the number of images in the tutorial page -1
@@ -23,15 +23,20 @@ export class TutorialPopup {
     switch (text) {
       case 'Metadata':
         // Load Metadata tutorial
-        this.tutorialText =
-          'Open the metadata popup, allowing you to input your story title, genres, and description!';
+        this.tutorialText = [
+          'Open the metadata popup, allowing you to input your story title, genres, and description!',
+        ];
         this.tutorialImage = ['/images/metadata.png'];
         break;
 
       case 'Characters':
         // Load Characters tutorial
-        this.tutorialText =
-          'Open the characters popup, allowing you create new characters and their info such as their name, description, and their emotions!';
+        this.tutorialText = [
+          "Opens the characters popup. Everyone who speaks in your story needs to be added here, or Preview and Publish will say they aren't a character.",
+          'Press Add character to make a new one. Their name, description and emotions are saved with your story.',
+          'Pick a character on the left to change their name and description. The name has to match how they speak in your script, like Arthur: "Hello!"',
+          'Press Add emotion to give a character an emotion. Name it, drop in a jpg or png (or press Upload), then use Zoom and Offset to fit the picture in the frame.',
+        ];
         this.tutorialImage = [
           '/images/character.png',
           '/images/Character2.png',
@@ -42,54 +47,53 @@ export class TutorialPopup {
 
       case 'Choice':
         // Load Choice tutorial
-        this.tutorialText = 'Places 1 to 4 Choice tokens on your currently selected line!';
+        this.tutorialText = [
+          'Press a number next to Choice to add that many options where your cursor is. Each option is the text the reader sees, then -> and the flag it jumps to.',
+          'This is how the reader sees it. The line above the choice is shown as the question, and each option is a button they can click or pick with its number key.',
+        ];
         this.tutorialImage = ['/images/choicetext.png', '/images/choiceimage.png'];
         break;
 
       case 'Flag':
         // Load Flag tutorial
-        this.tutorialText = 'Places a # [Flag] token on your currently selected line!';
+        this.tutorialText = ['Places a # [Flag] token on your currently selected line!'];
         this.tutorialImage = ['/images/gototext.png'];
         break;
 
       case 'Goto':
         // Load Goto tutorial
-        this.tutorialText = 'Places a -> [GoTo] token on your currently selected line!';
+        this.tutorialText = ['Places a -> [GoTo] token on your currently selected line!'];
         this.tutorialImage = ['/images/gototext.png'];
         break;
 
       case 'End':
         // Load End tutorial
-        this.tutorialText = 'Places an END token on your currently selected line!';
+        this.tutorialText = ['Places an END token on your currently selected line!'];
         this.tutorialImage = ['/images/END.png'];
-        break;
-
-      case 'AST':
-        // Load AST tutorial
-        this.tutorialText = text;
-        this.tutorialImage = [''];
         break;
 
       case 'Preview':
         // Load Preview tutorial
-        this.tutorialText = 'Opens your story with the Reader to see how it would look published!';
+        this.tutorialText = [
+          'Opens your story with the Reader to see how it would look published!',
+        ];
         this.tutorialImage = [''];
         break;
 
       case 'Publish':
         // Load Publish tutorial
-        this.tutorialText = 'Publishes your story for the whole site to read!';
+        this.tutorialText = ['Publishes your story for the whole site to read!'];
         this.tutorialImage = [''];
         break;
 
       case 'Save Draft':
         // Load Save Draft tutorial
-        this.tutorialText = 'Saves a private draft of your story to work on later!';
+        this.tutorialText = ['Saves a private draft of your story to work on later!'];
         this.tutorialImage = [''];
         break;
 
       default:
-        this.tutorialText = 'something went wrong';
+        this.tutorialText = ['something went wrong'];
         this.tutorialImage = [''];
         break;
     }

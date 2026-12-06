@@ -5,7 +5,13 @@ describe('TutorialPopup', () => {
   let component: TutorialPopup;
   let fixture: ComponentFixture<TutorialPopup>;
 
+  const realShowModal = HTMLDialogElement.prototype.showModal;
+  const realClose = HTMLDialogElement.prototype.close;
+
   beforeEach(async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
+
     await TestBed.configureTestingModule({
       imports: [TutorialPopup],
     }).compileComponents();
@@ -15,13 +21,18 @@ describe('TutorialPopup', () => {
     await fixture.whenStable();
   });
 
+  afterEach(() => {
+    HTMLDialogElement.prototype.showModal = realShowModal;
+    HTMLDialogElement.prototype.close = realClose;
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
   describe('initial values', () => {
     it('should initialize tutorial properties correctly', () => {
-      expect(component.tutorialText).toBe('');
+      expect(component.tutorialText).toEqual([]);
       expect(component.tutorialImage).toEqual([]);
       expect(component.imageIndex).toBe(0);
       expect(component.maxIndex).toBe(0);
@@ -32,9 +43,9 @@ describe('TutorialPopup', () => {
     it('should load Metadata tutorial', () => {
       component.changeTutorial('Metadata');
 
-      expect(component.tutorialText).toBe(
+      expect(component.tutorialText).toEqual([
         'Open the metadata popup, allowing you to input your story title, genres, and description!',
-      );
+      ]);
       expect(component.tutorialImage).toEqual(['/images/metadata.png']);
       expect(component.maxIndex).toBe(0);
     });
@@ -42,9 +53,9 @@ describe('TutorialPopup', () => {
     it('should load Characters tutorial', () => {
       component.changeTutorial('Characters');
 
-      expect(component.tutorialText).toBe(
-        'Open the characters popup, allowing you create new characters and their info such as their name, description, and their emotions!',
-      );
+      // each picture has its own description
+      expect(component.tutorialText).toHaveLength(component.tutorialImage.length);
+      expect(new Set(component.tutorialText).size).toBe(component.tutorialText.length);
       expect(component.tutorialImage).toEqual([
         '/images/character.png',
         '/images/Character2.png',
@@ -57,9 +68,8 @@ describe('TutorialPopup', () => {
     it('should load Choice tutorial', () => {
       component.changeTutorial('Choice');
 
-      expect(component.tutorialText).toBe(
-        'Places 1 to 4 Choice tokens on your currently selected line!',
-      );
+      expect(component.tutorialText).toHaveLength(component.tutorialImage.length);
+      expect(new Set(component.tutorialText).size).toBe(component.tutorialText.length);
       expect(component.tutorialImage).toEqual([
         '/images/choicetext.png',
         '/images/choiceimage.png',
@@ -70,9 +80,9 @@ describe('TutorialPopup', () => {
     it('should load Flag tutorial', () => {
       component.changeTutorial('Flag');
 
-      expect(component.tutorialText).toBe(
+      expect(component.tutorialText).toEqual([
         'Places a # [Flag] token on your currently selected line!',
-      );
+      ]);
       expect(component.tutorialImage).toEqual(['/images/gototext.png']);
       expect(component.maxIndex).toBe(0);
     });
@@ -80,9 +90,9 @@ describe('TutorialPopup', () => {
     it('should load Goto tutorial', () => {
       component.changeTutorial('Goto');
 
-      expect(component.tutorialText).toBe(
+      expect(component.tutorialText).toEqual([
         'Places a -> [GoTo] token on your currently selected line!',
-      );
+      ]);
       expect(component.tutorialImage).toEqual(['/images/gototext.png']);
       expect(component.maxIndex).toBe(0);
     });
@@ -90,25 +100,19 @@ describe('TutorialPopup', () => {
     it('should load End tutorial', () => {
       component.changeTutorial('End');
 
-      expect(component.tutorialText).toBe('Places an END token on your currently selected line!');
+      expect(component.tutorialText).toEqual([
+        'Places an END token on your currently selected line!',
+      ]);
       expect(component.tutorialImage).toEqual(['/images/END.png']);
-      expect(component.maxIndex).toBe(0);
-    });
-
-    it('should load AST tutorial', () => {
-      component.changeTutorial('AST');
-
-      expect(component.tutorialText).toBe('AST');
-      expect(component.tutorialImage).toEqual(['']);
       expect(component.maxIndex).toBe(0);
     });
 
     it('should load Preview tutorial', () => {
       component.changeTutorial('Preview');
 
-      expect(component.tutorialText).toBe(
+      expect(component.tutorialText).toEqual([
         'Opens your story with the Reader to see how it would look published!',
-      );
+      ]);
       expect(component.tutorialImage).toEqual(['']);
       expect(component.maxIndex).toBe(0);
     });
@@ -116,7 +120,7 @@ describe('TutorialPopup', () => {
     it('should load Publish tutorial', () => {
       component.changeTutorial('Publish');
 
-      expect(component.tutorialText).toBe('Publishes your story for the whole site to read!');
+      expect(component.tutorialText).toEqual(['Publishes your story for the whole site to read!']);
       expect(component.tutorialImage).toEqual(['']);
       expect(component.maxIndex).toBe(0);
     });
@@ -124,7 +128,9 @@ describe('TutorialPopup', () => {
     it('should load Save Draft tutorial', () => {
       component.changeTutorial('Save Draft');
 
-      expect(component.tutorialText).toBe('Saves a private draft of your story to work on later!');
+      expect(component.tutorialText).toEqual([
+        'Saves a private draft of your story to work on later!',
+      ]);
       expect(component.tutorialImage).toEqual(['']);
       expect(component.maxIndex).toBe(0);
     });
@@ -132,7 +138,7 @@ describe('TutorialPopup', () => {
     it('should load default tutorial for an unknown value', () => {
       component.changeTutorial('Unknown');
 
-      expect(component.tutorialText).toBe('something went wrong');
+      expect(component.tutorialText).toEqual(['something went wrong']);
       expect(component.tutorialImage).toEqual(['']);
       expect(component.maxIndex).toBe(0);
     });
@@ -193,6 +199,30 @@ describe('TutorialPopup', () => {
       component.changeIndex('-');
 
       expect(component.imageIndex).toBe(0);
+    });
+  });
+
+  describe('on the page', () => {
+    // clicks the button with this text
+    async function clickButton(label: string) {
+      const buttons: HTMLButtonElement[] = [...fixture.nativeElement.querySelectorAll('button')];
+      buttons.find((button) => button.textContent.trim() === label)!.click();
+      await fixture.whenStable();
+    }
+
+    function shownText(): string {
+      return fixture.nativeElement.querySelector('.tutorial-content p').textContent.trim();
+    }
+
+    it('shows the text that goes with the picture being shown', async () => {
+      const firstPicture = 0;
+      const secondPicture = 1;
+
+      await clickButton('Characters');
+      expect(shownText()).toBe(component.tutorialText[firstPicture]);
+
+      await clickButton('->');
+      expect(shownText()).toBe(component.tutorialText[secondPicture]);
     });
   });
 });

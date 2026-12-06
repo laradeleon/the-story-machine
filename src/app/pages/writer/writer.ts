@@ -13,7 +13,6 @@ import { WriterStateService } from '../../services/writer/writer-state.service';
 import { MetadataDialog } from '../../components/metadata-dialog/metadata-dialog';
 import { CharactersDialog } from '../../components/characters-dialog/characters-dialog';
 import { ErrorDialog } from '../../components/error-dialog/error-dialog';
-import { AstDialog } from '../../components/ast-dialog/ast-dialog';
 import Parser, { MAX_OPTIONS } from '../../../scripting_language/parser';
 import { StoryNode } from '../../../scripting_language/ast';
 import { lineFromError, setErrorLine } from './error-line';
@@ -64,7 +63,7 @@ const exampleCharacters = ['Arthur', 'Paul', 'Krupal'];
 
 //setup for writer component
 @Component({
-  imports: [RouterLink, MetadataDialog, CharactersDialog, ErrorDialog, AstDialog, TutorialPopup],
+  imports: [RouterLink, MetadataDialog, CharactersDialog, ErrorDialog, TutorialPopup],
   selector: 'app-writer',
   styleUrl: './writer.css',
   templateUrl: './writer.html',
@@ -103,9 +102,6 @@ export class Writer {
   //what's wrong with the story when Preview or Publish can't use it (a mistake in the script,
   //or no title to publish with), null when there isn't anything
   protected previewError = signal<string | null>(null);
-
-  //the parser's AST as formatted text, shown in the AST popup. null when the popup is closed
-  protected astOutput = signal<string | null>(null);
 
   //what's being sent to the backend, so Save Draft and Publish can't run at the same time
   protected busy = signal<'saving' | 'publishing' | null>(null);
@@ -207,14 +203,6 @@ export class Writer {
   private insert(text: string) {
     if (this.editorView) {
       insertOnOwnLine(this.editorView, text);
-    }
-  }
-
-  //parse the script in the editor and show the AST the parser made, before it's turned into JSON
-  protected showAst() {
-    const ast = this.parseScript();
-    if (ast) {
-      this.astOutput.set(JSON.stringify(ast, null, 2)); //indented 2 spaces so it's readable
     }
   }
 

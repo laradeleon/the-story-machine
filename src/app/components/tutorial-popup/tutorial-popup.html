@@ -25,8 +25,6 @@
     <div class="tutorial-content-row">
       <button type="button" class="primary-button" (click)="this.changeTutorial('End')">End</button>
 
-      <button type="button" class="primary-button" (click)="this.changeTutorial('AST')">AST</button>
-
       <button type="button" class="primary-button" (click)="this.changeTutorial('Preview')">
         Preview
       </button>
@@ -43,7 +41,7 @@
 
   <!-- The tutorial text based on which button pressed, where the image will go too-->
   <div class="tutorial-content">
-    <p>{{ tutorialText }}</p>
+    <p>{{ tutorialText[imageIndex] }}</p>
     <img [src]="tutorialImage[imageIndex]" class="resizeImage" alt="" />
   </div>
 
