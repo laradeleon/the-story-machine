@@ -130,7 +130,36 @@ After the Sprint 2 feedback about the MongoDB password in the backend's git hist
 
 ## Final Documentation
 
-[TODO]
+All of our documentation is linked from the README.
+
+| Documentation                                                                                 | Where                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **README:** what the project is, how the repository is organized and where everything else is | [README](https://github.com/laradeleon/the-story-machine/blob/main/README.md)                                                                                                                                                                                                           |
+| **Architecture:** the main parts of the system and how they connect                           | [TODO: updated architecture diagram]                                                                                                                                                                                                                                                    |
+| **API / interfaces:** the contracts between the frontend, backend and stories                 | [Story Script JSON](../story-json.md): the story format the writer saves, the backend stores and the reader plays. The backend's [Swagger page](https://comp4350-api.proudmoss-9dbb54ec.westus.azurecontainerapps.io/api/docs) lists every endpoint, what it takes and what it returns. |
+| **Local setup:** how to install, run and test the project, with the versions we use           | [README: Running Locally](../../README.md#running-locally)                                                                                                                                                                                                                              |
+| **Testing:** unit, integration and regression tests, coverage and gaps                        | [Testing](../testing.md), [Backend regression testing](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/docs/regression-testing.md)                                                                                                                                     |
+| **Deployment / configuration:** how the live site is configured and deployed                  | [Deployment / CD](#deployment--cd)                                                                                                                                                                                                                                                      |
+| **How we work:** branches, pull requests and the checks they have to pass                     | [Branches and Pull Requests](../branching-and-pull-requests.md)                                                                                                                                                                                                                         |
+
+### Dependencies and versions
+
+Both repositories use **Node.js 26** and npm. The frontend's version is pinned in [`.nvmrc`](https://github.com/laradeleon/the-story-machine/blob/main/.nvmrc), and CI uses the same file. Every package and its exact version is locked in each repository's `package-lock.json`, and `npm ci` installs exactly those versions. The backend also needs a MongoDB database, which it connects to through `MONGO_URI`.
+
+### Issues and project board
+
+- **Issues:** <https://github.com/laradeleon/the-story-machine/issues>
+- **Project board:** <https://github.com/users/laradeleon/projects/1>
+
+Every issue is on the project board, and its column shows where it stands:
+
+| Column             | What it means                                                                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Current sprint** | Issues that are ready for someone to pick up.                                                                                                                                                               |
+| **In progress**    | Issues someone is actively working on.                                                                                                                                                                      |
+| **In review**      | A PR has been made for this issue and someone needs to review it.                                                                                                                                           |
+| **Done**           | Issues that have been completed, provided someone has approved and merged their PR into `develop`.                                                                                                          |
+| **Stretch Goal**   | Work we deliberately deferred. This column used to be our backlog, but by Sprint 3 we knew we wouldn't get to everything in it, so we renamed it to show that these are ideas for if development continued. |
 
 ## Feedback & Reflection
 
