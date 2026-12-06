@@ -51,3 +51,30 @@ Up to this point, `npm audit` was passing in our CI but after implementing secur
 **The problems CodeQL found weren't where we expected them to be.**
 
 Our lexer and parser handle scripts written by any author so they seemed like the riskiest part of our project. However, CodeQL didn't find anything there. All 3 of its findings were in `ci.yml` and `cd.yml`, which we had only thought of as setup, even though `cd.yml` can log in to Azure and change our live site.
+
+## Load Testing
+
+### Load Testing Environment
+
+To perform load testing without affecting the production environment or consuming cloud resources, we created an isolated local testing environment using Docker Compose. The environment consists of four containers: an Angular frontend served through Nginx, a NestJS backend, a MongoDB database, and an Azurite storage emulator.
+
+The frontend and backend were built using the project's existing production Dockerfiles. A custom Nginx configuration was introduced to redirect frontend API requests to the locally hosted backend. MongoDB 8.0.38 was selected to closely match the production database version of 8.0.39 and was configured as a single-node replica set to support database transactions. Azurite was used as a local replacement for Azure Blob Storage, allowing the existing backend storage implementation to operate without accessing Azure resources.
+
+A Python data seeding script was developed to populate the environment with synthetic users, stories, chapters, comments and draft files through the application's REST API. This provided a representative dataset while ensuring that production data remained unaffected.[script here](./load-testing/scripts/seed_loadtest.py)
+
+Apache JMeter 5.6.3 was executed in non-GUI mode on the Windows host using Java 17. JMeter communicated directly with the backend REST API on port 4563, simulating both unauthenticated readers and authenticated writers. Constant Throughput Timers regulated request rates, while response assertions verified successful HTTP responses.
+
+Although this environment preserves the application's core architecture and service interactions, it does not fully replicate production infrastructure, network latency, or cloud storage performance. Consequently, the results are representative of local backend performance rather than guaranteed production performance.
+
+### Load Testing Scenarios
+
+We tested two scenarios: one representative of the course baseline of 20 concurrent users and a minimum of 200 requests per minute, and one depicting a scenario in which a popular author releases a new story, causing a wave of readers to visit the application. In the high-load scenario, we simulated 230 concurrent users and achieved approximately 1,900 requests per minute. You can find the .jmx test plans [here](./load-testing/test-plans/)
+
+### Load Testing Results
+
+Throughout testing, we observed a 0% error rate in both scenarios, with no performance degradation and, surprisingly, an improvement in response times. During baseline testing, a P95 response time of 15 ms was recorded, while our high-load scenario recorded a P95 of 5 ms, despite a nearly tenfold increase in requests per minute, all while throughput stayed consistent.
+
+This response time improvement may be attributed to repeated requests for the same popular story, potentially allowing database caching to serve these requests faster. Additionally, the higher proportion of read operations compared to write operations may have contributed to lower overall response times. However, these results do not necessarily mean that the application's response times improve under higher load.
+You can view the results [here](./load-testing/results/) by opening the index.html files in each report folder in your local browser.
+
+Based on these results, we can conclude that our application successfully met the course baseline and demonstrated its ability to handle a significant, product-specific increase in traffic. The functionality and business logic of our application did not appear to be a bottleneck under the tested workloads. However, real-world network latency, remote database connections, and cloud storage performance may introduce additional bottlenecks that could not be observed in our local testing environment.
