@@ -235,6 +235,12 @@ describe('TutorialPopup', () => {
       expect(selected()).toEqual(['Flag']);
     });
 
+    it('links to the example story in a new tab', () => {
+      const link = fixture.nativeElement.querySelector('.example-note a');
+      expect(link.textContent.trim()).toBe('Read the example story');
+      expect(link.getAttribute('target')).toBe('_blank');
+    });
+
     it('shows the text that goes with the picture being shown', async () => {
       const firstPicture = 0;
       const secondPicture = 1;

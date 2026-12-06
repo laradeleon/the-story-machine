@@ -115,14 +115,17 @@
     </button>
   </div>
 
-  <div class="modal-actions">
-    <a
-      href="https://github.com/laradeleon/the-story-machine/blob/develop/docs/example_story_to_json_sprint1.md"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Example
-    </a>
+  <!-- a tip linking to a whole story written out, with Close on the right -->
+  <div class="modal-actions tutorial-actions">
+    <p class="example-note">
+      Want to see a whole story written out?
+      <a
+        href="https://github.com/laradeleon/the-story-machine/blob/develop/docs/example_story_to_json_sprint1.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Read the example story</a
+      >
+    </p>
     <button type="button" class="cancel-button" (click)="modal.close()">Close</button>
   </div>
 </dialog>

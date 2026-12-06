@@ -48,6 +48,24 @@
   justify-content: center;
 }
 
+/* the link to the example story and also the Close button */
+.tutorial-actions {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px; /* room under the arrows */
+  padding: 0 32px 32px;
+}
+
+.example-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.example-note a {
+  color: var(--color-accent);
+}
+
 .primary-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
