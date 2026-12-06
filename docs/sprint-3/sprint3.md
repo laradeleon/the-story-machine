@@ -74,7 +74,59 @@ Our lexer and parser handle scripts written by any author so they seemed like th
 
 ## Deployment / CD
 
-[TODO]
+### Live site
+
+**<https://comp4350-frontend.proudmoss-9dbb54ec.westus.azurecontainerapps.io/>**
+
+You can read published stories without an account. If you want to write stories, save drafts, publish stories or comment on other stories, you will have to **Sign in** or create an account. You can also use this test account:
+
+- **Email**: 4350grader@example.com
+
+- **Username**: grader
+
+### How it's hosted
+
+Both the frontend and backend run on **Azure Container Apps** and each has its own container app:
+
+| Part     | Container app       | Repository                                                                          |
+| -------- | ------------------- | ----------------------------------------------------------------------------------- |
+| Frontend | `comp4350-frontend` | [the-story-machine](https://github.com/laradeleon/the-story-machine)                |
+| Backend  | `comp4350-api`      | [the-story-machine-backend](https://github.com/nifemi-cd/the-story-machine-backend) |
+
+The frontend's container runs nginx, which serves the built Angular app and passes every `/api/` request on to the backend ([`nginx.conf`](https://github.com/laradeleon/the-story-machine/blob/main/nginx.conf)). The app only ever calls `/api/...` on its own address so it doesn't need the backend's URL built into it.
+
+The live site is built from our own [`Dockerfile`](https://github.com/laradeleon/the-story-machine/blob/main/Dockerfile), but its images go to our Azure Container Registry, not DockerHub. DockerHub is covered in [Docker / DockerHub](#docker--dockerhub).
+
+### Continuous delivery
+
+Both repositories deploy the same way:
+
+- **Frontend:** [`ci.yml`](https://github.com/laradeleon/the-story-machine/blob/main/.github/workflows/ci.yml), [`cd.yml`](https://github.com/laradeleon/the-story-machine/blob/main/.github/workflows/cd.yml)
+- **Backend:** [`ci.yml`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/.github/workflows/ci.yml), [`cd.yml`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/.github/workflows/cd.yml)
+
+1. A pull request is merged into `main`
+2. CI runs on the new commit
+3. CD starts only after CI finishes, and only deploys if CI passed
+   - If CI fails, nothing is deployed and the live site stays on the last version that passed.
+4. CD builds a Docker image of the exact commit CI tested, tags it with that commit's ID and pushes it to our Azure Container Registry
+5. The container app switches to the new image
+6. A smoke test checks that the live site answers
+   - On the frontend, it loads the home page, opens a story page directly and makes sure `/api` requests reach the backend
+   - If the check fails, the deploy run fails so we know straight away
+
+A deploy can also be started by hand from **Actions -> CD -> Run workflow**.
+
+The full steps are in [Getting Started: Deployment (CD)](../getting-started.md#deployment-cd).
+
+### Secrets and configuration
+
+No passwords, keys or connection strings are committed to either repository or built into an image.
+
+- **Deploying:** GitHub Actions logs in to Azure with OpenID Connect (OIDC). GitHub gives each run a token that Azure trusts, so we don't store an Azure password anywhere. The only values we store are the client, tenant and subscription IDs, which are kept as GitHub Actions secrets (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`).
+- **Frontend:** the frontend has no secrets. Its only setting is the backend address in `nginx.conf`, which is public anyway.
+- **Backend:** the backend reads its settings from environment variables: `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER`, `PASSWORD_RESET_URL`, `PORT` and `LOG_LEVEL`. On the live site these are set on the `comp4350-api` container app in Azure. For local development, they go in a `.env` file. The backend's [README](https://github.com/nifemi-cd/the-story-machine-backend#readme) lists what each one does.
+
+After the Sprint 2 feedback about the MongoDB password in the backend's git history, we changed that password (see [Feedback & Reflection](#feedback--reflection)).
 
 ## Final Documentation
 
