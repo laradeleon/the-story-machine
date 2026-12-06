@@ -33,4 +33,16 @@ export const AUTH_MESSAGES = {
   // in sign in form when the account was made but signing in straight after didnt work for whatever reason
   accountCreatedSignIn:
     "Your account was created but we couldn't sign you in. Enter your password to sign in.",
+
+  // the forgot password form
+  forgotPasswordIntro:
+    "Enter your account's email and we'll send you a link to choose a new password.",
+  // the same whether the email has an account or not, so nobody can use it to check who's signed up
+  resetLinkSent:
+    "If an account uses that email, we've sent it a link to reset your password. The link works for 30 minutes.",
+
+  // the reset password page
+  resetLinkInvalid:
+    'This reset link has expired or was already used. Ask for a new link and use the newest email.',
+  passwordResetDone: 'Your password has been changed. Sign in with your new password.',
 } as const;

@@ -120,6 +120,55 @@ describe('AuthService', () => {
     });
   });
 
+  describe('password reset', () => {
+    const token = 'a'.repeat(64);
+
+    it('should ask the backend to email a reset link', async () => {
+      const done = service.forgotPassword('ada@example.com');
+
+      const request = httpMock.expectOne('/api/v1/auth/forgot-password');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ email: 'ada@example.com' });
+      request.flush({ success: true, message: 'sent', data: null });
+
+      await done;
+    });
+
+    it('should send the token and new password, then sign this browser out', async () => {
+      const signIn = service.login('ada@example.com', 'Secret1!');
+      httpMock.expectOne('/api/v1/auth/login').flush(loginResponse);
+      await signIn;
+
+      const done = service.resetPassword(token, 'NewSecret1!');
+      const request = httpMock.expectOne('/api/v1/auth/reset-password');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ token, password: 'NewSecret1!' });
+      request.flush({ success: true, message: 'Password has been reset', data: null });
+      await done;
+
+      // the backend made the old login token stop working, so it's forgotten
+      expect(getToken()).toBeNull();
+      expect(service.isSignedIn()).toBe(false);
+    });
+
+    it('should stay signed in if the reset fails', async () => {
+      const signIn = service.login('ada@example.com', 'Secret1!');
+      httpMock.expectOne('/api/v1/auth/login').flush(loginResponse);
+      await signIn;
+
+      const done = service.resetPassword(token, 'NewSecret1!');
+      httpMock
+        .expectOne('/api/v1/auth/reset-password')
+        .flush(
+          { success: false, message: 'Reset link is invalid or has expired' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+
+      await expect(done).rejects.toBeInstanceOf(HttpErrorResponse);
+      expect(service.isSignedIn()).toBe(true);
+    });
+  });
+
   describe('loadCurrentUser (when the app starts)', () => {
     it('should not ask the backend when there is no saved token', async () => {
       await service.loadCurrentUser();
