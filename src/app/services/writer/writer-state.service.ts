@@ -1,22 +1,28 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { CharacterResponse } from '../../../models/api';
-import { AssetRef } from '../../../models/asset';
 import { Draft } from '../../../models/draft';
 import { SavedStory } from '../../../models/saved-story';
-import { Character } from '../../../models/story';
+import { Background, Character } from '../../../models/story';
 import { StoryMetadata } from '../../../models/story-metadata';
+import {
+  backgroundUrlsOf,
+  findBackground,
+  fromSavedBackgrounds,
+  removeBackground,
+  updateBackground,
+} from '../../rules/backgrounds-rules';
 import {
   findEmotion,
   fromCharacterResponses,
-  imagesOf,
+  fromSavedCharacters,
+  imageUrlsOf,
   placementFields,
   removeCharacter,
   removeEmotion,
-  setImageUrl,
   updateEmotion,
 } from '../../rules/characters-rules';
 import { defaultPlacement } from '../../rules/placement';
-import { AssetService } from './asset.service';
+import { StoryService } from '../stories/story.service';
 import { loadDraft, saveDraft } from '../shared/saved-values';
 
 // ms to wait after the last change before saving, so a burst of changes is one save
@@ -26,15 +32,25 @@ function emptyMetadata(): StoryMetadata {
   return { title: '', genres: [], description: '' };
 }
 
+// a just-uploaded picture's fields, centred at 100%
+function newPicture(url: string) {
+  return { image_url: url, ...placementFields(defaultPlacement) };
+}
+
 // the writer's work on the open story, autosaved to IndexedDB as one draft per story
 @Injectable({ providedIn: 'root' })
 export class WriterStateService {
-  private assets = inject(AssetService);
+  private stories = inject(StoryService);
 
   storyId = signal(''); // the backend's id for the open story, '' until openStory() runs
   script = signal<string | null>(null); // the editor text
   metadata = signal<StoryMetadata>(emptyMetadata());
   characters = signal<Character[]>([]);
+  backgrounds = signal<Background[]>([]);
+  // uploaded pictures the story stopped using, deleted from Azure on the next Save Draft or Publish
+  removedUrls = signal<string[]>([]);
+  // ids of the emotions and backgrounds whose picture is being uploaded
+  uploading = signal<ReadonlySet<string>>(new Set());
 
   // false until openStory() has loaded the draft, so the empty starting values aren't saved over it
   private opened = false;
@@ -51,6 +67,8 @@ export class WriterStateService {
     script: this.script(),
     metadata: this.metadata(),
     characters: this.characters(),
+    backgrounds: this.backgrounds(),
+    removed_urls: this.removedUrls(),
   }));
 
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -85,90 +103,101 @@ export class WriterStateService {
     }
 
     let saved: Draft | null = null;
-    let loaded = true;
     try {
       saved = await loadDraft(storyId);
     } catch {
-      loaded = false;
+      // opens empty, like a story with no draft
     }
     this.storyId.set(storyId);
     this.draftUpdatedAt = saved?.updated_at ?? null;
     this.script.set(saved?.script ?? null);
     this.metadata.set(saved?.metadata ?? emptyMetadata());
-    this.characters.set(saved?.characters ?? []);
-    // null if the draft couldn't be read, so no picture is thrown away as unused
-    const used = loaded
-      ? new Set(imagesOf(this.characters()).map((image) => image.asset_id))
-      : null;
-    await this.assets.restore(storyId, used);
+    this.characters.set(fromSavedCharacters(saved?.characters ?? []));
+    this.backgrounds.set(fromSavedBackgrounds(saved?.backgrounds ?? []));
+    this.removedUrls.set(saved?.removed_urls ?? []);
     this.lastSaved = this.draft();
     this.opened = true;
   }
 
-  // removes a character and throws away its pictures
+  // removes a character and queues its pictures for deletion
   removeCharacter(id: string) {
     const removed = this.characters().find((c) => c.id === id);
     this.characters.update((characters) => removeCharacter(characters, id));
-    void this.saveThenForget(...imagesOf(removed ? [removed] : []));
+    this.queueDeletion(...imageUrlsOf(removed ? [removed] : []));
   }
 
-  // removes an emotion and throws away its picture
+  // removes an emotion and queues its picture for deletion
   removeEmotion(characterId: string, emotionId: string) {
-    this.changeEmotionAndForgetImage(characterId, emotionId, (characters) =>
+    this.changeEmotionAndQueueImage(characterId, emotionId, (characters) =>
       removeEmotion(characters, characterId, emotionId),
     );
   }
 
-  // throws away an emotion's picture, keeping the emotion
+  // takes away an emotion's picture, keeping the emotion
   removeEmotionImage(characterId: string, emotionId: string) {
-    this.changeEmotionAndForgetImage(characterId, emotionId, (characters) =>
-      updateEmotion(characters, characterId, emotionId, (e) => ({ ...e, image: null })),
+    this.changeEmotionAndQueueImage(characterId, emotionId, (characters) =>
+      updateEmotion(characters, characterId, emotionId, (e) => ({ ...e, image_url: null })),
     );
   }
 
-  // puts a new picture on an emotion, unless the story changed or the emotion is gone (gives back false)
-  async setEmotionImage(
+  // uploads a picture and puts it on an emotion, queueing the old one for deletion. gives back false if
+  // that emotion is already uploading, or the story changed or the emotion went during the upload.
+  // throws if the upload fails
+  setEmotionImage(
     storyId: string,
     characterId: string,
     emotionId: string,
     picture: Blob,
   ): Promise<boolean> {
-    if (this.storyId() !== storyId) {
-      return false;
-    }
-    const image = await this.assets.add(storyId, picture);
-    // checked again, the writer may have switched stories while it was stored
-    const emotion = findEmotion(this.characters(), characterId, emotionId);
-    if (this.storyId() !== storyId || !emotion) {
-      await this.assets.forget(image.asset_id);
-      return false;
-    }
-
-    this.characters.update((characters) =>
-      updateEmotion(characters, characterId, emotionId, (e) => ({
-        ...e,
-        image,
-        ...placementFields(defaultPlacement),
-      })),
-    );
-    await this.saveThenForget(emotion.image);
-    return true;
+    return this.uploadPicture(storyId, emotionId, picture, (url) => {
+      const emotion = findEmotion(this.characters(), characterId, emotionId);
+      if (!emotion) {
+        return false;
+      }
+      this.characters.update((characters) =>
+        updateEmotion(characters, characterId, emotionId, (e) => ({ ...e, ...newPicture(url) })),
+      );
+      this.queueDeletion(emotion.image_url);
+      return true;
+    });
   }
 
-  // swaps a local picture for its Azure url, dropping the local copy only once that's saved
-  async assetUploaded(assetId: string, url: string) {
-    if (!imagesOf(this.characters()).some((image) => image.asset_id === assetId)) {
-      return;
-    }
-    this.characters.update((characters) => setImageUrl(characters, assetId, url));
-    if (await this.saveNow()) {
-      await this.assets.forget(assetId);
-    }
+  // removes a background and queues its picture for deletion
+  removeBackground(id: string) {
+    const removed = findBackground(this.backgrounds(), id);
+    this.backgrounds.update((backgrounds) => removeBackground(backgrounds, id));
+    this.queueDeletion(removed?.image_url);
+  }
+
+  // takes away a background's picture, keeping the background
+  removeBackgroundImage(id: string) {
+    const removed = findBackground(this.backgrounds(), id);
+    this.backgrounds.update((backgrounds) =>
+      updateBackground(backgrounds, id, (b) => ({ ...b, image_url: null })),
+    );
+    this.queueDeletion(removed?.image_url);
+  }
+
+  // setEmotionImage for a background
+  setBackgroundImage(storyId: string, backgroundId: string, picture: Blob): Promise<boolean> {
+    return this.uploadPicture(storyId, backgroundId, picture, (url) => {
+      const background = findBackground(this.backgrounds(), backgroundId);
+      if (!background) {
+        return false;
+      }
+      this.backgrounds.update((backgrounds) =>
+        updateBackground(backgrounds, backgroundId, (b) => ({ ...b, ...newPicture(url) })),
+      );
+      this.queueDeletion(background.image_url);
+      return true;
+    });
   }
 
   // replaces the characters with ones from the backend, keeping pictures of any with the same names
   setCharacters(characters: CharacterResponse[]) {
+    const before = imageUrlsOf(this.characters());
     this.characters.set(fromCharacterResponses(characters, this.characters()));
+    this.queueDeletion(...before);
   }
 
   // opens a saved story, using the backend's script, metadata and characters unless the local
@@ -209,30 +238,77 @@ export class WriterStateService {
     }
   }
 
-  // applies a change that takes away an emotion's picture, then throws that picture away
-  private changeEmotionAndForgetImage(
+  // applies a change that takes away an emotion's picture, then queues that picture for deletion
+  private changeEmotionAndQueueImage(
     characterId: string,
     emotionId: string,
     change: (characters: Character[]) => Character[],
   ) {
     const removed = findEmotion(this.characters(), characterId, emotionId);
     this.characters.update(change);
-    void this.saveThenForget(removed?.image);
+    this.queueDeletion(removed?.image_url);
   }
 
-  // saves first so the draft never points at a deleted picture. if the save fails they're kept, restore() clears them later
-  private async saveThenForget(...images: (AssetRef | null | undefined)[]) {
-    if (await this.saveNow()) {
-      this.forget(...images);
+  // uploads a picture while id (an emotion's or background's) is marked uploading, then gives its url to
+  // place, which puts it in the story and gives back false if what it was for has gone. gives back false
+  // if id is already uploading, or the story changed or place couldn't use it. throws if the upload fails
+  private async uploadPicture(
+    storyId: string,
+    id: string,
+    picture: Blob,
+    place: (url: string) => boolean,
+  ): Promise<boolean> {
+    if (this.storyId() !== storyId || this.uploading().has(id)) {
+      return false;
     }
-  }
-
-  // throws away pictures, skipping missing ones. not waited for
-  private forget(...images: (AssetRef | null | undefined)[]) {
-    for (const image of images) {
-      if (image) {
-        void this.assets.forget(image.asset_id);
+    this.setUploading(id, true);
+    try {
+      const url = await this.stories.uploadAsset(storyId, picture);
+      // checked again, the writer may have switched stories or removed what it was for meanwhile
+      if (this.storyId() !== storyId || !place(url)) {
+        // nothing uses it, so don't leave it in Azure
+        void this.stories.deleteAsset(storyId, url).catch(() => undefined);
+        return false;
       }
+      // saved straight away, so a reload can't lose the only record of the uploaded picture
+      await this.saveIfStory();
+      return true;
+    } finally {
+      this.setUploading(id, false);
     }
+  }
+
+  // queues pictures to delete on the next Save Draft or Publish, skipping any the characters or
+  // backgrounds still use. not deleted straight away, since the backend may still use them until then.
+  // saved straight away, so the draft on disk never points at a picture Save Draft has deleted
+  private queueDeletion(...urls: (string | null | undefined)[]) {
+    const used = new Set([
+      ...imageUrlsOf(this.characters()),
+      ...backgroundUrlsOf(this.backgrounds()),
+    ]);
+    const unused = urls.filter((url): url is string => !!url && !used.has(url));
+    if (unused.length > 0) {
+      this.removedUrls.update((queued) => [...new Set([...queued, ...unused])]);
+      void this.saveIfStory();
+    }
+  }
+
+  // saves now unless no story has been opened yet, which would save a draft with no story id
+  private async saveIfStory() {
+    if (this.storyId()) {
+      await this.saveNow();
+    }
+  }
+
+  private setUploading(emotionId: string, uploading: boolean) {
+    this.uploading.update((ids) => {
+      const next = new Set(ids);
+      if (uploading) {
+        next.add(emotionId);
+      } else {
+        next.delete(emotionId);
+      }
+      return next;
+    });
   }
 }

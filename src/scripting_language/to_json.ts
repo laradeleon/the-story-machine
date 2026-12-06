@@ -8,13 +8,19 @@ const errors = new ErrorMessageManager();
 // ---------- Main function ----------
 
 // characterNames are the story's characters (from the Characters popup). every dialogue speaker
-// has to be one of them exactly as written, the backend turns the chapter away otherwise
+// has to be one of them exactly as written, the backend turns the chapter away otherwise.
+// backgroundNames are the Backgrounds popup's names, matched like the reader does (case and
+// surrounding spaces ignored). left out, background lines aren't checked
 export function toJSON(
   story: StoryNode,
   info: StoryInfo,
   characterNames: readonly string[],
+  backgroundNames?: readonly string[],
 ): StoryJSON {
   const characters = new Set(characterNames);
+  // matching key -> the name as the backend saves it (trimmed)
+  const backgrounds =
+    backgroundNames && new Map(backgroundNames.map((name) => [backgroundKey(name), name.trim()]));
 
   // TODO step 1: work out which line_id each flag points to (see findFlags)
   // why first? a choice can jump to a flag further down the story
@@ -48,20 +54,23 @@ export function toJSON(
         });
         break;
 
-      case 'DialogueNode':
+      case 'DialogueNode': {
         if (!characters.has(node.speaker)) {
           throw errors.formatError(ErrorKind.CharacterDoesNotExist, node.lineNumber, node.speaker);
         }
+
+        // null when the line names no emotion: the reader keeps what the speaker showed last on its path
         result.story.lines.push({
           line_id: result.story.lines.length,
           dialogue: {
             name: node.speaker,
-            portrait: 'default',
+            portrait: node.emotion,
             text: toText(node.text),
             text_color: null,
           },
         });
         break;
+      }
 
       case 'EndNode':
         result.story.lines.push({
@@ -87,6 +96,53 @@ export function toJSON(
           goto_line: resolveFlag(flags, node.destination, node.lineNumber),
         });
         break;
+
+      case 'BackgroundNode': {
+        // the popup's spelling of the name, since the backend matches it exactly
+        const name = backgrounds
+          ? backgrounds.get(backgroundKey(node.background))
+          : node.background;
+        if (name === undefined) {
+          throw errors.formatError(
+            ErrorKind.BackgroundDoesNotExist,
+            node.lineNumber,
+            node.background,
+          );
+        }
+        result.story.lines.push({
+          line_id: result.story.lines.length,
+          background: name,
+        });
+        break;
+      }
+
+      case 'EnterNode':
+        if (!characters.has(node.character)) {
+          throw errors.formatError(
+            ErrorKind.CharacterDoesNotExist,
+            node.lineNumber,
+            node.character,
+          );
+        }
+        result.story.lines.push({
+          line_id: result.story.lines.length,
+          enter: node.character,
+        });
+        break;
+
+      case 'ExitNode':
+        if (!characters.has(node.character)) {
+          throw errors.formatError(
+            ErrorKind.CharacterDoesNotExist,
+            node.lineNumber,
+            node.character,
+          );
+        }
+        result.story.lines.push({
+          line_id: result.story.lines.length,
+          exit: node.character,
+        });
+        break;
     }
   }
 
@@ -98,6 +154,11 @@ export function toJSON(
 // every name that speaks in the script, e.g. so tests and examples can allow all of them
 export function speakersOf(story: StoryNode): string[] {
   return story.body.flatMap((node) => (node.kind === 'DialogueNode' ? [node.speaker] : []));
+}
+
+//a background name as the reader matches it (nameKey in characters-rules)
+function backgroundKey(name: string): string {
+  return name.trim().toLowerCase();
 }
 
 //returns flag name -> line_id of the line right after the flag

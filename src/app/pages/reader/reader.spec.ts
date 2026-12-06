@@ -301,6 +301,494 @@ describe('Reader', () => {
     });
   });
 
+  describe('portraits', () => {
+    // Dave's only picture is "calm", so his "default" lines show it. the Lion has none
+    const withPortraits: Chapter = {
+      ...mockChapter,
+      characters: [
+        {
+          id: 'dave',
+          name: 'Dave',
+          description: '',
+          emotions: [
+            {
+              id: 'e1',
+              emotion: 'calm',
+              image_url: 'https://example.com/calm.webp',
+              portrait_x: 0,
+              portrait_y: 0,
+              zoom: 100,
+            },
+          ],
+        },
+        { id: 'lion', name: 'Lion', description: '', emotions: [] },
+      ],
+    };
+
+    function portrait() {
+      return compiled.querySelector<HTMLImageElement>('img.portrait');
+    }
+
+    it('should show the speaker portrait with their dialogue', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage(); // line 0
+      await clickPage(); // line 1, Dave
+      expect(portrait()?.getAttribute('src')).toBe('https://example.com/calm.webp');
+      expect(portrait()?.alt).toBe('Dave');
+    });
+
+    it('should not show a portrait for prose', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage(); // line 0
+      expect(portrait()).toBeNull();
+    });
+
+    it('should show the portrait of the line before a choice', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage();
+      await clickPage();
+      await clickPage(); // the choice on line 2
+      expect(portrait()?.getAttribute('src')).toBe('https://example.com/calm.webp');
+    });
+
+    it('should keep earlier speakers on screen, greyed out, while someone else talks', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage();
+      await clickPage();
+      await clickPage();
+      await pickChoice('Open the door'); // line 3
+      await clickPage(); // goto to line 8, the Lion, who has no picture
+      expect(compiled.querySelector('.speaker-name')?.textContent).toContain('Lion');
+      // only Dave has a picture, and he isn't the one talking
+      expect(compiled.querySelectorAll('img.portrait').length).toBe(1);
+      expect(portrait()?.alt).toBe('Dave');
+      expect(portrait()?.classList).toContain('greyed');
+    });
+
+    it('should not grey out anyone during prose', async () => {
+      await createReader(async () => withPortraits);
+      await fixture.whenStable();
+      await clickPage();
+      await clickPage();
+      await clickPage();
+      await pickChoice('Open the door'); // line 3 is prose, Dave is still on screen
+      expect(portrait()?.alt).toBe('Dave');
+      expect(portrait()?.classList).not.toContain('greyed');
+    });
+
+    it('should not show a portrait when the chapter has no characters', async () => {
+      await createReader(async () => mockChapter);
+      await fixture.whenStable();
+      await clickPage();
+      await clickPage(); // Dave
+      expect(portrait()).toBeNull();
+    });
+
+    describe('emotions along the path read', () => {
+      const calmUrl = 'https://example.com/calm.webp';
+      const angryUrl = 'https://example.com/angry.webp';
+
+      // Dave's first picture is "calm", so it's his default
+      const moody = {
+        id: 'dave',
+        name: 'Dave',
+        description: '',
+        emotions: [
+          {
+            id: 'e1',
+            emotion: 'calm',
+            image_url: calmUrl,
+            portrait_x: 0,
+            portrait_y: 0,
+            zoom: 100,
+          },
+          {
+            id: 'e2',
+            emotion: 'angry',
+            image_url: angryUrl,
+            portrait_x: 0,
+            portrait_y: 0,
+            zoom: 100,
+          },
+        ],
+      };
+
+      function say(
+        lineId: number,
+        portrait: string | null,
+        text: string,
+      ): Chapter['lines'][number] {
+        return {
+          line_id: lineId,
+          dialogue: { name: 'Dave', portrait, text: { words: text.split(' ') }, text_color: null },
+        };
+      }
+
+      const branches: Chapter = {
+        title: 'Branches',
+        characters: [moody],
+        lines: [
+          {
+            line_id: 0,
+            choice: [
+              { goto_line: 1, option_body: 'Shout', condition: null },
+              { goto_line: 4, option_body: 'Wave', condition: null },
+            ],
+          },
+          say(1, 'angry', 'Go away.'),
+          say(2, null, 'I mean it.'),
+          { line_id: 3, end: true },
+          say(4, null, 'Hi.'),
+          { line_id: 5, end: true },
+        ],
+      };
+
+      it('should keep showing an emotion until a line names a new one', async () => {
+        await createReader(async () => branches);
+        await fixture.whenStable();
+        await clickPage(); // the choice
+        await pickChoice('Shout'); // line 1, angry
+        expect(portrait()?.getAttribute('src')).toBe(angryUrl);
+        await clickPage(); // line 2 names no emotion
+        expect(portrait()?.getAttribute('src')).toBe(angryUrl);
+      });
+
+      it("should not show an emotion from a branch the reader didn't take", async () => {
+        await createReader(async () => branches);
+        await fixture.whenStable();
+        await clickPage(); // the choice
+        await pickChoice('Wave'); // line 4, after the angry branch in the script
+        expect(portrait()?.getAttribute('src')).toBe(calmUrl);
+      });
+    });
+  });
+
+  describe('enter, exit and background lines', () => {
+    const dave = withPicture('Dave', 'https://example.com/dave.webp');
+    const cindy = withPicture('Cindy', 'https://example.com/cindy.webp');
+
+    // a character whose only emotion has a picture
+    function withPicture(name: string, url: string) {
+      return {
+        id: name,
+        name,
+        description: '',
+        emotions: [
+          {
+            id: `${name}-e`,
+            emotion: 'default',
+            image_url: url,
+            portrait_x: 0,
+            portrait_y: 0,
+            zoom: 100,
+          },
+        ],
+      };
+    }
+
+    function prose(lineId: number, text: string): Chapter['lines'][number] {
+      return { line_id: lineId, prose: { text: { words: text.split(' ') }, text_color: null } };
+    }
+
+    function portraitNames() {
+      return Array.from(compiled.querySelectorAll<HTMLImageElement>('img.portrait')).map(
+        (img) => img.alt,
+      );
+    }
+
+    const scene: Chapter = {
+      title: 'Scene',
+      characters: [dave, cindy],
+      lines: [
+        { line_id: 0, background: 'cabin.jpg' },
+        { line_id: 1, enter: 'Dave' },
+        { line_id: 2, enter: 'Cindy' },
+        prose(3, 'They sit down.'),
+        { line_id: 4, exit: 'Dave' },
+        prose(5, 'Cindy is alone.'),
+        { line_id: 6, end: true },
+      ],
+    };
+
+    it('should step over them to the next line that is shown, not end the story', async () => {
+      await createReader(async () => scene);
+      await fixture.whenStable();
+      await clickPage(); // background, enter, enter, then the prose on line 3
+      expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('They sit down.');
+    });
+
+    it('should bring characters on with enter and take them off with exit', async () => {
+      await createReader(async () => scene);
+      await fixture.whenStable();
+      await clickPage(); // line 3
+      expect(portraitNames()).toEqual(['Dave', 'Cindy']);
+      await clickPage(); // Dave exits, line 5
+      expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('Cindy is alone.');
+      expect(portraitNames()).toEqual(['Cindy']);
+    });
+
+    it('should show the line before an enter above a choice', async () => {
+      await createReader(async () => ({
+        title: 'Choice after enter',
+        characters: [dave],
+        lines: [
+          prose(0, 'Someone knocks.'),
+          { line_id: 1, enter: 'Dave' },
+          { line_id: 2, choice: [{ goto_line: 3, option_body: 'Let him in', condition: null }] },
+          { line_id: 3, end: true },
+        ],
+      }));
+      await fixture.whenStable();
+      await clickPage(); // line 0
+      await clickPage(); // Dave enters, then the choice
+      expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('Someone knocks.');
+      expect(portraitNames()).toEqual(['Dave']);
+    });
+
+    it('should put back who was on screen when reopening a saved place, not replay the lines', async () => {
+      localStorage.clear();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([{ path: 'read/:storyId', component: Reader }]),
+          {
+            provide: StoryService,
+            useValue: { getChapter: () => resource({ loader: async () => scene }) },
+          },
+        ],
+      });
+      // the reader left off on line 5 with Dave and Cindy on screen, e.g. a choice jumped past
+      // Dave's exit on line 4. replaying the lines would wrongly take him off
+      TestBed.inject(ReadingProgressService).save('s1', {
+        chapterIndex: 0,
+        lineId: 5,
+        onScreen: [
+          { name: 'Dave', portrait: 'default' },
+          { name: 'Cindy', portrait: 'default' },
+        ],
+        speaker: 'Cindy',
+      });
+      const harness = await RouterTestingHarness.create('/read/s1');
+      await harness.fixture.whenStable();
+      compiled = harness.routeNativeElement as HTMLElement;
+
+      expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('Cindy is alone.');
+      expect(portraitNames()).toEqual(['Dave', 'Cindy']);
+      // Cindy was the one talking, so Dave is greyed out
+      const greyed = Array.from(compiled.querySelectorAll('img.portrait.greyed')).map(
+        (img) => (img as HTMLImageElement).alt,
+      );
+      expect(greyed).toEqual(['Dave']);
+      localStorage.clear();
+    });
+
+    describe('backgrounds', () => {
+      const cabinUrl = 'https://example.com/cabin.webp';
+      const forestUrl = 'https://example.com/forest.webp';
+
+      // a background named name with a picture at url, moved and zoomed
+      function withBackground(name: string, url: string | null) {
+        return {
+          id: name,
+          background: name,
+          image_url: url,
+          portrait_x: 10,
+          portrait_y: -5,
+          zoom: 150,
+        };
+      }
+
+      // the scene above, with the backgrounds its lines can name and a second background line
+      const withBackgrounds: Chapter = {
+        ...scene,
+        backgrounds: [withBackground('cabin.jpg', cabinUrl), withBackground('Forest', forestUrl)],
+        lines: [
+          ...scene.lines.slice(0, 4),
+          { line_id: 4, background: 'forest' },
+          ...scene.lines.slice(5),
+        ],
+      };
+
+      function backgroundPicture() {
+        return compiled.querySelector<HTMLImageElement>('.scene-background img');
+      }
+
+      it('should show no background on the title page', async () => {
+        await createReader(async () => withBackgrounds);
+        await fixture.whenStable();
+        expect(backgroundPicture()).toBeNull();
+      });
+
+      it('should show the picture a background line names, placed like in the editor', async () => {
+        await createReader(async () => withBackgrounds);
+        await fixture.whenStable();
+        await clickPage(); // the background line, then line 3
+
+        const picture = backgroundPicture()!;
+        expect(picture.getAttribute('src')).toBe(cabinUrl);
+        expect(picture.style.left).toBe('calc(60%)');
+        expect(picture.style.top).toBe('calc(45%)');
+        expect(picture.style.transform).toContain('scale(1.5)');
+      });
+
+      it('should change to the next background line, matching its name ignoring case', async () => {
+        await createReader(async () => withBackgrounds);
+        await fixture.whenStable();
+        await clickPage(); // line 3
+        await clickPage(); // the forest line, then line 5
+
+        expect(backgroundPicture()!.getAttribute('src')).toBe(forestUrl);
+      });
+
+      it('should show no background for a name the story has no picture for', async () => {
+        await createReader(async () => ({
+          ...withBackgrounds,
+          backgrounds: [withBackground('cabin.jpg', null)],
+        }));
+        await fixture.whenStable();
+        await clickPage();
+
+        expect(backgroundPicture()).toBeNull();
+        expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('They sit down.');
+      });
+
+      it('should put back the background when reopening a saved place', async () => {
+        localStorage.clear();
+        TestBed.configureTestingModule({
+          providers: [
+            provideRouter([{ path: 'read/:storyId', component: Reader }]),
+            {
+              provide: StoryService,
+              useValue: { getChapter: () => resource({ loader: async () => withBackgrounds }) },
+            },
+          ],
+        });
+        const progress = TestBed.inject(ReadingProgressService);
+        progress.save('s1', { chapterIndex: 0, lineId: 3, background: 'Forest' });
+        const harness = await RouterTestingHarness.create('/read/s1');
+        await harness.fixture.whenStable();
+        compiled = harness.routeNativeElement as HTMLElement;
+
+        expect(backgroundPicture()!.getAttribute('src')).toBe(forestUrl);
+        expect(progress.get('s1')?.background).toBe('Forest');
+        localStorage.clear();
+      });
+    });
+
+    it('should move on from a saved place that is now an exit line, not end the story', async () => {
+      localStorage.clear();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([{ path: 'read/:storyId', component: Reader }]),
+          {
+            provide: StoryService,
+            useValue: { getChapter: () => resource({ loader: async () => scene }) },
+          },
+        ],
+      });
+      // e.g. the reader left on line 4 when it was prose, then the author put "exit Dave" there
+      const progress = TestBed.inject(ReadingProgressService);
+      progress.save('s1', {
+        chapterIndex: 0,
+        lineId: 4,
+        onScreen: [
+          { name: 'Dave', portrait: 'default' },
+          { name: 'Cindy', portrait: 'default' },
+        ],
+        speaker: null,
+      });
+      const harness = await RouterTestingHarness.create('/read/s1');
+      await harness.fixture.whenStable();
+      compiled = harness.routeNativeElement as HTMLElement;
+
+      expect(compiled.textContent).not.toContain('The End.');
+      expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('Cindy is alone.');
+      expect(portraitNames()).toEqual(['Cindy']); // the exit was played
+      expect(progress.get('s1')?.lineId).toBe(5); // and the progress kept, not cleared
+      localStorage.clear();
+    });
+
+    it('should move on from a saved place that is now an enter line, in a save without characters', async () => {
+      localStorage.clear();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([{ path: 'read/:storyId', component: Reader }]),
+          {
+            provide: StoryService,
+            useValue: { getChapter: () => resource({ loader: async () => scene }) },
+          },
+        ],
+      });
+      // progress saved before portraits has no onScreen
+      const progress = TestBed.inject(ReadingProgressService);
+      progress.save('s1', { chapterIndex: 0, lineId: 2 });
+      const harness = await RouterTestingHarness.create('/read/s1');
+      await harness.fixture.whenStable();
+      compiled = harness.routeNativeElement as HTMLElement;
+
+      expect(compiled.querySelector('.dialogue-box')?.textContent).toContain('They sit down.');
+      expect(portraitNames()).toEqual(['Cindy']);
+      expect(progress.get('s1')?.lineId).toBe(3);
+      localStorage.clear();
+    });
+
+    it('should put back the emotion of a character who comes on again after reopening', async () => {
+      localStorage.clear();
+      const moodyDave = {
+        ...dave,
+        emotions: [
+          ...dave.emotions,
+          {
+            id: 'Dave-angry',
+            emotion: 'angry',
+            image_url: 'https://example.com/dave-angry.webp',
+            portrait_x: 0,
+            portrait_y: 0,
+            zoom: 100,
+          },
+        ],
+      };
+      const reenter: Chapter = {
+        title: 'Re-enter',
+        characters: [moodyDave],
+        lines: [
+          prose(0, 'Dave is outside.'),
+          { line_id: 1, enter: 'Dave' },
+          prose(2, 'He is back.'),
+        ],
+      };
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([{ path: 'read/:storyId', component: Reader }]),
+          {
+            provide: StoryService,
+            useValue: { getChapter: () => resource({ loader: async () => reenter }) },
+          },
+        ],
+      });
+      // Dave was angry earlier on the reader's path, then went off
+      TestBed.inject(ReadingProgressService).save('s1', {
+        chapterIndex: 0,
+        lineId: 0,
+        onScreen: [],
+        speaker: null,
+        emotions: { dave: 'angry' },
+      });
+      const harness = await RouterTestingHarness.create('/read/s1');
+      await harness.fixture.whenStable();
+      compiled = harness.routeNativeElement as HTMLElement;
+
+      compiled.querySelector<HTMLButtonElement>('button.reader-page')?.click();
+      await harness.fixture.whenStable(); // Dave enters, line 2
+      const img = compiled.querySelector<HTMLImageElement>('img.portrait');
+      expect(img?.getAttribute('src')).toBe('https://example.com/dave-angry.webp');
+      localStorage.clear();
+    });
+  });
+
   // on a choice page, the line JUST BEFORE the choice is shown again above the options so they can get context
   // when that line is prose, it should show without a name and in the square prose box
   it('should show a prose line before a choice without a speaker name', async () => {
@@ -426,7 +914,15 @@ describe('Reader progress and exit', () => {
       await clickPage(); // line 0
       await clickPage(); // line 1
 
-      expect(progress.get('s1')).toEqual({ chapterIndex: 0, lineId: 1 });
+      // also who's on screen and talking: Dave talks on line 1, but this chapter has no
+      // pictures, so nobody takes a place on screen
+      expect(progress.get('s1')).toEqual({
+        chapterIndex: 0,
+        lineId: 1,
+        onScreen: [],
+        speaker: 'Dave',
+        emotions: { dave: 'default' },
+      });
     });
 
     // main functionality is to leave partway through, come back, and land on the same page
@@ -459,7 +955,14 @@ describe('Reader progress and exit', () => {
       expect(progress.get('s1')).toBeNull(); // on chapter 1's title page
 
       await clickPage(); // line 0
-      expect(progress.get('s1')).toEqual({ chapterIndex: 0, lineId: 0 });
+      // line 0 is prose, so nobody is on screen yet
+      expect(progress.get('s1')).toEqual({
+        chapterIndex: 0,
+        lineId: 0,
+        onScreen: [],
+        speaker: null,
+        emotions: {},
+      });
     });
 
     // once they've finished, there's nothing to resume, so opening it again starts from the beginning
@@ -632,7 +1135,8 @@ describe('Reader chapters', () => {
   it('should keep their place at the end of a chapter that has another one after it', async () => {
     await openStory();
     await finishFirstChapter();
-    expect(progress.get('s1')).toEqual({ chapterIndex: FIRST_CHAPTER_INDEX, lineId: 1 });
+    // toMatchObject, since who's on screen is saved too
+    expect(progress.get('s1')).toMatchObject({ chapterIndex: FIRST_CHAPTER_INDEX, lineId: 1 });
   });
 
   // the second chapter's title page is a an actual place they should be able to come back to, unlike the first one's
@@ -640,7 +1144,10 @@ describe('Reader chapters', () => {
     await openStory();
     await finishFirstChapter();
     await clickNextChapter();
-    expect(progress.get('s1')).toEqual({ chapterIndex: SECOND_CHAPTER_INDEX, lineId: null });
+    expect(progress.get('s1')).toMatchObject({
+      chapterIndex: SECOND_CHAPTER_INDEX,
+      lineId: null,
+    });
 
     await harness.navigateByUrl('/');
     await openStory();

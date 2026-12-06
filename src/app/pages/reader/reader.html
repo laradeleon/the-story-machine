@@ -22,6 +22,21 @@
     <a class="primary-button" routerLink="/">Back to stories</a>
   </div>
 } @else {
+  <!-- the picture from the last background line, behind everything else, placed like in the editor -->
+  @if (background(); as scene) {
+    <div class="scene-background" aria-hidden="true">
+      <div class="scene-frame">
+        <img
+          class="scene-picture"
+          draggable="false"
+          [src]="scene.url"
+          alt=""
+          [style]="scene.style"
+        />
+      </div>
+    </div>
+  }
+
   @let currentChapter = page();
   <!-- types are title, text, choice and end, check for each one -->
   <!-- chapter title -->
@@ -37,6 +52,8 @@
     <button type="button" class="reader-page text-page" (click)="nextLine()">
       <!-- same wrapper as choice screen so the name and box line up the same way on both -->
       <div class="reader-content">
+        <!-- everyone on screen, the speaker in colour -->
+        <app-portrait-stage [characters]="chapter()?.characters ?? []" />
         @if (currentChapter.speaker) {
           <p class="speaker-name">{{ currentChapter.speaker }}</p>
         }
@@ -53,6 +70,7 @@
     <!--not a button unlike the types above as buttons cant be inside buttons-->
     <div class="reader-page choice-page">
       <div class="reader-content">
+        <app-portrait-stage [characters]="chapter()?.characters ?? []" />
         <!-- the line before the choice is dialogue -->
         @if (currentChapter.prompt?.speaker) {
           <p class="speaker-name">{{ currentChapter.prompt?.speaker }}</p>

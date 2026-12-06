@@ -1,0 +1,188 @@
+/* the layout the Characters and Backgrounds popups share: columns side by side, each a shade of blue,
+   a list on the left and the selected item's picture on the right.
+   the border, shadow and blurred background come from dialog[appModal] in styles.css */
+.columns-dialog {
+  /* the blues, darkest first. each is used for more than one thing, so change them here */
+  --blue-darkest: #151a33; /* the list column */
+  --blue-medium-dark: #1f2748; /* the characters popup's middle column, and its selected character */
+  --blue-medium: #2c3666; /* the picture column */
+  --blue-deepest: #0d1020; /* the line between rows in the list, darker than the list */
+  --blue-line: #7b87c9; /* the dashed border of the picture upload area */
+  --blue-bright: #4b5bb0; /* brighter picture area for a screenshot, change back to --blue-medium-dark */
+}
+
+.columns-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 32px;
+}
+
+.columns-content h2 {
+  font-size: 1.75rem;
+}
+
+/* the note about pictures under the title, quieter than the warnings */
+.columns-note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* the columns always sit side by side, each popup sets how wide. each one fills the height and
+   scrolls only where marked */
+.columns {
+  display: grid;
+  /* as tall as the screen allows once the title and Close button fit, but never huge */
+  height: min(720px, calc(100dvh - 200px));
+  min-height: 320px;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+
+/* each column is a shade of blue, with no line between them.
+   --field-bg and --thumbnail-bg are picked up by the boxes and empty squares inside each column */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 0 16px 16px; /* no padding on the right, so lists reach the next column */
+}
+
+/* the list on the left. a selected row is the colour of the column next to it */
+.column-list {
+  background: var(--blue-darkest);
+  --row-line: var(--blue-deepest);
+}
+
+.column-list .column-top {
+  padding-right: 16px;
+}
+
+/* the selected item's name and picture, on the right */
+.column-picture {
+  background: var(--blue-medium);
+  padding-right: 16px;
+  overflow-y: auto; /* on a short screen the zoom, offsets and buttons scroll into view instead of being cut off */
+  --field-bg: var(--blue-medium-dark); /* the name box */
+  --image-area-bg: var(--blue-bright); /* the picture area; TEMPORARY, see --blue-bright above */
+}
+
+/* the editor fills the picture column below the name */
+.column-picture > app-image-editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* the message under the picture while it uploads (colour from .modal-warning) */
+.image-problem {
+  flex: none;
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+
+/* the part of a column that stays at the top while the list under it scrolls */
+.column-top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* a name box with a button beside it, lined up along the bottom of the box */
+.name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* min-width 0 lets the name box shrink, so a narrow column doesn't push the button out of sight */
+.name-row > .modal-field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* boxes fill their column instead of keeping the browser's default width */
+.columns .modal-field input,
+.columns .modal-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* a button under a list, full width like the add buttons */
+.column-bottom {
+  display: flex;
+  flex: none;
+}
+
+/* the list that scrolls on its own */
+.column-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.add-button {
+  width: 100%;
+}
+
+.column-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* a row. --row-line and --selected-bg come from the column the list is in */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-bottom: 2px solid var(--row-line, transparent);
+  border-radius: 0.5rem 0 0 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.item.selected {
+  background: var(--selected-bg);
+}
+
+.item-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.tag-warning {
+  background: rgba(229, 160, 13, 0.2);
+  color: #e5a00d;
+}

@@ -62,9 +62,9 @@ Portrait positions and text colour are always `null` for now. The backend doesn'
 
 ## 2. Entries in `lines`
 
-These are the kinds of entries that can be in `lines`: `dialogue`, `prose`, `choice`, `background`, `goto_line` and `end`.
+These are the kinds of entries that can be in `lines`: `dialogue`, `prose`, `choice`, `background`, `enter`, `exit`, `goto_line` and `end`.
 
-The scripting language can write all of them except `background`. The backend accepts `background` entries, but nothing makes them yet and the reader doesn't play them (see [section 3](#3-how-the-reader-plays-it)).
+The scripting language can write all of them and the reader plays all of them (see [section 3](#3-how-the-reader-plays-it)), but the backend may not accept `enter` and `exit` yet.
 
 Every entry also has a `line_id`: its position in `lines`, starting from 0. `goto_line` and `flags` point to these numbers, so you can always see where a jump goes.
 
@@ -82,14 +82,14 @@ Every entry also has a `line_id`: its position in `lines`, starting from 0. `got
 }
 ```
 
-`name` is a key into `characters`, and the backend turns a chapter away if the speaker isn't one of the story's characters. `portrait` is the name of one of that character's emotions. The scripting language doesn't have a way to pick an emotion yet, so it's always `"default"`.
+`name` is a key into `characters`, and the backend turns a chapter away if the speaker isn't one of the story's characters. `portrait` is the name of one of that character's emotions, picked in the script with `Dave is angry: "..."`. It's only set on the line that names the emotion, and is `null` on every other dialogue line. The reader keeps showing a character's last emotion until a line names a new one, following the path the reader actually takes, so an emotion set on a branch they didn't pick never shows. A character shows `"default"` until one is given. The reader saves each character's last emotion with their reading progress.
 
 Each emotion the backend sends has:
 
 - `emotion`: its name, such as `"angry"`. Every character has a `"default"` one.
 - `portrait_x` and `portrait_y`: where the portrait goes. Always `null` for now.
 
-In the writer's Characters popup, authors can already add a picture to each emotion and move and zoom it. That picture and its position are only saved in the author's browser (IndexedDB) for now, because the backend doesn't store them yet. Once it does, each emotion will also have the picture's url, `portrait_x` and `portrait_y` (how far the picture is moved, as a % of the picture area, from `-100` to `100`) and `zoom` (how big it is, as a %, from `50` to `300`). The reader doesn't show portraits yet.
+In the writer's Characters popup, authors can already add a picture to each emotion and move and zoom it. The picture is uploaded (`POST /story/:id/asset`) as soon as it's added, but which emotion it belongs to and its position are only saved in the author's browser (IndexedDB) for now, because the backend doesn't store them yet. Once it does, each emotion will also have `image_url` (the uploaded picture's url, or `null`), `portrait_x` and `portrait_y` (how far the picture is moved, as a % of the picture area, from `-100` to `100`) and `zoom` (how big it is, as a %, from `50` to `300`).
 
 ### `prose`
 
@@ -115,8 +115,22 @@ In the writer's Characters popup, authors can already add a picture to each emot
 ### `background`
 
 ```json
-{ "line_id": 8, "background": "cabin-door.jpg" }
+{ "line_id": 8, "background": "Cabin door" }
 ```
+
+The name of one of the story's backgrounds from the writer's Backgrounds popup, picked in the script with `background: Cabin door`. It's matched ignoring capital letters and spaces at either end, and Preview and Publish stop with an error if no background has that name.
+
+### `enter` and `exit`
+
+```json
+{ "line_id": 1, "enter": "Dave" }
+```
+
+```json
+{ "line_id": 14, "exit": "Dave" }
+```
+
+A character coming on or going off the scene. Like a dialogue's `name`, it has to be one of the story's characters.
 
 ### `goto_line`
 
@@ -136,14 +150,16 @@ In the writer's Characters popup, authors can already add a picture to each emot
 
 The reader first shows a page with the `chapter_name`, then starts at `lines[0]`. Depending on what the type is:
 
-| Entry        | What the reader does                                                                                                                                                        |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prose`      | Show `words` joined with spaces and wait for a click or Space/Enter, then go to the next line.                                                                              |
-| `dialogue`   | Show `name` and `words` joined with spaces, and wait. Then go to the next line.                                                                                             |
-| `choice`     | Show the line just before it again, with each `option_body` under it as a button. Wait for one to be clicked (or its number pressed), then go to that option's `goto_line`. |
-| `background` | **Not supported yet.** The reader shows the ending screen instead.                                                                                                          |
-| `goto_line`  | Go straight to that line without waiting.                                                                                                                                   |
-| `end`        | Show the ending screen. If the story has another chapter, it offers to go on to it.                                                                                         |
+| Entry        | What the reader does                                                                                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prose`      | Show `words` joined with spaces and wait for a click or Space/Enter, then go to the next line.                                                                                                      |
+| `dialogue`   | Show `name` and `words` joined with spaces, and wait. Then go to the next line.                                                                                                                     |
+| `choice`     | Show the line just before it again, with each `option_body` under it as a button. Wait for one to be clicked (or its number pressed), then go to that option's `goto_line`.                         |
+| `background` | Show the picture of the background with that name (from the writer's Backgrounds popup, matched ignoring case and spaces at either end) behind everything, and go to the next line without waiting. |
+| `enter`      | Bring that character on screen, showing their current emotion's picture, and go to the next line without waiting.                                                                                   |
+| `exit`       | Take that character off screen, and go to the next line without waiting.                                                                                                                            |
+| `goto_line`  | Go straight to that line without waiting.                                                                                                                                                           |
+| `end`        | Show the ending screen. If the story has another chapter, it offers to go on to it.                                                                                                                 |
 
 Going past the last line also shows the ending screen. The reader remembers which chapter and line each reader is on, so opening the story again carries on from there.
 
@@ -151,7 +167,7 @@ Going past the last line also shows the ending screen. The reader remembers whic
 
 ## 4. Full example
 
-This is a complete chapter, written out as the JSON the reader would receive. It shows every kind of entry, including `background`, which the reader doesn't play yet. Without the `background` lines, this is what the reader would show.
+This is a complete chapter, written out as the JSON the reader would receive. It shows every kind of entry. For now `background` pictures only show in Preview, as the backend doesn't store backgrounds yet.
 
 ```json
 {
@@ -225,7 +241,7 @@ This is a complete chapter, written out as the JSON the reader would receive. It
     "lines": [
       {
         "line_id": 0,
-        "background": "cabin-interior.jpg"
+        "background": "Cabin interior"
       },
       {
         "line_id": 1,
@@ -304,7 +320,7 @@ This is a complete chapter, written out as the JSON the reader would receive. It
       },
       {
         "line_id": 8,
-        "background": "cabin-door.jpg"
+        "background": "Cabin door"
       },
       {
         "line_id": 9,
@@ -356,7 +372,7 @@ This is a complete chapter, written out as the JSON the reader would receive. It
       },
       {
         "line_id": 15,
-        "background": "forest-morning.jpg"
+        "background": "Forest morning"
       },
       {
         "line_id": 16,
@@ -380,11 +396,11 @@ This is a complete chapter, written out as the JSON the reader would receive. It
 
 ### What the reader sees
 
-Reading it top to bottom would look like the following, once `background` is supported (note: Click would just go to next line). First the reader shows "Chapter 1". _Click._
+Reading it top to bottom would look like the following (note: Click would just go to next line). First the reader shows "Chapter 1". _Click._
 
 | `line_id` | Entry                                 | On screen                                                                                       |
 | --------- | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 0         | `background`                          | Background becomes `cabin-interior.jpg`. Dont need to click to show.                            |
+| 0         | `background`                          | Background becomes the "Cabin interior" picture. Dont need to click to show.                    |
 | 1         | `prose`                               | "The fire had burned down to embers." _Click._                                                  |
 | 2         | `dialogue`, Dave, portrait "default"  | **Dave:** "I'm in a cabin in the woods." _Click._                                               |
 | 3         | `prose`                               | "He pulled his coat tighter." _Click._                                                          |
@@ -397,7 +413,7 @@ Reading it top to bottom would look like the following, once `background` is sup
 
 | `line_id` | Entry                              | On screen                                                  |
 | --------- | ---------------------------------- | ---------------------------------------------------------- |
-| 8         | `background`                       | Background becomes `cabin-door.jpg`.                       |
+| 8         | `background`                       | Background becomes the "Cabin door" picture.               |
 | 9         | `dialogue`, Dave, portrait "angry" | **Dave:** "Whatever you are, leave us alone!" _Click._     |
 | 10        | `prose`                            | "The lion blinked then went back into the trees." _Click._ |
 | 11        | `goto_line: 15`                    | Jumps to `line_id` 15. No click needed.                    |
@@ -412,8 +428,8 @@ Reading it top to bottom would look like the following, once `background` is sup
 
 **Both paths end the same way:**
 
-| `line_id` | Entry                              | On screen                                |
-| --------- | ---------------------------------- | ---------------------------------------- |
-| 15        | `background`                       | Background becomes `forest-morning.jpg`. |
-| 16        | `dialogue`, Dave, portrait "happy" | **Dave:** "We made it." _Click._         |
-| 17        | `end`                              | Ending screen.                           |
+| `line_id` | Entry                              | On screen                                        |
+| --------- | ---------------------------------- | ------------------------------------------------ |
+| 15        | `background`                       | Background becomes the "Forest morning" picture. |
+| 16        | `dialogue`, Dave, portrait "happy" | **Dave:** "We made it." _Click._                 |
+| 17        | `end`                              | Ending screen.                                   |

@@ -1,4 +1,4 @@
-<span class="thumbnail" [class.thumbnail-empty]="!imageUrl()">
+<span class="thumbnail" [class.thumbnail-empty]="!imageUrl()" [class.widescreen]="widescreen()">
   @if (imageUrl(); as url) {
     <img class="thumbnail-image" draggable="false" [src]="url" alt="" [style]="pictureStyle()" />
   }

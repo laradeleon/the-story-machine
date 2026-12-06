@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { ModalDialog } from '../../directives/modal-dialog';
 import { Character, Emotion } from '../../../models/story';
-import { AssetService } from '../../services/writer/asset.service';
+import { apiReason } from '../../services/shared/api-errors';
 import { ImageService } from '../../services/writer/image.service';
 import { WriterStateService } from '../../services/writer/writer-state.service';
 import { ImageEditor } from '../image-editor/image-editor';
@@ -32,7 +32,7 @@ import {
 @Component({
   imports: [ModalDialog, ImageEditor, ImageThumbnail, ConfirmDialog],
   selector: 'app-characters-dialog',
-  styleUrl: './characters-dialog.css',
+  styleUrls: ['../../styles/columns-dialog.css', './characters-dialog.css'],
   templateUrl: './characters-dialog.html',
 })
 export class CharactersDialog {
@@ -40,7 +40,6 @@ export class CharactersDialog {
 
   protected state = inject(WriterStateService);
   private images = inject(ImageService);
-  private assets = inject(AssetService);
 
   private modal = viewChild.required(ModalDialog);
 
@@ -70,6 +69,10 @@ export class CharactersDialog {
     return character && emotion ? { characterId: character.id, emotionId: emotion.id } : null;
   });
   selectedPlacement = computed(() => placementOf(this.selectedEmotion() ?? undefined));
+  selectedUploading = computed(() => {
+    const emotion = this.selectedEmotion();
+    return !!emotion && this.state.uploading().has(emotion.id);
+  });
 
   duplicateCharacterNames = computed(() =>
     duplicatedKeys(this.state.characters().map((character) => character.name)),
@@ -146,13 +149,13 @@ export class CharactersDialog {
   }
 
   imageUrlOf(emotion?: Emotion): string | null {
-    return this.assets.urlOf(emotion?.image);
+    return emotion?.image_url ?? null;
   }
 
-  // converts the file and puts it on the selected emotion, giving back false if it can't
+  // converts and uploads the file, then puts it on the selected emotion, giving back false if it can't
   async setImageFromFile(file: File | null): Promise<boolean> {
     const ids = this.selectedIds();
-    if (!ids || !file) {
+    if (!ids || !file || this.selectedUploading()) {
       return false;
     }
 
@@ -165,47 +168,55 @@ export class CharactersDialog {
       this.error.set(err instanceof Error ? err.message : 'Could not read the image.');
       return false;
     }
-    return this.state.setEmotionImage(storyId, ids.characterId, ids.emotionId, picture);
+    try {
+      return await this.state.setEmotionImage(storyId, ids.characterId, ids.emotionId, picture);
+    } catch (err) {
+      this.error.set(`Couldn't upload the picture: ${apiReason(err)}`);
+      return false;
+    }
   }
 
+  // ignored while uploading, the new picture would reset it
   setPlacement(placement: Placement) {
-    this.updateSelectedEmotion((e) => ({ ...e, ...placementFields(placement) }));
+    if (!this.selectedUploading()) {
+      this.updateSelectedEmotion((e) => ({ ...e, ...placementFields(placement) }));
+    }
   }
 
-  // removes the selected emotion's picture, keeping the emotion
+  // removes the selected emotion's picture, keeping the emotion. ignored while uploading
   deleteImage() {
     const ids = this.selectedIds();
-    if (ids) {
+    if (ids && !this.selectedUploading()) {
       this.state.removeEmotionImage(ids.characterId, ids.emotionId);
     }
   }
 
-  // the message shown under a picture that wasn't saved or can't be found, otherwise null
-  imageProblem(emotion: Emotion): string | null {
-    if (this.assets.isUnsaved(emotion.image)) {
-      return "This picture couldn't be saved on this device (it may be full), so it will be gone after a reload.";
-    }
-    if (emotion.image && !this.assets.urlOf(emotion.image)) {
-      return 'This picture could not be found. Please add it again.';
-    }
-    return null;
-  }
-
-  // stops Esc closing the popup while there are problems
+  // stops Esc closing the popup while there are problems or a picture is uploading
   onCancel(event: Event) {
-    if (this.hasProblems()) {
+    if (this.blockClose()) {
       event.preventDefault();
-      this.showProblem();
     }
   }
 
-  // closes the popup unless there are problems
+  // closes the popup unless there are problems or a picture is uploading
   close() {
+    if (!this.blockClose()) {
+      this.modal().close();
+    }
+  }
+
+  // shows why the popup can't close yet, giving back true if it can't
+  private blockClose(): boolean {
     if (this.hasProblems()) {
       this.showProblem();
-      return;
+      return true;
     }
-    this.modal().close();
+    // an upload failing after closing would have nowhere to show its error
+    if (this.state.uploading().size > 0) {
+      this.error.set('Wait for the picture to finish uploading before closing.');
+      return true;
+    }
+    return false;
   }
 
   // changes the selected emotion, if there is one
