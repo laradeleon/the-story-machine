@@ -183,7 +183,42 @@ Our lexer and parser handle scripts written by any author so they seemed like th
 
 ## Docker / DockerHub
 
-[TODO]
+### Published images
+
+| Part     | Docker Hub                                                                                                  | Docker configuration                                                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | [`laradeleon/the-story-machine-frontend`](https://hub.docker.com/r/laradeleon/the-story-machine-frontend)   | [`Dockerfile`](https://github.com/laradeleon/the-story-machine/blob/main/Dockerfile), [`nginx.conf`](https://github.com/laradeleon/the-story-machine/blob/main/nginx.conf) |
+| Backend  | [`jboycode/the-story-machine-api`](https://hub.docker.com/repository/docker/jboycode/the-story-machine-api) | [`Dockerfile`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/Dockerfile)                                                                                |
+
+The frontend image is tagged `latest` and `sprint3`, and the backend image is tagged `1.0.0`.
+
+### How the images are built
+
+Both Dockerfiles use two stages, so the final image only has what's needed to run the app:
+
+- **Frontend:** the first stage installs the packages and builds the Angular app. The second stage copies only the built files into an **nginx** image, which serves them. Node, the source code and the packages used to build it aren't in the final image.
+- **Backend:** the first stage installs every package and compiles the TypeScript. The second stage installs only the packages the API needs to run, copies in the compiled code and runs it as Node's built-in `node` user instead of `root`, so a security hole in the app has less access to the container.
+
+Each repository has a `.dockerignore` that keeps `node_modules`, earlier builds and git history out of the image. The backend's also keeps `.env` out so that any secrets don't end up inside an image.
+
+### Docker in our pipeline
+
+- **Every pull request:** after the tests pass, CI builds the image. On the frontend, CI also starts the image and checks that nginx serves the app, including when a story page is opened directly ([`ci.yml`](https://github.com/laradeleon/the-story-machine/blob/main/.github/workflows/ci.yml)). A change that breaks the Docker build can't be merged.
+- **Every deploy:** CD builds the image again from the exact commit CI tested, and the live site runs that image (see [Deployment / CD](#deployment--cd)).
+
+### Runtime configuration
+
+- **Frontend:** needs no settings. It listens on port 80, and `nginx.conf` passes `/api/` requests on to the deployed backend, so the image works anywhere without being told where the backend is:
+
+  ```bash
+  docker run --rm -p 8080:80 laradeleon/the-story-machine-frontend
+  ```
+
+  Then open <http://localhost:8080>.
+
+- **Backend:** listens on port 4563 and reads its settings from environment variables, which have to be passed in when the container starts. None of them are in the image. They're listed under [Secrets and configuration](#secrets-and-configuration).
+
+We didn't use Docker Compose or Kubernetes. The frontend and backend are deployed separately, and the frontend reaches the backend through its public address, so there was nothing for an orchestration tool to coordinate.
 
 ## Deployment / CD
 
@@ -196,6 +231,8 @@ You can read published stories without an account. If you want to write stories,
 - **Email**: 4350grader@example.com
 
 - **Username**: grader
+
+- **Password**: tMsnRkiKdgrI^2
 
 ### How it's hosted
 
