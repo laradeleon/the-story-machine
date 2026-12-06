@@ -2,7 +2,30 @@
 
 ## Final Project Summary
 
-[TODO]
+The Story Machine is a website for writing, publishing and reading interactive stories, where the reader's choices decide what happens next. Authors write a story as a script in our built in editor, preview it the way readers will see it, save it as a draft and publish it when it's ready. Readers can read any published story without an account, pick up where they left off, and comment on the stories they read.
+
+### What we added in Sprint 3
+
+**Characters and backgrounds in the reader.**
+
+- Characters now appear on screen while a story is read. Authors bring characters on and off with `(enter Name)` and `(exit Name)`, which the writer has buttons for. Up to 3 characters fit on screen at once, and whoever is talking is highlighted so readers can tell who's speaking ([#151](https://github.com/laradeleon/the-story-machine/pull/151), [#85](https://github.com/laradeleon/the-story-machine/issues/85)).
+- Characters can show emotions. Writing `Arthur is angry: "..."` shows Arthur's angry picture for that line ([#126](https://github.com/laradeleon/the-story-machine/pull/126), [#89](https://github.com/laradeleon/the-story-machine/issues/89)).
+- Authors can add backgrounds to a story and switch between them with `background: Name` ([#150](https://github.com/laradeleon/the-story-machine/pull/150), [#151](https://github.com/laradeleon/the-story-machine/pull/151)).
+- Pictures upload to the backend as soon as they're dropped in ([#144](https://github.com/laradeleon/the-story-machine/pull/144), [backend #37](https://github.com/nifemi-cd/the-story-machine-backend/pull/37)).
+- Authors can leave notes for themselves in a script with `//`, which readers never see ([#141](https://github.com/laradeleon/the-story-machine/pull/141)).
+
+**Updated draft functionality.**
+
+- Saving a draft of a published story no longer changes what readers see. Changes only go live when the author publishes them ([backend #43](https://github.com/nifemi-cd/the-story-machine-backend/pull/43), [backend #44](https://github.com/nifemi-cd/the-story-machine-backend/pull/44), [#151](https://github.com/laradeleon/the-story-machine/pull/151)).
+- Authors can find their unpublished drafts again under **Your Drafts** on their profile, which also shows when each story was last edited ([#121](https://github.com/laradeleon/the-story-machine/pull/121), [#143](https://github.com/laradeleon/the-story-machine/pull/143), [#92](https://github.com/laradeleon/the-story-machine/issues/92)).
+- Authors can unpublish a story, which moves it back to their drafts ([#143](https://github.com/laradeleon/the-story-machine/pull/143)).
+- Drafts are private. Only their author can see them or download their scripts ([backend #38](https://github.com/nifemi-cd/the-story-machine-backend/pull/38), [backend #40](https://github.com/nifemi-cd/the-story-machine-backend/pull/40)).
+
+**Comments.** Signed in readers can comment on published stories, and edit or delete their own comments ([#145](https://github.com/laradeleon/the-story-machine/pull/145), [backend #38](https://github.com/nifemi-cd/the-story-machine-backend/pull/38), [#18](https://github.com/laradeleon/the-story-machine/issues/18), [#20](https://github.com/laradeleon/the-story-machine/issues/20)).
+
+**Password reset.** Users who forget their password can get a reset link by email and choose a new one ([#152](https://github.com/laradeleon/the-story-machine/pull/152)).
+
+**A tutorial for the writer.** The editor's tutorial now walks through every feature, with pictures for each step: metadata, characters, entering and exiting, backgrounds, choices, flags, gotos, endings, previewing, saving and publishing ([#149](https://github.com/laradeleon/the-story-machine/pull/149), [#117](https://github.com/laradeleon/the-story-machine/issues/117)).
 
 ## Testing Status
 
