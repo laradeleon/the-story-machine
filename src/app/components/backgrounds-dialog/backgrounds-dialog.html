@@ -1,0 +1,112 @@
+<!-- appModal opens this as a popup. Esc is stopped while there are problems, see onCancel -->
+<dialog
+  appModal
+  class="columns-dialog backgrounds-dialog"
+  (closed)="closed.emit()"
+  (cancel)="onCancel($event)"
+>
+  <div class="columns-content">
+    <h2>Backgrounds</h2>
+    <!-- TEMPORARY: until the backend stores backgrounds -->
+    <p class="columns-note">
+      Backgrounds only show in Preview in this browser for now. Use one in the script with
+      "background: name".
+    </p>
+
+    @if (error()) {
+      <p class="modal-error" role="alert">{{ error() }}</p>
+    }
+    @for (problem of problems(); track problem) {
+      <p class="modal-warning" role="status">{{ problem }}</p>
+    }
+
+    <div class="columns backgrounds-columns">
+      <!-- left: the add button stays at the top, only the list scrolls -->
+      <section class="column column-list">
+        <div class="column-top">
+          <button type="button" class="primary-button add-button" (click)="addBackground()">
+            Add background
+          </button>
+        </div>
+
+        <ul class="column-scroll item-list background-list">
+          @for (background of state.backgrounds(); track background.id) {
+            <li>
+              <button
+                type="button"
+                class="item"
+                [class.selected]="background.id === selectedId()"
+                (click)="select(background.id)"
+              >
+                <app-image-thumbnail
+                  [imageUrl]="background.image_url"
+                  [item]="background"
+                  [widescreen]="true"
+                />
+                <span class="item-name">{{ background.background.trim() || 'Unnamed' }}</span>
+                @if (duplicateNames().has(nameKey(background.background))) {
+                  <span class="tag tag-warning">duplicate</span>
+                }
+              </button>
+            </li>
+          } @empty {
+            <li class="column-empty">No backgrounds yet.</li>
+          }
+        </ul>
+      </section>
+
+      <!-- right: the selected background's name at the top, its picture below -->
+      <section class="column column-picture">
+        @if (selected(); as background) {
+          <div class="column-top">
+            <label class="modal-field">
+              Background name
+              <input
+                #nameBox
+                type="text"
+                [value]="background.background"
+                (input)="rename(nameBox.value)"
+              />
+            </label>
+          </div>
+
+          <app-image-editor
+            [imageUrl]="background.image_url"
+            [placement]="selectedPlacement()"
+            [altText]="background.background"
+            [widescreen]="true"
+            [busy]="selectedUploading()"
+            (imageChosen)="setImageFromFile($event)"
+            (placementChanged)="setPlacement($event)"
+            (imageDeleted)="deleteImage()"
+          >
+            <!-- sits to the right of Delete image in the editor's button row -->
+            <button type="button" class="cancel-button" (click)="confirmingDelete.set(true)">
+              Delete background
+            </button>
+          </app-image-editor>
+          @if (selectedUploading()) {
+            <p class="modal-warning image-problem" role="status">Uploading the picture…</p>
+          }
+        } @else {
+          <p class="column-empty">Select a background, or add one.</p>
+        }
+      </section>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="cancel-button" (click)="close()">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- asks before the background is deleted -->
+@if (confirmingDelete()) {
+  <app-confirm-dialog
+    title="Delete this background?"
+    message="Its picture is removed too."
+    confirmLabel="Delete"
+    (confirmed)="removeSelected()"
+    (closed)="confirmingDelete.set(false)"
+  />
+}

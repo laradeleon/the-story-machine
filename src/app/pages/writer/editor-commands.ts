@@ -6,6 +6,8 @@ export const SNIPPETS = {
   flag: '# [put your flag name here]', // a place in the story to jump to
   goto: '-> [flag name]', // jumps to a flag
   end: 'END', // the story finishes here
+  enter: '(enter [character name])', // brings a character on screen
+  exit: '(exit [character name])', // takes a character off screen
 };
 
 // a choice with this many options, each pointing at a flag

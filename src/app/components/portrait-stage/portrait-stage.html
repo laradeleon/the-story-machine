@@ -1,0 +1,14 @@
+<!-- tracked by name so a character keeps their element and slides when others come or go -->
+@for (slot of pictures(); track slot.name) {
+  @if (slot.url; as url) {
+    <div class="portrait-frame" [style.left.%]="slot.left" [style.max-width.%]="slot.width">
+      <img
+        class="portrait"
+        [class.greyed]="slot.greyed"
+        [src]="url"
+        [alt]="slot.name"
+        [style]="slot.style"
+      />
+    </div>
+  }
+}

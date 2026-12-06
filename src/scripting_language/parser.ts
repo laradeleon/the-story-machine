@@ -22,7 +22,9 @@ const errors = new ErrorMessageManager();
 export default class Parser {
   private tokens: Token[] = [];
   private currentSpeaker: Token | null = null;
-  private emotionMap: Record<string, string> = {};
+  // the emotion named in the speaker prefix just read, given only to the dialogue line right after it.
+  // not carried on to later lines: which emotion a character shows depends on the path the reader takes
+  private pendingEmotion: string | null = null;
 
   //checks to see if we got to end of file
   private notEof(): boolean {
@@ -110,14 +112,9 @@ export default class Parser {
     this.currentSpeaker = speakerToken;
     //need to see if writer assigned this speaker an emotion
     if (this.at().type == TokenType.DialogueEmotion) {
-      const emotionToken = this.pop();
-      this.emotionMap[speakerToken.value] = emotionToken.value;
+      this.pendingEmotion = this.pop().value;
     } else {
-      //check if this speaker has had an emotion assigned before
-      //if not, add them to our dictionary of emotions and assign them the default value of "none"
-      if (this.emotionMap[speakerToken.value] == undefined) {
-        this.emotionMap[speakerToken.value] = 'none';
-      }
+      this.pendingEmotion = null;
     }
   }
 
@@ -129,12 +126,14 @@ export default class Parser {
     }
 
     const dialogueToken = this.pop(); //now the actual dialogue
+    const emotion = this.pendingEmotion;
+    this.pendingEmotion = null; // the next line by the same speaker keeps whatever they show
 
     return {
       lineNumber: dialogueToken.lineNumber,
       kind: 'DialogueNode',
       speaker: speakerToken.value,
-      emotion: this.emotionMap[speakerToken.value],
+      emotion: emotion,
       text: dialogueToken.value,
     };
   }

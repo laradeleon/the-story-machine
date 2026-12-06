@@ -4,16 +4,20 @@ import { firstValueFrom } from 'rxjs';
 import { SavedStory } from '../../../models/saved-story';
 import {
   APIResponse,
+  AssetResponse,
   StoryResponse,
   StoryEditResponse,
   ChapterResponse,
   ChapterSummaryResponse,
   CharacterRequest,
+  BackgroundRequest,
 } from '../../../models/api';
 import { StoryDetails, StoryStatus } from '../../../models/story-details';
 import { Chapter } from '../../../models/chapter';
 import { ChapterNotFoundError } from '../../../models/errors';
 import { StoryJSON } from '../../../models/story';
+import { fromCharacterResponses } from '../../rules/characters-rules';
+import { fromBackgroundResponses } from '../../rules/backgrounds-rules';
 
 // the name of a story's chapter, until the writer can have more than one
 export const FIRST_CHAPTER_NAME = 'Chapter 1';
@@ -40,6 +44,7 @@ export interface StoryChanges {
   title?: string; // can't be blank
   description?: string;
   characters?: CharacterRequest[]; // replaces the whole list
+  backgrounds?: BackgroundRequest[]; // replaces the whole list
 }
 
 @Injectable({ providedIn: 'root' }) // global singleton
@@ -139,6 +144,30 @@ export class StoryService {
     await firstValueFrom(this.http.put(`${this.storiesURL}/${storyId}/file`, form));
   }
 
+  // uploads a picture (png, jpeg or webp, up to 5 MB) and gives back its Azure url. author only
+  async uploadAsset(storyId: string, picture: Blob): Promise<string> {
+    // the backend reads the "file" field and checks the type from its bytes, so the name doesn't matter
+    const form = new FormData();
+    form.append('file', new File([picture], 'picture', { type: picture.type }));
+    const response = await firstValueFrom(
+      this.http.post<APIResponse<AssetResponse>>(`${this.storiesURL}/${storyId}/asset`, form),
+    );
+    return response.data.url;
+  }
+
+  // deletes a picture by the url uploadAsset gave back. one that's already gone counts as deleted
+  async deleteAsset(storyId: string, url: string) {
+    try {
+      await firstValueFrom(
+        this.http.delete(`${this.storiesURL}/${storyId}/asset`, { params: { url } }),
+      );
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse && error.status === 404)) {
+        throw error;
+      }
+    }
+  }
+
   // saves the parsed script as the story's chapter. the writer only has one chapter for now,
   // so it's made the first time and its script is replaced after that. author only
   async saveChapter(storyId: string, script: StoryJSON['story']) {
@@ -185,6 +214,9 @@ export class StoryService {
           title: chapter.chapter_name,
           lines: chapter.story?.lines ?? [], // a chapter with no script saved yet will display nothing
           hasNextChapter: params.chapterIndex < chapters.length - 1,
+          // the backend keys these by name, the reader wants lists with pictures as image_url
+          characters: fromCharacterResponses(Object.values(chapter.characters ?? {})),
+          backgrounds: fromBackgroundResponses(Object.values(chapter.backgrounds ?? {})),
         };
       },
     });

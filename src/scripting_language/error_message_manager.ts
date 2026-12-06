@@ -26,6 +26,7 @@ export enum ErrorKind {
   FlagAlreadyExists = 'flag_already_exists',
   FlagDoesNotExist = 'flag_does_not_exist',
   CharacterDoesNotExist = 'character_does_not_exist',
+  BackgroundDoesNotExist = 'background_does_not_exist',
 }
 
 const messageTemplates: Record<ErrorKind, (line: number, ...details: string[]) => string> = {
@@ -69,6 +70,8 @@ const messageTemplates: Record<ErrorKind, (line: number, ...details: string[]) =
   [ErrorKind.FlagDoesNotExist]: (line) => `Line ${line} has a goto with a flag that does not exist`,
   [ErrorKind.CharacterDoesNotExist]: (line, name) =>
     `Line ${line} has dialogue by '${name}', who isn't one of the story's characters. Add them in Characters, or check the spelling and capital letters`,
+  [ErrorKind.BackgroundDoesNotExist]: (line, name) =>
+    `Line ${line} shows the background '${name}', which isn't one of the story's backgrounds. Add it in Backgrounds, or check the spelling`,
 };
 
 // the error the lexer, parser and to_json throw instead of a plain Error.

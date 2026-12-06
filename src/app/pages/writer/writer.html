@@ -15,6 +15,11 @@
       Characters
     </button>
 
+    <!-- opens the popup for the story's backgrounds and their pictures -->
+    <button type="button" class="primary-button" (click)="backgroundsOpen.set(true)">
+      Backgrounds
+    </button>
+
     <!-- one joined button: [ Choice | 1 | 2 | 3 | 4 ]
          "Choice" is just a label, clicking a number adds a choice with that many options
          where the cursor is, see insertChoice() in writer.ts -->
@@ -57,6 +62,26 @@
     <!-- adds "END" where the cursor is, see insertEnd() in writer.ts -->
     <button type="button" class="primary-button" (click)="insertEnd()" title="Ends the story here">
       End
+    </button>
+
+    <!-- adds "(enter [character name])" where the cursor is, see insertEnter() in writer.ts -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="insertEnter()"
+      title="Brings a character on screen"
+    >
+      Enter
+    </button>
+
+    <!-- adds "(exit [character name])" where the cursor is, see insertExit() in writer.ts -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="insertExit()"
+      title="Takes a character off screen"
+    >
+      Exit
     </button>
 
     <!-- opens the tutorial popup -->
@@ -147,6 +172,11 @@
 <!-- the characters popup, opened by the Characters button -->
 @if (charactersOpen()) {
   <app-characters-dialog (closed)="charactersOpen.set(false)" />
+}
+
+<!-- the backgrounds popup, opened by the Backgrounds button -->
+@if (backgroundsOpen()) {
+  <app-backgrounds-dialog (closed)="backgroundsOpen.set(false)" />
 }
 
 <!-- what went wrong when Save Draft or Publish couldn't reach the backend -->

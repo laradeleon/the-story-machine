@@ -14,6 +14,8 @@
   min-height: 100vh;
   padding: 32px;
   box-sizing: border-box;
+  position: relative;
+  z-index: 1; /* above the background picture */
 
   /* get rid of default button styling */
   border: none;
@@ -21,6 +23,35 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* the background picture fills the window behind the page and ignores clicks */
+.scene-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* the 16:9 box of the Backgrounds popup's editor, grown until it covers the window and centred,
+   so the picture's offsets mean the same here. a window of another shape cuts off its edges */
+.scene-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 100vh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+}
+
+/* starts the size of the box, its position and zoom come from the inline style like in the editor */
+.scene-picture {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
 }
 
 .chapter-title {
@@ -47,6 +78,12 @@
   flex-direction: column;
   width: 100%;
   max-width: 1200px;
+}
+
+/* the name, text box and choices sit in front of the characters, which stand behind them */
+.reader-content > :not(app-portrait-stage) {
+  position: relative;
+  z-index: 1;
 }
 
 .choice-page {

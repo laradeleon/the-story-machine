@@ -99,7 +99,37 @@ describe('StoryService', () => {
       title: 'Chapter 1: The Vault',
       lines: [{ line_id: 0, end: true }],
       hasNextChapter: true,
+      characters: [],
+      backgrounds: [],
     });
+  });
+
+  it("should give the reader the chapter's character and background pictures", async () => {
+    const chapter = getChapter('s1', 0);
+    await waitForResource();
+    await answerChapterList();
+
+    const picture = { image: 'https://x/p.webp', portrait_x: 10, portrait_y: 0, zoom: 120 };
+    const response = chapterResponse('c1', 'Chapter 1', []);
+    httpTesting.expectOne('/api/v1/story/s1/chapter/c1').flush({
+      ...response,
+      data: {
+        ...response.data,
+        characters: {
+          Dave: { name: 'Dave', description: null, emotions: [{ emotion: 'happy', ...picture }] },
+        },
+        backgrounds: { Cabin: { background: 'Cabin', ...picture } },
+      },
+    });
+    await waitForResource();
+
+    const loaded = { image_url: 'https://x/p.webp', portrait_x: 10, portrait_y: 0, zoom: 120 };
+    expect(chapter.value()?.characters?.[0].emotions).toEqual([
+      { id: expect.any(String), emotion: 'happy', ...loaded },
+    ]);
+    expect(chapter.value()?.backgrounds).toEqual([
+      { id: expect.any(String), background: 'Cabin', ...loaded },
+    ]);
   });
 
   it('should get a later chapter and know it is the last one', async () => {
@@ -303,6 +333,58 @@ describe('StoryService', () => {
 
     await uploaded;
     append.mockRestore();
+  });
+
+  describe('pictures', () => {
+    const url = 'https://example.blob.core.windows.net/images/s1/a1.webp';
+
+    it('should upload a picture in the "file" field and give back its url', async () => {
+      const append = vi.spyOn(FormData.prototype, 'append');
+      const picture = new Blob(['x'], { type: 'image/webp' });
+      const uploaded = service.uploadAsset('s1', picture);
+
+      const request = httpTesting.expectOne({ method: 'POST', url: '/api/v1/story/s1/asset' });
+      expect(request.request.body).toBeInstanceOf(FormData);
+      const [field, file] = append.mock.calls[0] as [string, Blob];
+      expect(field).toBe('file');
+      expect(file.type).toBe('image/webp');
+      request.flush({ success: true, message: 'Asset uploaded', data: { url } });
+
+      expect(await uploaded).toBe(url);
+      append.mockRestore();
+    });
+
+    it('should delete a picture by its url', async () => {
+      const deleted = service.deleteAsset('s1', url);
+
+      const request = httpTesting.expectOne(
+        (r) => r.method === 'DELETE' && r.url === '/api/v1/story/s1/asset',
+      );
+      expect(request.request.params.get('url')).toBe(url);
+      request.flush({ success: true, message: 'Asset deleted', data: null });
+
+      await deleted;
+    });
+
+    it('should count a picture that is already gone as deleted', async () => {
+      const deleted = service.deleteAsset('s1', url);
+
+      httpTesting
+        .expectOne((r) => r.url === '/api/v1/story/s1/asset')
+        .flush('Asset not found', { status: 404, statusText: 'Not Found' });
+
+      await deleted;
+    });
+
+    it('should fail if a picture could not be deleted for another reason', async () => {
+      const deleted = service.deleteAsset('s1', url);
+
+      httpTesting
+        .expectOne((r) => r.url === '/api/v1/story/s1/asset')
+        .flush('Forbidden', { status: 403, statusText: 'Forbidden' });
+
+      await expect(deleted).rejects.toBeTruthy();
+    });
   });
 
   describe('saveChapter', () => {

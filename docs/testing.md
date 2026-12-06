@@ -15,7 +15,7 @@ Our tests use **Vitest**, run through Angular's test runner (`ng test`), with An
 
 The backend is never called during tests. The tests use `provideHttpClientTesting()` and `HttpTestingController` to check every request the app sends and answer it the way the backend would, including with errors. This keeps the tests fast and gives the same result every time.
 
-`src/test-setup.ts` runs before every test file and fills in what jsdom is missing: an in-memory IndexedDB (`fake-indexeddb`) for drafts and pictures, Node's `Blob` and `File`, and made-up `blob:` URLs for pictures.
+`src/test-setup.ts` runs before every test file and fills in what jsdom is missing: an in-memory IndexedDB (`fake-indexeddb`) for drafts.
 
 ### Running the tests
 
