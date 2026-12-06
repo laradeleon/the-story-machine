@@ -11,9 +11,36 @@
   padding: 32px;
 }
 
+.tutorial-content h2 {
+  font-size: 1.75rem;
+}
+
 .tutorial-content-row {
   display: flex;
   gap: 12px;
+}
+
+/* these are outlined  */
+.topic-button {
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.topic-button:hover:not(.selected-topic) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* the topic being shown will be yellow so its obvious what section theyre reading about */
+.selected-topic {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #1a1206;
 }
 
 .footer-buttons {

@@ -16,10 +16,12 @@ export class TutorialPopup {
   tutorialImage: string[] = []; //the image for the tutorial, if there is one
   imageIndex = 0; //the index of the current shown image
   maxIndex = 0; //the number of images in the tutorial page -1
+  currentTopic = ''; //the topic being shown, so its button can be highlighted
 
   //a long switch statement for each tutorial button
   changeTutorial(text: string) {
     this.imageIndex = 0;
+    this.currentTopic = text;
     switch (text) {
       case 'Metadata':
         // Load Metadata tutorial

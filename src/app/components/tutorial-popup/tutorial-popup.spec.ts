@@ -36,6 +36,7 @@ describe('TutorialPopup', () => {
       expect(component.tutorialImage).toEqual([]);
       expect(component.imageIndex).toBe(0);
       expect(component.maxIndex).toBe(0);
+      expect(component.currentTopic).toBe('');
     });
   });
 
@@ -213,6 +214,26 @@ describe('TutorialPopup', () => {
     function shownText(): string {
       return fixture.nativeElement.querySelector('.tutorial-content p').textContent.trim();
     }
+
+    it('shows Tutorial as the title', () => {
+      expect(fixture.nativeElement.querySelector('h2').textContent.trim()).toBe('Tutorial');
+    });
+
+    it('fills in only the button for the topic being shown', async () => {
+      // the text of every tutorial section button
+      const selected = () =>
+        [...fixture.nativeElement.querySelectorAll('.selected-topic')].map((button: Element) =>
+          button.textContent?.trim(),
+        );
+      expect(selected()).toEqual([]);
+
+      await clickButton('Choice');
+      expect(selected()).toEqual(['Choice']);
+
+      // picking another topic moves the highlight over to it
+      await clickButton('Flag');
+      expect(selected()).toEqual(['Flag']);
+    });
 
     it('shows the text that goes with the picture being shown', async () => {
       const firstPicture = 0;
