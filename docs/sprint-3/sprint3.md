@@ -6,7 +6,45 @@
 
 ## Testing Status
 
-[TODO]
+How we test, and what each group of tests checks, is described in [Testing](../testing.md) for the frontend and in [Regression testing](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/docs/regression-testing.md) for the backend. This section covers where testing ended up and what changed since Sprint 2.
+
+### Unit and integration tests
+
+The frontend has unit tests for every service, page and component, and integration tests for the places where parts of our system interact such as: a script going through the lexer, parser and JSON steps, that JSON being played by the reader, and the whole app being used through its real routes.
+
+The backend has unit tests for every service, controller, guard, DTO and database schema, with MongoDB, Azure storage and email replaced by fakes. Its integration tests are end-to-end: they start the whole API the way it runs in production and send real HTTP requests to every route, against a throwaway in-memory MongoDB. They cover accounts, profiles, stories, drafts, chapters and comments, including the error cases: invalid IDs, not being signed in, editing someone else's story or comment, and records that don't exist. The backend also checks the story JSON it accepts against the same examples as our [Story Script JSON](../story-json.md) docs, so both sides agree on the story format.
+
+### Regression testing
+
+In both repositories, the whole test suite runs on every pull request into `develop` or `main`, and again on every push to them. A pull request can't be merged until it passes, and the live site is only deployed after it passes on `main` (see [Deployment / CD](#deployment--cd)). We run every test instead of picking a subset because each suite only takes seconds, and on the backend many routes share code, so a change in one place can break a route that doesn't look related.
+
+### Coverage
+
+**TODO: once all code is finalized and merged into `develop` or `main`, we need to run the final coverage for both repositories and add the report to `docs/sprint-3/test-coverage-report`. Then we'll just put in the Sprint 3 numbers below and link the report here.**
+
+|                | Frontend Sprint 2 | Frontend Sprint 3 | Backend Sprint 2 | Backend Sprint 3 |
+| -------------- | ----------------- | ----------------- | ---------------- | ---------------- |
+| Test files     | 38                | [TODO]            | 30               | [TODO]           |
+| Tests          | 510               | [TODO]            | 319              | [TODO]           |
+| Statements     | 94.81%            | [TODO]            | 98.5%            | [TODO]           |
+| Branches       | 91.21%            | [TODO]            | 86.3%            | [TODO]           |
+| Lines          | 96.64%            | [TODO]            | 98.9%            | [TODO]           |
+| CI fails below | 75%               | **90%**           | No minimum       | No minimum       |
+
+In Sprint 2, the frontend's CI only failed if coverage dropped below 75%. We raised the minimum to 90% for statements, branches, functions and lines ([#147](https://github.com/laradeleon/the-story-machine/pull/147)), so any new code has to come with tests to keep CI passing.
+
+In both repositories, every CI run puts its coverage numbers on its summary page and keeps the full coverage report for download, so every change has its own evidence.
+
+The backend's branch coverage is lower than its other numbers mostly because of code TypeScript generates for decorators, which tests can't reach, not because of missing tests. The backend's [regression testing doc](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/docs/regression-testing.md#7-coverage-and-what-it-tells-us) explains this in detail.
+
+### Sprint 2 gaps
+
+- **Reader controls (fixed):** keyboard controls, the Next Chapter button and resuming in a chapter that was deleted weren't tested, so `reader.ts` only had 79% of its lines covered. We added tests for all of them, along with preview mode and the exit popup ([#147](https://github.com/laradeleon/the-story-machine/pull/147)).
+
+### Remaining gaps
+
+- **No tests use the real frontend and backend together.** Each side is tested on its own, so if the frontend and backend stopped agreeing on what a request or response looks like, both test suites would still pass. Tests that run both together would catch this.
+- **No tests run in a real browser.** The tests run in jsdom, a pretend browser, so anything that only breaks in a real browser, like layout or how pictures look, wouldn't be caught.
 
 ## Load Testing
 
