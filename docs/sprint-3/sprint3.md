@@ -1,5 +1,21 @@
 # Sprint 3
 
+## Final Project Summary
+
+[TODO]
+
+## Testing Status
+
+[TODO]
+
+## Load Testing
+
+[TODO]
+
+## Performance Investigation
+
+[TODO]
+
 ## Security / Static Analysis
 
 ### Tools
@@ -51,3 +67,50 @@ Up to this point, `npm audit` was passing in our CI but after implementing secur
 **The problems CodeQL found weren't where we expected them to be.**
 
 Our lexer and parser handle scripts written by any author so they seemed like the riskiest part of our project. However, CodeQL didn't find anything there. All 3 of its findings were in `ci.yml` and `cd.yml`, which we had only thought of as setup, even though `cd.yml` can log in to Azure and change our live site.
+
+## Docker / DockerHub
+
+[TODO]
+
+## Deployment / CD
+
+[TODO]
+
+## Final Documentation
+
+[TODO]
+
+## Feedback & Reflection
+
+### Feedback addressed since Sprint 2
+
+**We weren't following our own branching flow.**
+
+We lost marks in Sprint 2 because our docs said that our work went through our `staging` branch before `main`, but in practice, we were actually merging `develop` straight into `main`. As we were working on the project, we realized that we didn't need the extra step, so we changed the docs to match what we actually do: your branch -> `develop` -> `main`. [`branching-and-pull-requests.md`](../branching-and-pull-requests.md) now describes that flow and says that merging into `main` deploys the site.
+
+**Code that failed CI could still go live.**
+
+The frontend deploy used to start at the same time as CI instead of waiting for it. [`cd.yml`](https://github.com/laradeleon/the-story-machine/blob/main/.github/workflows/cd.yml) now runs only after CI finishes on `main`, and it only deploys if CI passed ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).
+
+We also fixed the rest of the Sprint 2 feedback listed below:
+
+| Feedback                                                                                                                                                                     | What we changed                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Save Draft changed the live story.** Saving a draft of a published story updated its live title and characters before the author pressed Publish.                          | Drafts are now stored separately from the published story, so readers only see changes after Publish. Draft pictures are also stored separately ([backend #43](https://github.com/nifemi-cd/the-story-machine-backend/pull/43), [backend #44](https://github.com/nifemi-cd/the-story-machine-backend/pull/44)). |
+| **Drafts couldn't be found again.** The home and profile pages only showed published stories.                                                                                | Your own profile now has a **Your Drafts** section. Clicking a draft opens it so you can edit or delete it ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                                                                  |
+| **Drafts weren't private.** Anyone could list drafts and download their scripts through the API without signing in.                                                          | Only the author can now list their drafts or download a draft's script ([backend #38](https://github.com/nifemi-cd/the-story-machine-backend/pull/38), [backend #40](https://github.com/nifemi-cd/the-story-machine-backend/pull/40)).                                                                          |
+| **The sample story failed Preview.** Every new story starts with a sample where Arthur, Paul and Krupal talk, but a new story had no characters, so Preview showed an error. | New stories now start with those three characters, and we also added a test that checks if Preview works on a new story ([#118](https://github.com/laradeleon/the-story-machine/pull/118)).                                                                                                                     |
+| **Mixed naming styles.** The front end used both camelCase and snake_case, for example `getStories` next to `delete_story`.                                                  | We renamed about 325 names to camelCase. Names the backend or saved data depend on, like `story_id`, stayed the same ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                                                        |
+| **Copied popup code.** `sign-in-popup` and `story-preview` each had their own copy of the popup-closing code.                                                                | Both now use the shared `appModal` directive ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                                                                                                                                |
+| **Unused code.** `coming-soon-dialog` was never used and `lexer.ts` had a block of commented out code.                                                                       | We deleted both ([#121](https://github.com/laradeleon/the-story-machine/pull/121)).                                                                                                                                                                                                                             |
+| **A database password was in the backend's git history.** A MongoDB username and password from Sprint 1 were still in an old commit.                                         | We changed the password. The old one is still in the history, but it no longer works.                                                                                                                                                                                                                           |
+
+In the same PR where we addressed the sprint 2 feedback, we also brought the README, [`getting-started.md`](../getting-started.md), [`testing.md`](../testing.md) and [`story-json.md`](../story-json.md) up to date with the current state of our code.
+
+### Final team reflection
+
+[TODO]
+
+## Known Limitations
+
+[TODO]
