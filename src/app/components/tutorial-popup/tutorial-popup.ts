@@ -47,6 +47,20 @@ export class TutorialPopup {
         ];
         break;
 
+      case 'Backgrounds':
+        // load backgrounds tutorial
+        this.tutorialText = [
+          'Press Backgrounds at the top to open the backgrounds popup. Press Add background, give it a short name like Castle, then drop in a picture (or press Upload). Use the Zoom and Offset to move the picture around until it fits.',
+          'To show a background in your story, write background: and then its name on its own line. Every line after it shows on top of that picture, until another background line swaps it.',
+          'Press Preview to see it. The picture fills the whole screen behind the text, just like how your readers will see it.',
+        ];
+        this.tutorialImage = [
+          '/images/backgrounds-popup.jpg',
+          '/images/backgrounds-script.png',
+          '/images/backgrounds-reader.jpg',
+        ];
+        break;
+
       case 'Choice':
         // Load Choice tutorial
         this.tutorialText = [

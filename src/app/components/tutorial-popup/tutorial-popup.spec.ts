@@ -66,6 +66,20 @@ describe('TutorialPopup', () => {
       expect(component.maxIndex).toBe(3);
     });
 
+    it('should load Backgrounds tutorial', () => {
+      component.changeTutorial('Backgrounds');
+
+      // one text per picture each saying something different
+      expect(component.tutorialText).toHaveLength(component.tutorialImage.length);
+      expect(new Set(component.tutorialText).size).toBe(component.tutorialText.length);
+      expect(component.tutorialImage).toEqual([
+        '/images/backgrounds-popup.jpg',
+        '/images/backgrounds-script.png',
+        '/images/backgrounds-reader.jpg',
+      ]);
+      expect(component.maxIndex).toBe(component.tutorialImage.length - 1);
+    });
+
     it('should load Choice tutorial', () => {
       component.changeTutorial('Choice');
 
@@ -239,6 +253,38 @@ describe('TutorialPopup', () => {
       const link = fixture.nativeElement.querySelector('.example-note a');
       expect(link.textContent.trim()).toBe('Read the example story');
       expect(link.getAttribute('target')).toBe('_blank');
+    });
+
+    function arrows(): NodeListOf<HTMLButtonElement> {
+      return fixture.nativeElement.querySelectorAll('.footer-buttons button');
+    }
+
+    function counter(): string | undefined {
+      return fixture.nativeElement.querySelector('.image-counter')?.textContent.trim();
+    }
+
+    it('hides the arrows and counter when there is only one picture', async () => {
+      await clickButton('Metadata');
+
+      expect(arrows()).toHaveLength(0);
+      expect(counter()).toBeUndefined();
+    });
+
+    it('shows the arrows and which picture you are on when there are more', async () => {
+      const bothArrows = 2;
+
+      await clickButton('Backgrounds');
+      expect(arrows()).toHaveLength(bothArrows);
+      expect(counter()).toBe('1 / 3');
+
+      await clickButton('->');
+      expect(counter()).toBe('2 / 3');
+    });
+
+    it('closes the popup with the x in the corner', async () => {
+      await clickButton('x');
+
+      expect(HTMLDialogElement.prototype.close).toHaveBeenCalled();
     });
 
     it('shows the text that goes with the picture being shown', async () => {

@@ -45,12 +45,38 @@
 
 .footer-buttons {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 16px; /* keeps the arrows apart with the counter between them */
 }
 
-/* the link to the example story and also the Close button */
+/* counter between the arrows */
+.image-counter {
+  min-width: 48px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* the x in the top right */
+.close-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  color: var(--color-text);
+}
+
+/* the link to the example story */
 .tutorial-actions {
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   margin-top: 24px; /* room under the arrows */
   padding: 0 32px 32px;

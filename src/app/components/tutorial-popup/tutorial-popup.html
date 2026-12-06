@@ -1,4 +1,7 @@
 <dialog appModal #modal="appModal" class="tutorial-popup" (closed)="closed.emit()">
+  <!-- the x in the top right to close tutorial popup -->
+  <button type="button" class="close-button" (click)="modal.close()">x</button>
+
   <!-- the title, then 2 rows of buttons. the button for the topic being shown is filled in -->
   <div class="tutorial-content">
     <h2>Tutorial</h2>
@@ -25,6 +28,15 @@
       <button
         type="button"
         class="topic-button"
+        [class.selected-topic]="currentTopic === 'Backgrounds'"
+        (click)="this.changeTutorial('Backgrounds')"
+      >
+        Backgrounds
+      </button>
+
+      <button
+        type="button"
+        class="topic-button"
         [class.selected-topic]="currentTopic === 'Choice'"
         (click)="this.changeTutorial('Choice')"
       >
@@ -39,7 +51,8 @@
       >
         Flag
       </button>
-
+    </div>
+    <div class="tutorial-content-row">
       <button
         type="button"
         class="topic-button"
@@ -48,8 +61,7 @@
       >
         Goto
       </button>
-    </div>
-    <div class="tutorial-content-row">
+
       <button
         type="button"
         class="topic-button"
@@ -88,34 +100,40 @@
     </div>
   </div>
 
-  <!-- The tutorial text based on which button pressed, where the image will go too-->
+  <!-- the picture for the topic with description of it underneath -->
   <div class="tutorial-content">
-    <p>{{ tutorialText[imageIndex] }}</p>
     <img [src]="tutorialImage[imageIndex]" class="resizeImage" alt="" />
+    <p>{{ tutorialText[imageIndex] }}</p>
   </div>
 
   <!--Two buttons that control which image is being shown-->
-  <div class="footer-buttons">
-    <button
-      type="button"
-      class="primary-button"
-      [disabled]="imageIndex === 0"
-      (click)="this.changeIndex('-')"
-    >
-      <-
-    </button>
+  <!-- only show the arrows when theres more than one picture to flip through -->
+  @if (maxIndex > 0) {
+    <div class="footer-buttons">
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="imageIndex === 0"
+        (click)="this.changeIndex('-')"
+      >
+        &lt;-
+      </button>
 
-    <button
-      type="button"
-      class="primary-button"
-      [disabled]="imageIndex === maxIndex"
-      (click)="this.changeIndex('+')"
-    >
-      ->
-    </button>
-  </div>
+      <!-- like "2 / 4"-->
+      <span class="image-counter">{{ imageIndex + 1 }} / {{ maxIndex + 1 }}</span>
 
-  <!-- a tip linking to a whole story written out, with Close on the right -->
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="imageIndex === maxIndex"
+        (click)="this.changeIndex('+')"
+      >
+        -&gt;
+      </button>
+    </div>
+  }
+
+  <!-- a tip linking to a whole story written out -->
   <div class="modal-actions tutorial-actions">
     <p class="example-note">
       Want to see a whole story written out?
@@ -126,6 +144,5 @@
         >Read the example story</a
       >
     </p>
-    <button type="button" class="cancel-button" (click)="modal.close()">Close</button>
   </div>
 </dialog>
