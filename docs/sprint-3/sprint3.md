@@ -47,11 +47,11 @@ In both repositories, the whole test suite runs on every pull request into `deve
 
 |                | Frontend Sprint 2 | Frontend Sprint 3 | Backend Sprint 2 | Backend Sprint 3 |
 | -------------- | ----------------- | ----------------- | ---------------- | ---------------- |
-| Test files     | 38                | [TODO]            | 30               | [TODO]           |
-| Tests          | 510               | [TODO]            | 319              | [TODO]           |
-| Statements     | 94.81%            | [TODO]            | 98.5%            | [TODO]           |
-| Branches       | 91.21%            | [TODO]            | 86.3%            | [TODO]           |
-| Lines          | 96.64%            | [TODO]            | 98.9%            | [TODO]           |
+| Test files     | 38                | 46                | 30               | [TODO]           |
+| Tests          | 510               | 805               | 319              | [TODO]           |
+| Statements     | 94.81%            | 96.24%            | 98.5%            | [TODO]           |
+| Branches       | 91.21%            | 94.6%             | 86.3%            | [TODO]           |
+| Lines          | 96.64%            | 92.93%            | 98.9%            | [TODO]           |
 | CI fails below | 75%               | **90%**           | No minimum       | No minimum       |
 
 In Sprint 2, the frontend's CI only failed if coverage dropped below 75%. We raised the minimum to 90% for statements, branches, functions and lines ([#147](https://github.com/laradeleon/the-story-machine/pull/147)), so any new code has to come with tests to keep CI passing.
