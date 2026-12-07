@@ -43,8 +43,6 @@ In both repositories, the whole test suite runs on every pull request into `deve
 
 ### Coverage
 
-**TODO: once all code is finalized and merged into `develop` or `main`, we need to run the final coverage for both repositories and add the report to `docs/sprint-3/test-coverage-report`. Then we'll just put in the Sprint 3 numbers below and link the report here.**
-
 |                | Frontend Sprint 2 | Frontend Sprint 3 | Backend Sprint 2 | Backend Sprint 3 |
 | -------------- | ----------------- | ----------------- | ---------------- | ---------------- |
 | Test files     | 38                | 46                | 30               | [TODO]           |
@@ -297,7 +295,12 @@ No passwords, keys or connection strings are committed to either repository or b
 
 - **Deploying:** GitHub Actions logs in to Azure with OpenID Connect (OIDC). GitHub gives each run a token that Azure trusts, so we don't store an Azure password anywhere. The only values we store are the client, tenant and subscription IDs, which are kept as GitHub Actions secrets (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`).
 - **Frontend:** the frontend has no secrets. Its only setting is the backend address in `nginx.conf`, which is public anyway.
-- **Backend:** the backend reads its settings from environment variables: `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER`, `PASSWORD_RESET_URL`, `PORT` and `LOG_LEVEL`. On the live site these are set on the `comp4350-api` container app in Azure. For local development, they go in a `.env` file. The backend's [README](https://github.com/nifemi-cd/the-story-machine-backend#readme) lists what each one does.
+- **Backend:** the backend reads its settings from environment variables. On the live site these are set on the `comp4350-api` container app in Azure. For local development, they go in a `.env` file. The backend's [README](https://github.com/nifemi-cd/the-story-machine-backend#readme) and [Docker Hub page](https://hub.docker.com/r/jboycode/the-story-machine-api) describe what each one does.
+  - **Database:** `MONGO_URI`
+  - **Logins:** `JWT_SECRET`, `JWT_EXPIRES_IN`
+  - **Picture and draft storage:** `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER`, `AZURE_STORAGE_ASSETS_CONTAINER`
+  - **Password reset emails (sent through Brevo):** `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `PASSWORD_RESET_URL`
+  - **Server:** `PORT`, `CORS_ORIGIN`, `LOG_LEVEL`
 
 After the Sprint 2 feedback about the MongoDB password in the backend's git history, we changed that password (see [Feedback & Reflection](#feedback--reflection)).
 
