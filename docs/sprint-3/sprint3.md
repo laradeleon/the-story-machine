@@ -369,7 +369,7 @@ As a group we stuck to our agreed upon git workflow, and that really helped us s
 
 #### If development continued, what technical debt, limitation, or risk would you address first?
 
-Our login being so server CPU intensive means that it would be a serious bottleneck if we intended to keep developing The Story Machine and scaling up. A limit of 4.4 logins per second before performance serverwide is affected is unacceptable if we intended to release The Story Machine to the wider world, but at the same time is a very hardware dependent fix, or would require changing how logins are secured. Both of those options have their own pros and cons needed to balance cost wihtout accidentally making it easier to crack.
+Our login being so server CPU intensive means that it would be a serious bottleneck if we intended to keep developing The Story Machine and scaling up. A limit of 4.4 logins per second before performance serverwide is affected is unacceptable if we intended to release The Story Machine to the wider world, but at the same time is a very hardware dependent fix, or would require changing how logins are secured. Both of those options have their own pros and cons needed to balance cost without accidentally making it easier to crack.
 
 ## Known Limitations
 
@@ -385,7 +385,7 @@ Our login being so server CPU intensive means that it would be a serious bottlen
 
 - **No Realtime Editing Tools** We were unable to add the two realtime editing tools that we wanted to, namely realtime reader preview and realtime syntax checker. Adding either of those would have required both the reader and the writer to be refactored, which we did not have the time for. See [Issue #12](https://github.com/laradeleon/the-story-machine/issues/12) and [Issue #17](https://github.com/laradeleon/the-story-machine/issues/70)
 
-- **No Story Seach tools** We wanted to add the ability to search for stories and to sort stories by genre, popularity, author, etc. Neither of these were implemented. To add them, we would have needed to refactor the landing page to change the way that the stories are presented. See [Issue #23](https://github.com/laradeleon/the-story-machine/issues/23) and [Issue #25](https://github.com/laradeleon/the-story-machine/issues/25)
+- **No Story Search tools** We wanted to add the ability to search for stories and to sort stories by genre, popularity, author, etc. Neither of these were implemented. To add them, we would have needed to refactor the landing page to change the way that the stories are presented. See [Issue #23](https://github.com/laradeleon/the-story-machine/issues/23) and [Issue #25](https://github.com/laradeleon/the-story-machine/issues/25)
 
 - **No Support For Numbers In Character Names** Due to the way that character names are parsed in the reader, there is a bug where numbers in the character name cause dialogue to be read as prose. This is an issue with the lexer. See [Issue #88](https://github.com/laradeleon/the-story-machine/issues/88)
 
