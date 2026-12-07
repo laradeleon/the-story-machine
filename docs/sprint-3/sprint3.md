@@ -156,6 +156,8 @@ A single login at 235 ms looked fine, but the flat 4.4 logins per second is what
 
 ## Security / Static Analysis
 
+### Frontend
+
 ### Tools
 
 We're using **CodeQL** for static analysis, along with several checks on the packages we depend on. On the frontend:
@@ -194,7 +196,52 @@ Dependabot also opened pull requests to update things that had no open security 
 
 ### Backend
 
-[TODO]
+#### Tools
+
+The backend uses the same kinds of checks, set up for our NestJS API:
+
+- **CodeQL** ([`codeql.yml`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/.github/workflows/codeql.yml)) scans our TypeScript and GitHub Actions workflows with the `security-extended` rules, which add lower severity checks to the default ones. It runs on every pull request into `develop`, `staging` and `main`, and every Monday, and lists its findings on each run's summary page as well as in the Security tab.
+- **Dependabot** alerts us when a package we use has a known vulnerability, and [`dependabot.yml`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/.github/dependabot.yml) opens weekly pull requests to update our npm packages and GitHub Actions.
+- **`npm audit --omit=dev --audit-level=high`** ([`ci.yml`](https://github.com/nifemi-cd/the-story-machine-backend/blob/main/.github/workflows/ci.yml)) fails CI if a package the deployed API uses has a high or critical vulnerability.
+- **Secret scanning** looks for passwords and keys committed to the repository.
+
+#### Results
+
+| Tool            | Found                  | Now                                               |
+| --------------- | ---------------------- | ------------------------------------------------- |
+| CodeQL          | 21 (14 high, 7 medium) | 0 open: 10 fixed, 11 dismissed as false positives |
+| Dependabot      | 8 (2 high, 6 medium)   | 0 open: all 8 fixed                               |
+| Secret scanning | 1                      | 0 open: the password was changed                  |
+
+#### Most significant finding: our database password was in the git history
+
+Secret scanning found a MongoDB Atlas connection string, with its username and password, in a Sprint 1 commit. Unlike our other findings, this one could actually have been used: anyone reading the repository's history could have connected to our database and read or changed every user, story and comment. Deleting the line in a later commit didn't fix it, because the old commit is still in the history. We fixed it by changing the database password, so the one in the history no longer works, and marked the alert as revoked. The connection string is now only kept in the `MONGO_URI` setting on the container app (see [Secrets and configuration](#secrets-and-configuration)).
+
+#### Other findings we fixed
+
+- **mongoose (high, used by the deployed API):** [GHSA-xfcm-rmv3-crmq](https://github.com/advisories/GHSA-xfcm-rmv3-crmq) let a crafted request get past mongoose's `sanitizeProjection` option and return fields that should stay hidden, and [GHSA-25v4-hrwm-qj9f](https://github.com/advisories/GHSA-25v4-hrwm-qj9f) was a similar bypass of `sanitizeFilter`. We don't use either option, so we weren't exposed, but mongoose handles every database request, so we updated it to 9.13.2 in [backend #46](https://github.com/nifemi-cd/the-story-machine-backend/pull/46).
+- **Development packages:** a high alert in `minimatch` and medium ones in `@vitest/mocker` were only in our test tools. We updated vitest and forced a fixed `minimatch` with an npm override, also in [backend #46](https://github.com/nifemi-cd/the-story-machine-backend/pull/46). A medium alert in `fast-xml-parser`, which Azure's storage library uses, was fixed by updating it to 5.12.1.
+- **Workflow permissions:** CodeQL flagged that `ci.yml` gave its GitHub token the default permissions, which can include writing to the repository. CI only reads the code, so we made the token read-only in [backend #49](https://github.com/nifemi-cd/the-story-machine-backend/pull/49).
+- **Unpinned GitHub Actions:** the same finding as on the frontend, for `azure/login`, `docker/login-action`, `docker/setup-buildx-action` and `docker/build-push-action`. We pinned each to a commit in [backend #47](https://github.com/nifemi-cd/the-story-machine-backend/pull/47).
+- **Saved changes written onto a published story:** CodeQL flagged the step that makes an author's unpublished changes live, since those changes came from a request. We accepted its suggested fix in [backend #43](https://github.com/nifemi-cd/the-story-machine-backend/pull/43), which skips any field name starting with `$`, containing `.`, or named `__proto__`, so a saved change can never become a MongoDB operator.
+
+#### Findings we rejected as false positives
+
+11 high alerts, "Database query built from user-controlled sources" (`js/sql-injection`), pointed at queries such as finding a user by their email when they log in. CodeQL's worry is NoSQL injection: if someone sent `{"email": {"$ne": null}}` instead of an email address, the query would match any user. CodeQL doesn't understand NestJS's validation decorators, so it assumes every value from a request reaches the database unchecked.
+
+In our API, every request body goes through a global `ValidationPipe` first. It rejects fields the request isn't allowed to send, and each field has to be the type its DTO says, such as a valid email address or a username matching `^[a-zA-Z0-9_]{3,30}$`. An object like `{"$ne": null}` gets a 400 before any query runs. We checked the code behind each alert and dismissed all 11 as false positives in the Security tab, each with a comment saying which DTO and rule protects that query.
+
+#### Updates we decided not to address
+
+- **TypeScript 6 to 7 ([backend #62](https://github.com/nifemi-cd/the-story-machine-backend/pull/62)):** TypeScript 7 is a new compiler, and our build tools (the Nest CLI, its Swagger plugin and oxlint) need to support it first.
+- **vitest 4 to 5 ([backend #60](https://github.com/nifemi-cd/the-story-machine-backend/pull/60)):** Dependabot updated vitest but not `@vitest/coverage-v8`, which needs vitest 4, so `npm ci` failed. We'll update both together.
+- **`docker/setup-buildx-action` 3 to 4 ([backend #53](https://github.com/nifemi-cd/the-story-machine-backend/pull/53)):** a major version with no security fix in it, which we didn't need.
+
+#### What we learned on the backend
+
+**Most of CodeQL's alerts weren't real, but we still had to check each one.** 11 of the 21 were false positives. Deciding that meant tracing each flagged value back to the request and finding the rule that checks it, which also showed us that all of our input checking depends on the global `ValidationPipe`.
+
+**A secret in the git history can't be deleted, only made useless.** Removing the connection string from our code didn't remove it from the history, so the only real fix was changing the password.
 
 ### What we learned
 
