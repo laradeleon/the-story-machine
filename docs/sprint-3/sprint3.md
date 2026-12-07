@@ -367,7 +367,13 @@ In the same PR where we addressed the sprint 2 feedback, we also brought the REA
 
 ### Final team reflection
 
-[TODO]
+#### Which technical practice had the largest positive impact on project quality?
+
+As a group we stuck to our agreed upon git workflow, and that really helped us stay focused, and our code quality high. Our branching strategy was followed whenever someone was working on a new feature, and the project board for our issues was kept up to date so nobody worked on the same thing twice. By forcing every PR to be reviewed, we had to keep our code commented and readable for the reviewer, which was only a net benefit to the project. Overall, The combination of all the minor git workflow restrictions had a very positive effect on how the project turned out.
+
+#### If development continued, what technical debt, limitation, or risk would you address first?
+
+Our login being so server CPU intensive means that it would be a serious bottleneck if we intended to keep developing The Story Machine and scaling up. A limit of 4.4 logins per second before performance serverwide is affected is unacceptable if we intended to release The Story Machine to the wider world, but at the same time is a very hardware dependent fix, or would require changing how logins are secured. Both of those options have their own pros and cons needed to balance cost wihtout accidentally making it easier to crack.
 
 ## Known Limitations
 
