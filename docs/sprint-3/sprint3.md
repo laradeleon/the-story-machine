@@ -379,4 +379,20 @@ Our login being so server CPU intensive means that it would be a serious bottlen
 
 - **Login is CPU-bound.** bcrypt (12 rounds, `bcryptjs`) runs on Node's single main thread, so the server handles about 4.4 logins per second, and other requests slow down while many people log in at once. Possible fixes are the native `bcrypt` package or more CPU. See [Performance Investigation](#performance-investigation).
 
+- **No Text Themes.** We wanted to add text themes for the writers, which would give them another dimension to express their stories through. This would require setting up a way for more fonts to be used by the reader, and a way to store the chosen font in the story's backend. See [Issue #17](https://github.com/laradeleon/the-story-machine/issues/17)
+
+- **No Audio Implementation.** We wanted to add sound effects and background music to enhance the reading experience. To implement that, we would have needed to store the audio in the backend and have it passed to the reader during reading. We would have had to balance how it interacted with browser memory since that was a concern when working with images. See [Issue #14](https://github.com/laradeleon/the-story-machine/issues/14) and [Issue #15](https://github.com/laradeleon/the-story-machine/issues/15)
+
+- **Partial Comment Functionality.** While we were able to implement commenting on stories, we did not implement the ability to reply to comments, to comment on specific story moments, or to comment on user profiles. We would have needed to make the way we stored data more complex to handle those features, which was not something we had the time for. See [Issue #19](https://github.com/laradeleon/the-story-machine/issues/19), [Issue #21](https://github.com/laradeleon/the-story-machine/issues/21), and [Issue #21](https://github.com/laradeleon/the-story-machine/issues/22)
+
+- **Can't Follow Authors** We were unable to implement the ability to follow authors while logged in to your own account. To do this, we would have needed to store the authors that an account is following in the backend. See [Issue #31](https://github.com/laradeleon/the-story-machine/issues/31)
+
+- **No Realtime Editing Tools** We were unable to add the two realtime editing tools that we wanted to, namely realtime reader preview and realtime syntax checker. Adding either of those would have required both the reader and the writer to be refactored, which we did not have the time for. See [Issue #12](https://github.com/laradeleon/the-story-machine/issues/12) and [Issue #17](https://github.com/laradeleon/the-story-machine/issues/70)
+
+- **No Story Seach tools** We wanted to add the ability to search for stories and to sort stories by genre, popularity, author, etc. Neither of these were implemented. To add them, we would have needed to refactor the landing page to change the way that the stories are presented. See [Issue #23](https://github.com/laradeleon/the-story-machine/issues/23) and [Issue #25](https://github.com/laradeleon/the-story-machine/issues/25)
+
+- **No Support For Numbers In Character Names** Due to the way that character names are parsed in the reader, there is a bug where numbers in the character name cause dialogue to be read as prose. This is an issue with the lexer. See [Issue #88](https://github.com/laradeleon/the-story-machine/issues/88)
+
+- **Unable To Remember Reader Choices.** We wanted to add the ability to remember which choices a reader had made. To implement this, the author would need the ability to name variables, which could have been integers or booleans, so that the story could dynamically change depending on the previous choices made. See [Issue #8](https://github.com/laradeleon/the-story-machine/issues/8)
+
 [TODO: add more]
