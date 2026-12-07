@@ -1,0 +1,235 @@
+Test Coverage Report using V8 (Sprint 3)
+Generated on 2026-12-07 for each repository:
+
+# Front End:
+-----------------------------------|---------|----------|---------|---------|-------------------------------
+File                               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s             
+-----------------------------------|---------|----------|---------|---------|-------------------------------
+All files                          |   96.24 |     94.6 |   92.93 |   98.07 |                               
+ app                               |     100 |       90 |     100 |     100 |                               
+  app.html                         |     100 |      100 |     100 |     100 |                               
+  app.routes.ts                    |     100 |      100 |     100 |     100 |                               
+  app.ts                           |     100 |       90 |     100 |     100 | 10                            
+ app/components/account-menu       |   93.47 |      100 |   83.33 |     100 |                               
+  account-menu.html                |   87.75 |      100 |      50 |     100 |                               
+  account-menu.ts                  |     100 |      100 |     100 |     100 |                               
+ app/components/backgrounds-dialog |   92.21 |    83.92 |   84.61 |   98.21 |                               
+  backgrounds-dialog.html          |   86.81 |    83.33 |   58.33 |   96.07 | 17,80                         
+  backgrounds-dialog.ts            |   98.68 |    84.09 |   96.29 |     100 | 56,88,107-135,164             
+ app/components/characters-dialog  |   95.13 |    94.87 |   90.62 |    98.9 |                               
+  characters-dialog.html           |    92.4 |     90.9 |      75 |   97.84 | 97,153                        
+  characters-dialog.ts             |   99.08 |    96.42 |   97.72 |     100 | 71,83                         
+ app/components/comments-panel     |   93.57 |    91.02 |   87.87 |   97.29 |                               
+  comments-panel.html              |   89.65 |    90.62 |   69.23 |    95.5 | 38,118,133,161                
+  comments-panel.ts                |   99.03 |     91.3 |     100 |   98.95 | 191                           
+ app/components/confirm-dialog     |   97.14 |    91.66 |   83.33 |     100 |                               
+  confirm-dialog.html              |     100 |       50 |     100 |     100 | 5                             
+  confirm-dialog.ts                |   93.33 |      100 |   66.66 |     100 |                               
+ app/components/error-dialog       |   95.45 |      100 |   66.66 |     100 |                               
+  error-dialog.html                |   92.85 |      100 |      50 |     100 |                               
+  error-dialog.ts                  |     100 |      100 |     100 |     100 |                               
+ app/components/exit-reader-dialog |     100 |      100 |     100 |     100 |                               
+  exit-reader-dialog.html          |     100 |      100 |     100 |     100 |                               
+  exit-reader-dialog.ts            |     100 |      100 |     100 |     100 |                               
+ app/components/image-editor       |   96.47 |    97.82 |      90 |   99.05 |                               
+  image-editor.html                |   94.11 |      100 |   83.33 |   98.11 | 14                            
+  image-editor.ts                  |     100 |    96.66 |     100 |     100 | 84                            
+ app/components/image-thumbnail    |     100 |      100 |     100 |     100 |                               
+  image-thumbnail.html             |     100 |      100 |     100 |     100 |                               
+  image-thumbnail.ts               |     100 |      100 |     100 |     100 |                               
+ app/components/metadata-dialog    |   96.07 |      100 |      75 |     100 |                               
+  metadata-dialog.html             |   97.22 |      100 |   66.66 |     100 |                               
+  metadata-dialog.ts               |   93.33 |      100 |      80 |     100 |                               
+ app/components/portrait-stage     |     100 |      100 |     100 |     100 |                               
+  portrait-stage.html              |     100 |      100 |     100 |     100 |                               
+  portrait-stage.ts                |     100 |      100 |     100 |     100 |                               
+ app/components/sign-in-popup      |   94.15 |     93.5 |      96 |   96.46 |                               
+  sign-in-popup.html               |   92.75 |    95.34 |     100 |   95.32 | 91-99,110,122                 
+  sign-in-popup.ts                 |   97.02 |    91.17 |   93.75 |    97.8 | 187,219                       
+ app/components/story-card         |     100 |      100 |     100 |     100 |                               
+  story-card.html                  |     100 |      100 |     100 |     100 |                               
+  story-card.ts                    |     100 |      100 |     100 |     100 |                               
+ app/components/story-preview      |   99.43 |      100 |   95.45 |     100 |                               
+  story-preview.html               |     100 |      100 |     100 |     100 |                               
+  story-preview.ts                 |   98.43 |      100 |    90.9 |     100 |                               
+ app/components/tutorial-popup     |   93.97 |    93.54 |   57.89 |    98.5 |                               
+  tutorial-popup.html              |    92.3 |      100 |   53.33 |   98.71 | 126                           
+  tutorial-popup.ts                |   96.77 |     93.1 |      75 |   98.21 | 147                           
+ app/directives                    |     100 |      100 |     100 |     100 |                               
+  modal-dialog.ts                  |     100 |      100 |     100 |     100 |                               
+ app/pages/landing                 |   96.03 |    96.66 |      80 |   98.46 |                               
+  landing.html                     |   94.11 |      100 |   66.66 |   97.29 | 79                            
+  landing.ts                       |     100 |    93.75 |     100 |     100 | 64                            
+ app/pages/profile                 |    98.3 |    89.23 |     100 |   97.45 |                               
+  profile.html                     |   99.38 |       90 |     100 |   98.92 | 48                            
+  profile.ts                       |   95.94 |    88.57 |     100 |   95.31 | 80,102,167                    
+ app/pages/reader                  |   99.65 |    98.95 |     100 |   99.56 |                               
+  reader.html                      |     100 |      100 |     100 |     100 |                               
+  reader.ts                        |   99.45 |    98.77 |     100 |   99.41 | 227                           
+ app/pages/reset-password          |     100 |      100 |     100 |     100 |                               
+  reset-password.html              |     100 |      100 |     100 |     100 |                               
+  reset-password.ts                |     100 |      100 |     100 |     100 |                               
+ app/pages/writer                  |   90.65 |    87.64 |   83.09 |   96.17 |                               
+  editor-commands.ts               |     100 |      100 |     100 |     100 |                               
+  editor-setup.ts                  |     100 |      100 |     100 |     100 |                               
+  error-line.ts                    |     100 |    94.73 |     100 |     100 | 46                            
+  open-story.ts                    |     100 |      100 |     100 |     100 |                               
+  writer.html                      |   86.32 |    88.88 |   57.89 |   97.33 | 169,179                       
+  writer.ts                        |   91.26 |     82.6 |   88.88 |   93.91 | 174,191-192,254-255,290,361   
+ app/rules                         |     100 |    97.61 |     100 |     100 |                               
+  backgrounds-rules.ts             |     100 |    92.59 |     100 |     100 | 31-32                         
+  characters-rules.ts              |     100 |      100 |     100 |     100 |                               
+  placement.ts                     |     100 |      100 |     100 |     100 |                               
+ app/services                      |     100 |      100 |     100 |     100 |                               
+  portrait-manager.service.ts      |     100 |      100 |     100 |     100 |                               
+ app/services/account              |   98.21 |    94.73 |   96.96 |      98 |                               
+  auth-token.ts                    |     100 |      100 |     100 |     100 |                               
+  auth-validators.ts               |     100 |      100 |     100 |     100 |                               
+  auth.interceptor.ts              |     100 |      100 |     100 |     100 |                               
+  auth.service.ts                  |   96.07 |    88.88 |    92.3 |   95.55 | 101-104                       
+  profile.service.ts               |     100 |      100 |     100 |     100 |                               
+ app/services/shared               |   96.49 |    87.09 |   92.85 |   96.49 |                               
+  api-errors.ts                    |     100 |     92.3 |     100 |     100 | 40                            
+  local-storage.ts                 |     100 |      100 |     100 |     100 |                               
+  saved-values.ts                  |   94.11 |    78.57 |      90 |   94.11 | 34,44                         
+ app/services/stories              |   98.48 |    93.24 |   97.77 |   98.33 |                               
+  comment.service.ts               |     100 |    81.81 |     100 |     100 | 39,85                         
+  reading-progress.service.ts      |     100 |      100 |     100 |     100 |                               
+  story.service.ts                 |   96.36 |    88.88 |   93.75 |   96.15 | 125-128                       
+ app/services/writer               |   99.06 |    96.93 |   98.38 |   99.45 |                               
+  asset-sync.service.ts            |     100 |    88.88 |     100 |     100 | 22                            
+  image.service.ts                 |    97.5 |    94.73 |     100 |   97.29 | 62                            
+  preview.service.ts               |     100 |      100 |     100 |     100 |                               
+  writer-state.service.ts          |   99.27 |    98.18 |   97.87 |     100 | 126                           
+ models                            |     100 |      100 |     100 |     100 |                               
+  api-messages.ts                  |     100 |      100 |     100 |     100 |                               
+  auth-messages.ts                 |     100 |      100 |     100 |     100 |                               
+  auth.ts                          |     100 |      100 |     100 |     100 |                               
+  errors.ts                        |     100 |      100 |     100 |     100 |                               
+ scripting_language                |   95.12 |    91.72 |     100 |   95.03 |                               
+  error_message_manager.ts         |     100 |      100 |     100 |     100 |                               
+  lexer.ts                         |      90 |    89.02 |     100 |   89.84 | 88,93-100,129-131,137,236-239 
+  parser.ts                        |   97.05 |    89.47 |     100 |   97.05 | 96,152                        
+  to_json.ts                       |     100 |      100 |     100 |     100 |                               
+ scripting_language/examples       |     100 |      100 |     100 |     100 |                               
+  script_to_json.expected.ts       |     100 |      100 |     100 |     100 |                               
+  stories.ts                       |     100 |      100 |     100 |     100 |                               
+-----------------------------------|---------|----------|---------|---------|-------------------------------
+
+# Back End:
+
+--------------------------------|---------|----------|---------|---------|-------------------
+File                            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+--------------------------------|---------|----------|---------|---------|-------------------
+All files                       |   98.95 |    89.43 |    98.5 |   99.21 |                   
+ src                            |    91.3 |       50 |      80 |     100 |                   
+  app.controller.ts             |     100 |       50 |     100 |     100 | 4                 
+  app.module.ts                 |   85.71 |       50 |   66.66 |     100 | 31-41             
+  app.service.ts                |     100 |      100 |     100 |     100 |                   
+  app.setup.ts                  |     100 |      100 |     100 |     100 |                   
+ src/auth                       |     100 |    93.75 |     100 |     100 |                   
+  auth-throttle.ts              |     100 |      100 |     100 |     100 |                   
+  auth.controller.ts            |     100 |      100 |     100 |     100 |                   
+  auth.module.ts                |     100 |      100 |     100 |     100 |                   
+  auth.service.ts               |     100 |    91.66 |     100 |     100 | 57                
+  jwt.config.ts                 |     100 |      100 |     100 |     100 |                   
+ src/auth/decorators            |     100 |      100 |     100 |     100 |                   
+  current-user.decorator.ts     |     100 |      100 |     100 |     100 |                   
+  roles.decorator.ts            |     100 |      100 |     100 |     100 |                   
+ src/auth/dto                   |     100 |       50 |     100 |     100 |                   
+  forgot-password.dto.ts        |       0 |        0 |       0 |       0 |                   
+  login-response.dto.ts         |     100 |       50 |     100 |     100 | 22                
+  login.dto.ts                  |       0 |        0 |       0 |       0 |                   
+  reset-password.dto.ts         |       0 |        0 |       0 |       0 |                   
+ src/auth/guards                |     100 |    95.45 |     100 |     100 |                   
+  jwt-auth.guard.ts             |     100 |      100 |     100 |     100 |                   
+  optional-jwt-auth.guard.ts    |     100 |      100 |     100 |     100 |                   
+  roles.guard.ts                |     100 |    83.33 |     100 |     100 | 15                
+ src/auth/interfaces            |       0 |        0 |       0 |       0 |                   
+  jwt-payload.interface.ts      |       0 |        0 |       0 |       0 |                   
+ src/chapter                    |     100 |    97.89 |     100 |     100 |                   
+  chapter.controller.ts         |     100 |      100 |     100 |     100 |                   
+  chapter.module.ts             |     100 |      100 |     100 |     100 |                   
+  chapter.service.ts            |     100 |    97.43 |     100 |     100 | 66                
+  check-script.ts               |     100 |    98.21 |     100 |     100 | 177               
+ src/chapter/dto                |     100 |       50 |     100 |     100 |                   
+  chapter-response.dto.ts       |     100 |       50 |     100 |     100 | 44-59             
+  create-chapter.dto.ts         |     100 |       50 |     100 |     100 | 18                
+  script.dto.ts                 |     100 |      100 |     100 |     100 |                   
+  update-chapter.dto.ts         |       0 |        0 |       0 |       0 |                   
+ src/chapter/entities           |     100 |       50 |     100 |     100 |                   
+  chapter.entity.ts             |     100 |      100 |     100 |     100 |                   
+  script.entity.ts              |     100 |       50 |     100 |     100 | 26-114            
+ src/comment                    |     100 |      100 |     100 |     100 |                   
+  comment.controller.ts         |     100 |      100 |     100 |     100 |                   
+  comment.module.ts             |     100 |      100 |     100 |     100 |                   
+  comment.service.ts            |     100 |      100 |     100 |     100 |                   
+ src/comment/dto                |     100 |     62.5 |     100 |     100 |                   
+  comment-response.dto.ts       |     100 |       50 |     100 |     100 | 27-44             
+  create-comment.dto.ts         |     100 |      100 |     100 |     100 |                   
+  update-comment.dto.ts         |       0 |        0 |       0 |       0 |                   
+ src/comment/entities           |     100 |      100 |     100 |     100 |                   
+  comment.entity.ts             |     100 |      100 |     100 |     100 |                   
+ src/common/decorators          |     100 |      100 |     100 |     100 |                   
+  response-message.decorator.ts |     100 |      100 |     100 |     100 |                   
+ src/common/dto                 |     100 |      100 |     100 |     100 |                   
+  pagination-query.dto.ts       |     100 |      100 |     100 |     100 |                   
+ src/common/exceptions          |     100 |      100 |     100 |     100 |                   
+  app.exception.ts              |     100 |      100 |     100 |     100 |                   
+ src/common/files               |     100 |      100 |     100 |     100 |                   
+  image-type.ts                 |     100 |      100 |     100 |     100 |                   
+ src/common/filters             |   95.83 |    86.36 |     100 |   95.83 |                   
+  all-exceptions.filter.ts      |   95.83 |    86.36 |     100 |   95.83 | 23                
+ src/common/interceptors        |      90 |     87.5 |     100 |      90 |                   
+  response.interceptor.ts       |      90 |     87.5 |     100 |      90 | 38                
+ src/common/interfaces          |       0 |        0 |       0 |       0 |                   
+  api-response.interface.ts     |       0 |        0 |       0 |       0 |                   
+ src/common/logger              |   76.92 |       75 |      75 |      80 |                   
+  logger.config.ts              |   76.92 |       75 |      75 |      80 | 41,54             
+ src/common/pipes               |     100 |      100 |     100 |     100 |                   
+  parse-object-id.pipe.ts       |     100 |      100 |     100 |     100 |                   
+  validation.pipe.ts            |     100 |      100 |     100 |     100 |                   
+ src/common/swagger             |     100 |    94.73 |     100 |     100 |                   
+  api-param.decorators.ts       |     100 |      100 |     100 |     100 |                   
+  api-response.decorators.ts    |     100 |    94.44 |     100 |     100 | 47                
+  api-response.docs.ts          |     100 |      100 |     100 |     100 |                   
+ src/mail                       |     100 |     87.5 |     100 |     100 |                   
+  mail-templates.ts             |     100 |       50 |     100 |     100 | 76                
+  mail.module.ts                |     100 |      100 |     100 |     100 |                   
+  mail.service.ts               |     100 |    92.85 |     100 |     100 | 35                
+ src/storage                    |     100 |     87.5 |     100 |     100 |                   
+  storage.module.ts             |     100 |      100 |     100 |     100 |                   
+  storage.service.ts            |     100 |     87.5 |     100 |     100 | 14,94             
+ src/story                      |   98.59 |    95.48 |     100 |   98.52 |                   
+  draft.service.ts              |   97.53 |    88.46 |     100 |   97.36 | 208,321           
+  story.controller.ts           |     100 |      100 |     100 |     100 |                   
+  story.module.ts               |     100 |      100 |     100 |     100 |                   
+  story.service.ts              |   98.92 |    96.89 |     100 |   98.87 | 341,463           
+ src/story/dto                  |     100 |    57.14 |     100 |     100 |                   
+  asset-response.dto.ts         |     100 |      100 |     100 |     100 |                   
+  background.dto.ts             |     100 |       50 |     100 |     100 | 8                 
+  character.dto.ts              |     100 |      100 |     100 |     100 |                   
+  create-story.dto.ts           |     100 |       50 |     100 |     100 | 18                
+  delete-asset-query.dto.ts     |       0 |        0 |       0 |       0 |                   
+  list-stories-query.dto.ts     |       0 |        0 |       0 |       0 |                   
+  picture.dto.ts                |       0 |        0 |       0 |       0 |                   
+  story-response.dto.ts         |     100 |       50 |     100 |     100 | 93-162            
+  update-story.dto.ts           |       0 |        0 |       0 |       0 |                   
+ src/story/entities             |     100 |     62.5 |     100 |     100 |                   
+  draft.entity.ts               |     100 |       50 |     100 |     100 | 47                
+  story.entity.ts               |     100 |    66.66 |     100 |     100 | 105-184           
+ src/story/enums                |     100 |      100 |     100 |     100 |                   
+  story-status.enum.ts          |     100 |      100 |     100 |     100 |                   
+ src/user                       |     100 |      100 |     100 |     100 |                   
+  user.controller.ts            |     100 |      100 |     100 |     100 |                   
+  user.module.ts                |     100 |      100 |     100 |     100 |                   
+  user.service.ts               |     100 |      100 |     100 |     100 |                   
+ src/user/dto                   |     100 |       50 |     100 |     100 |                   
+  create-user.dto.ts            |     100 |       50 |     100 |     100 | 17-30             
+  update-user.dto.ts            |       0 |        0 |       0 |       0 |                   
+  user-response.dto.ts          |     100 |       50 |     100 |     100 | 41-44             
+ src/user/entities              |     100 |       50 |     100 |     100 |                   
+  user.entity.ts                |     100 |       50 |     100 |     100 | 31                
+ src/user/enums                 |     100 |      100 |     100 |     100 |                   
+  user-role.enum.ts             |     100 |      100 |     100 |     100 |                   
+--------------------------------|---------|----------|---------|---------|-------------------

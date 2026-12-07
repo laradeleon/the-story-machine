@@ -105,7 +105,7 @@ Then open <http://localhost:8080>.
 npm run test:ci
 ```
 
-This runs every test once and checks that at least 75% of the code is covered.
+This runs every test once and checks that at least 90% of the code is covered.
 
 ## Group Members
 
