@@ -28,7 +28,7 @@ export class TutorialPopup {
         this.tutorialText = [
           'Open the metadata popup, allowing you to input your story title, genres, and description!',
         ];
-        this.tutorialImage = ['/images/metadata.png'];
+        this.tutorialImage = ['/images/metadata-popup.png'];
         break;
 
       case 'Characters':
@@ -40,10 +40,10 @@ export class TutorialPopup {
           'Press Add emotion to give a character an emotion. Name it, drop in a jpg or png (or press Upload), then use Zoom and Offset to fit the picture in the frame.',
         ];
         this.tutorialImage = [
-          '/images/character.png',
-          '/images/Character2.png',
-          '/images/Character3.png',
-          '/images/Character4.png',
+          '/images/characters-popup.png',
+          '/images/characters-add.png',
+          '/images/characters-details.png',
+          '/images/characters-emotion.png',
         ];
         break;
 
@@ -81,25 +81,25 @@ export class TutorialPopup {
           'Press a number next to Choice to add that many options where your cursor is. Each option is the text the reader sees, then -> and the flag it jumps to.',
           'This is how the reader sees it. The line above the choice is shown as the question, and each option is a button they can click or pick with its number key.',
         ];
-        this.tutorialImage = ['/images/choicetext.png', '/images/choiceimage.png'];
+        this.tutorialImage = ['/images/choice-script.png', '/images/choice-reader.png'];
         break;
 
       case 'Flag':
         // Load Flag tutorial
         this.tutorialText = ['Places a # [Flag] token on your currently selected line!'];
-        this.tutorialImage = ['/images/gototext.png'];
+        this.tutorialImage = ['/images/goto-script.png'];
         break;
 
       case 'Goto':
         // Load Goto tutorial
         this.tutorialText = ['Places a -> [GoTo] token on your currently selected line!'];
-        this.tutorialImage = ['/images/gototext.png'];
+        this.tutorialImage = ['/images/goto-script.png'];
         break;
 
       case 'End':
         // Load End tutorial
         this.tutorialText = ['Places an END token on your currently selected line!'];
-        this.tutorialImage = ['/images/END.png'];
+        this.tutorialImage = ['/images/end-script.png'];
         break;
 
       case 'Preview':
