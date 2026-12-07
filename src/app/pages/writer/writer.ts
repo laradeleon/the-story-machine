@@ -8,23 +8,26 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PreviewService } from '../../services/preview.service';
-import { WriterStateService } from '../../services/writer-state.service';
+import { PreviewService } from '../../services/writer/preview.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
 import { MetadataDialog } from '../../components/metadata-dialog/metadata-dialog';
 import { CharactersDialog } from '../../components/characters-dialog/characters-dialog';
+import { BackgroundsDialog } from '../../components/backgrounds-dialog/backgrounds-dialog';
 import { ErrorDialog } from '../../components/error-dialog/error-dialog';
-import { AstDialog } from '../../components/ast-dialog/ast-dialog';
 import Parser, { MAX_OPTIONS } from '../../../scripting_language/parser';
 import { StoryNode } from '../../../scripting_language/ast';
 import { lineFromError, setErrorLine } from './error-line';
 import { createEditor } from './editor-setup';
 import { choiceSnippet, insertOnOwnLine, SNIPPETS } from './editor-commands';
 import { EditorView } from '@codemirror/view';
-import { StoryService } from '../../services/story.service';
+import { StoryService } from '../../services/stories/story.service';
+import { AssetSyncService } from '../../services/writer/asset-sync.service';
 import { newId, toCharacterRequests } from '../../rules/characters-rules';
+import { toBackgroundRequests } from '../../rules/backgrounds-rules';
 import { toJSON } from '../../../scripting_language/to_json';
 import { StoryJSON } from '../../../models/story';
-import { apiReason } from '../../services/api-errors';
+import { apiReason } from '../../services/shared/api-errors';
+import { TutorialPopup } from '../../components/tutorial-popup/tutorial-popup';
 
 const exampleStory = `Welcome to The Story Machine!
 
@@ -63,7 +66,14 @@ const exampleCharacters = ['Arthur', 'Paul', 'Krupal'];
 
 //setup for writer component
 @Component({
-  imports: [RouterLink, MetadataDialog, CharactersDialog, ErrorDialog, AstDialog],
+  imports: [
+    RouterLink,
+    MetadataDialog,
+    CharactersDialog,
+    BackgroundsDialog,
+    ErrorDialog,
+    TutorialPopup,
+  ],
   selector: 'app-writer',
   styleUrl: './writer.css',
   templateUrl: './writer.html',
@@ -83,6 +93,7 @@ export class Writer {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private storyService = inject(StoryService);
+  private assetSync = inject(AssetSyncService); //deletes the pictures the story stopped using
 
   //the div in the .html the editor goes in
   private editorHost = viewChild.required<ElementRef<HTMLElement>>('editor');
@@ -90,8 +101,14 @@ export class Writer {
   //whether the metadata popup is showing
   protected metadataOpen = signal(false);
 
+  //whether the metadata popup is showing
+  protected tutorialOpen = signal(false);
+
   //whether the characters popup is showing
   protected charactersOpen = signal(false);
+
+  //whether the backgrounds popup is showing
+  protected backgroundsOpen = signal(false);
 
   //the numbered buttons next to "Choice", each adds a choice with that many options
   protected choiceCounts = Array.from({ length: MAX_OPTIONS }, (_, i) => i + 1); //[1, 2, 3, 4], the parser's limit
@@ -100,11 +117,11 @@ export class Writer {
   //or no title to publish with), null when there isn't anything
   protected previewError = signal<string | null>(null);
 
-  //the parser's AST as formatted text, shown in the AST popup. null when the popup is closed
-  protected astOutput = signal<string | null>(null);
-
   //what's being sent to the backend, so Save Draft and Publish can't run at the same time
   protected busy = signal<'saving' | 'publishing' | null>(null);
+
+  //whether the story is already published, so the button says Publish Changes instead of Publish
+  protected isPublished = signal(false);
 
   //"Draft saved." or "Story published." after the last one worked
   protected statusMessage = signal<string | null>(null);
@@ -113,6 +130,8 @@ export class Writer {
   protected apiError = signal<{ title: string; message: string } | null>(null);
 
   constructor() {
+    void this.checkIfPublished();
+
     //a brand new story starts with the example, so it also needs the example's characters,
     //otherwise Preview would say they aren't one of the story's characters
     const isNewStory = this.state.script() === null && this.state.characters().length === 0;
@@ -142,6 +161,18 @@ export class Writer {
       //otherwise every visit to the writer leaves an old editor behind
       this.editorView?.destroy();
     });
+  }
+
+  //asks backend if story is already published
+  private async checkIfPublished() {
+    try {
+      if (await this.storyService.isPublished(this.state.storyId())) {
+        this.isPublished.set(true);
+      }
+    } catch (error) {
+      //not worth a popup since the button just says Publish and still works but logging anyways
+      console.error("Couldn't check if the story is published:", error);
+    }
   }
 
   //the text in the editor, empty if the editor hasn't been made yet
@@ -177,6 +208,16 @@ export class Writer {
     this.insert(SNIPPETS.end);
   }
 
+  //adds an enter (a character comes on screen) where the cursor is in the editor
+  protected insertEnter() {
+    this.insert(SNIPPETS.enter);
+  }
+
+  //adds an exit (a character leaves the screen) where the cursor is in the editor
+  protected insertExit() {
+    this.insert(SNIPPETS.exit);
+  }
+
   //adds a choice with this many options where the cursor is in the editor
   protected insertChoice(count: number) {
     this.insert(choiceSnippet(count));
@@ -186,14 +227,6 @@ export class Writer {
   private insert(text: string) {
     if (this.editorView) {
       insertOnOwnLine(this.editorView, text);
-    }
-  }
-
-  //parse the script in the editor and show the AST the parser made, before it's turned into JSON
-  protected showAst() {
-    const ast = this.parseScript();
-    if (ast) {
-      this.astOutput.set(JSON.stringify(ast, null, 2)); //indented 2 spaces so it's readable
     }
   }
 
@@ -261,24 +294,34 @@ export class Writer {
       //only the story part is kept, so the title and author don't matter here.
       //names are trimmed like Save Draft sends them, so the check matches the backend's
       const characterNames = this.state.characters().map((c) => c.name.trim());
+      const backgroundNames = this.state.backgrounds().map((b) => b.background);
       const info = { title: '', author: '', story_id: this.state.storyId() };
-      return toJSON(ast, info, characterNames).story;
+      return toJSON(ast, info, characterNames, backgroundNames).story;
     } catch (error) {
       this.showParseError(error);
       return null;
     }
   }
 
-  //sends the title, description, characters and script to the backend. throws if any of it fails
-  private async saveToBackend(storyId: string) {
+  //sends the title, description, characters, backgrounds and script, then deletes the pictures the story
+  //stopped using. throws if any of it fails, except the deletes, which are tried again next time.
+  //on a published story the backend keeps all of it as unpublished changes, readers don't see it.
+  //gives back whether the story is published
+  private async saveToBackend(storyId: string): Promise<boolean> {
+    //all read before the first request, so a story opened meanwhile can't send its parts under this id
     const metadata = this.state.metadata();
-    await this.storyService.updateStory(storyId, {
+    const changes = {
       //the backend won't take a blank title, so the story keeps the one it has
       ...(this.hasTitle() ? { title: metadata.title } : {}),
       description: metadata.description,
       characters: toCharacterRequests(this.state.characters()),
-    });
-    await this.storyService.uploadScript(storyId, this.currentScript());
+      backgrounds: toBackgroundRequests(this.state.backgrounds()),
+    };
+    const script = this.currentScript();
+    const story = await this.storyService.updateStory(storyId, changes);
+    await this.storyService.uploadScript(storyId, script);
+    await this.assetSync.deleteRemoved(storyId);
+    return story.status === 'published';
   }
 
   //runs Save Draft's or Publish's requests for the open story. only one runs at a time, or their
@@ -306,8 +349,8 @@ export class Writer {
   //saves the script, title, description and characters to the backend without publishing
   protected saveDraft() {
     return this.sendToBackend('saving', "Couldn't save the draft", async (storyId) => {
-      await this.saveToBackend(storyId);
-      return 'Draft saved.';
+      const published = await this.saveToBackend(storyId);
+      return published ? 'Draft saved. Readers will see it once you publish.' : 'Draft saved.';
     });
   }
 
@@ -336,6 +379,7 @@ export class Writer {
       await this.storyService.saveChapter(storyId, script);
       //last, so readers can't see the story until its chapter is saved
       await this.storyService.updateStory(storyId, { status: 'published' });
+      this.isPublished.set(true);
       return 'Story published.';
     });
   }

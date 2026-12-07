@@ -4,12 +4,14 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { StoryPreview } from './story-preview';
 import { provideRouter, Router } from '@angular/router';
-import { ReadingProgressService } from '../../services/reading-progress.service';
-import { AuthService } from '../../services/auth.service';
-import { WriterStateService } from '../../services/writer-state.service';
-import { StoryService } from '../../services/story.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
+import { AuthService } from '../../services/account/auth.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
+import { StoryService } from '../../services/stories/story.service';
+import { COMMENTS_PER_PAGE, FIRST_PAGE } from '../../services/stories/comment.service';
 import { SavedStory } from '../../../models/saved-story';
 import { GUEST_USER, User } from '../../../models/auth';
+import { StoryStatus } from '../../../models/story-details';
 
 describe('StoryPreview closing', () => {
   let component: StoryPreview;
@@ -221,10 +223,10 @@ describe('StoryPreview reading buttons', () => {
     await fixture.whenStable();
   }
 
-  // the text of every button and link at the bottom of the popup
+  // the text of every button and link at the bottom of the popup, reading ones first then the author's
   function actions() {
-    return Array.from(compiled.querySelectorAll('.preview-actions > *')).map((el) =>
-      el.textContent?.trim(),
+    return Array.from(compiled.querySelectorAll('.preview-actions a, .preview-actions button')).map(
+      (el) => el.textContent?.trim(),
     );
   }
 
@@ -307,8 +309,8 @@ describe('StoryPreview author buttons', () => {
     localStorage.clear();
   });
 
-  // shows the popup for story "1", written by user "a1"
-  async function openPreview() {
+  // shows the popup for story "1", written by user "a1". published unless a status is given
+  async function openPreview(status?: StoryStatus) {
     fixture = TestBed.createComponent(StoryPreview);
     fixture.componentRef.setInput('story', {
       story_id: '1',
@@ -317,6 +319,7 @@ describe('StoryPreview author buttons', () => {
       author_id: 'a1',
       description: 'A test description',
       updatedAt: '2026-10-19T11:03:46.435Z',
+      status,
     });
     component = fixture.componentInstance;
     compiled = fixture.nativeElement as HTMLElement;
@@ -325,8 +328,8 @@ describe('StoryPreview author buttons', () => {
 
   // the text of every button and link in the bottom row, in order
   function actions() {
-    return Array.from(compiled.querySelectorAll('.preview-actions > *')).map((el) =>
-      el.textContent?.trim(),
+    return Array.from(compiled.querySelectorAll('.preview-actions a, .preview-actions button')).map(
+      (el) => el.textContent?.trim(),
     );
   }
 
@@ -334,18 +337,69 @@ describe('StoryPreview author buttons', () => {
     return compiled.querySelector('.delete-button') as HTMLButtonElement;
   }
 
-  // edit goes right of read story, delete at the end of the same row
-  it('should show edit and delete to the story author after read story', async () => {
+  // edit and unpublish go right of read story, delete at the end of the same row
+  it('should show edit, unpublish and delete to the story author after read story', async () => {
     currentUser.set(author);
-    await openPreview();
-    expect(actions()).toEqual(['Read Story', 'Edit', 'Delete']);
+    await openPreview('published');
+    expect(actions()).toEqual(['Read Story', 'Edit', 'Unpublish', 'Delete']);
   });
 
-  it('should put edit and delete after continue reading and start over', async () => {
+  // so edit, unpublish and delete don't look like more ways to read the story
+  it("should keep the author's buttons in their own row under the reading buttons", async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    expect(compiled.querySelector('.reading-actions')?.textContent).toContain('Read Story');
+    expect(compiled.querySelector('.reading-actions')?.textContent).not.toContain('Edit');
+    expect(compiled.querySelector('.author-actions')?.textContent).toContain('Your story');
+  });
+
+  it('should not show the author row to someone else', async () => {
+    currentUser.set(someoneElse);
+    await openPreview('published');
+    expect(compiled.querySelector('.author-actions')).toBeNull();
+  });
+
+  it('should put the author buttons after continue reading and start over', async () => {
     currentUser.set(author);
     TestBed.inject(ReadingProgressService).save('1', { chapterIndex: 0, lineId: 3 });
     await openPreview();
-    expect(actions()).toEqual(['Continue Reading', 'Start Over', 'Edit', 'Delete']);
+    expect(actions()).toEqual(['Continue Reading', 'Start Over', 'Edit', 'Unpublish', 'Delete']);
+  });
+
+  // a draft has nothing to read yet and is already unpublished
+  it('should only show edit and delete for a draft, and say only the author can see it', async () => {
+    currentUser.set(author);
+    await openPreview('draft');
+    expect(actions()).toEqual(['Edit', 'Delete']);
+    expect(compiled.querySelector('.preview-draft-note')?.textContent).toContain(
+      'only you can see this story',
+    );
+  });
+
+  // the comments dont show up right away when someone clicks a story
+  // also arent even loaded until someone asks for them
+  it('should open the comments when the comments button is clicked', async () => {
+    await openPreview('published');
+    expect(compiled.querySelector('app-comments-panel')).toBeNull();
+
+    (compiled.querySelector('.comments-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('app-comments-panel')).not.toBeNull();
+    httpTesting.expectOne(`/api/v1/story/1/comment?page=${FIRST_PAGE}&limit=${COMMENTS_PER_PAGE}`);
+  });
+
+  // backend shouldnt allow comments on drafts
+  it('should not have comments on a draft', async () => {
+    currentUser.set(author);
+    await openPreview('draft');
+    expect(compiled.querySelector('.comments-button')).toBeNull();
+  });
+
+  it('should not say a published story is a draft', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    expect(compiled.querySelector('.preview-draft-note')).toBeNull();
   });
 
   it('should not show edit and delete to someone else', async () => {
@@ -494,6 +548,82 @@ describe('StoryPreview author buttons', () => {
 
     expect(onDeleted).not.toHaveBeenCalled();
     expect(compiled.querySelector('.delete-error')).not.toBeNull();
+    expect(previewClosed()).toBe(false);
+  });
+
+  function unpublishButton() {
+    return compiled.querySelector('.unpublish-button') as HTMLButtonElement;
+  }
+
+  // presses Unpublish on the preview, then the popup's own Unpublish button
+  async function confirmUnpublish() {
+    unpublishButton().click();
+    fixture.detectChanges();
+    (confirmPopup()!.querySelector('.primary-button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+  }
+
+  it('should ask in the confirm popup before unpublishing', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+
+    unpublishButton().click();
+    fixture.detectChanges();
+
+    expect(confirmPopup()!.textContent).toContain('Unpublish this story?');
+    expect(confirmPopup()!.textContent).toContain(
+      'Test story will be hidden from readers and moved to your drafts.',
+    );
+    httpTesting.expectNone('/api/v1/story/1');
+  });
+
+  it('should turn the story back into a draft, tell the page and close when the author confirms', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    const onUnpublished = vi.fn();
+    component.unpublished.subscribe(onUnpublished);
+
+    await confirmUnpublish();
+    const request = httpTesting.expectOne({ method: 'PATCH', url: '/api/v1/story/1' });
+    expect(request.request.body).toEqual({ status: 'draft' });
+    request.flush({ success: true, message: 'ok', data: {} });
+    await settle();
+
+    expect(onUnpublished).toHaveBeenCalled();
+    expect(previewClosed()).toBe(true);
+  });
+
+  it('should not unpublish anything if the author cancels', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+
+    unpublishButton().click();
+    fixture.detectChanges();
+    confirmPopup()!.dispatchEvent(new Event('close'));
+    fixture.detectChanges();
+
+    expect(confirmPopup()).toBeNull();
+    httpTesting.expectNone('/api/v1/story/1');
+    expect(previewClosed()).toBe(false);
+  });
+
+  it('should show an error and stay open if the unpublish fails', async () => {
+    currentUser.set(author);
+    await openPreview('published');
+    const onUnpublished = vi.fn();
+    component.unpublished.subscribe(onUnpublished);
+
+    await confirmUnpublish();
+    httpTesting
+      .expectOne('/api/v1/story/1')
+      .flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    await settle();
+
+    expect(onUnpublished).not.toHaveBeenCalled();
+    expect(compiled.querySelector('.unpublish-error')?.textContent).toContain(
+      "This story couldn't be unpublished.",
+    );
+    expect(unpublishButton().disabled).toBe(false);
     expect(previewClosed()).toBe(false);
   });
 });

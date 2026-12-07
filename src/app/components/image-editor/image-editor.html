@@ -3,6 +3,7 @@
   #area
   class="portrait-area"
   [class.dragging]="dragging()"
+  [class.widescreen]="widescreen()"
   [class.movable]="imageUrl()"
   [attr.role]="imageUrl() ? null : 'button'"
   [attr.tabindex]="imageUrl() ? null : 0"
@@ -13,8 +14,8 @@
   (pointermove)="onPointerMove($event)"
   (pointerup)="onPointerUp()"
   (pointercancel)="onPointerUp()"
-  (click)="!imageUrl() && picker.click()"
-  (keydown.enter)="!imageUrl() && picker.click()"
+  (click)="!imageUrl() && !busy() && picker.click()"
+  (keydown.enter)="!imageUrl() && !busy() && picker.click()"
 >
   @if (imageUrl(); as url) {
     <img class="picture" draggable="false" [src]="url" [alt]="altText()" [style]="pictureStyle()" />
@@ -34,8 +35,8 @@
 </div>
 
 <!-- the zoom and offset values, under the picture. they can be typed in too.
-     a fieldset so disabling it turns off every box inside it while there's no picture -->
-<fieldset class="settings" [disabled]="!imageUrl()">
+     a fieldset so disabling it turns off every box inside it while there's no picture or it's busy -->
+<fieldset class="settings" [disabled]="!imageUrl() || busy()">
   <label class="modal-field">
     Zoom (%)
     <div class="setting-row">
@@ -91,11 +92,13 @@
 
 <div class="modal-actions">
   <input #picker type="file" [accept]="acceptedTypes" hidden (change)="onUpload(picker)" />
-  <button type="button" class="primary-button" (click)="picker.click()">Upload</button>
+  <button type="button" class="primary-button" [disabled]="busy()" (click)="picker.click()">
+    Upload
+  </button>
   <button
     type="button"
     class="cancel-button"
-    [disabled]="!imageUrl()"
+    [disabled]="!imageUrl() || busy()"
     (click)="confirmDeleteOpen.set(true)"
   >
     Delete image

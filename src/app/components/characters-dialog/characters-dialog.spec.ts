@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ImageService } from '../../services/image.service';
-import { clearAll } from '../../services/saved-values';
-import { WriterStateService } from '../../services/writer-state.service';
+import { ImageService } from '../../services/writer/image.service';
+import { StoryService } from '../../services/stories/story.service';
+import { clearAll } from '../../services/shared/saved-values';
+import { WriterStateService } from '../../services/writer/writer-state.service';
 import { CharactersDialog } from './characters-dialog';
 
 describe('CharactersDialog', () => {
@@ -9,6 +10,8 @@ describe('CharactersDialog', () => {
   let dialog: CharactersDialog;
   let state: WriterStateService;
   let compiled: HTMLElement;
+  // uploads give back a new made-up url each time
+  let upload: ReturnType<typeof vi.fn>;
 
   // the real showModal and close (these don't exist in the test browser, so they're undefined)
   const realShowModal = HTMLDialogElement.prototype.showModal;
@@ -27,6 +30,10 @@ describe('CharactersDialog', () => {
     fixture = TestBed.createComponent(CharactersDialog);
     dialog = fixture.componentInstance;
     state = TestBed.inject(WriterStateService);
+    let uploads = 0;
+    upload = vi
+      .spyOn(TestBed.inject(StoryService), 'uploadAsset')
+      .mockImplementation(async () => `https://example.com/${uploads++}.webp`);
     fixture.detectChanges();
     await fixture.whenStable();
     compiled = fixture.nativeElement as HTMLElement;
@@ -136,10 +143,10 @@ describe('CharactersDialog', () => {
 
     expect(await dialog.setImageFromFile(png())).toBe(true);
 
-    // the story only holds a reference with no url yet, the picture is shown from a local blob: URL
-    const image = state.characters()[0].emotions[0].image;
-    expect(image).toEqual({ asset_id: expect.any(String), url: null });
-    expect(dialog.imageUrlOf(state.characters()[0].emotions[0])!.startsWith('blob:')).toBe(true);
+    // uploaded straight away, the story holds the url it was given
+    expect(upload).toHaveBeenCalledWith('', expect.any(Blob));
+    expect(state.characters()[0].emotions[0].image_url).toBe('https://example.com/0.webp');
+    expect(dialog.imageUrlOf(state.characters()[0].emotions[0])).toBe('https://example.com/0.webp');
   });
 
   it('should leave the picture out when another story is opened while it is stored', async () => {
@@ -163,7 +170,7 @@ describe('CharactersDialog', () => {
 
     expect(await dialog.setImageFromFile(text)).toBe(false);
     expect(dialog.error()).toBe('Please choose a jpg or png file.');
-    expect(state.characters()[0].emotions[0].image).toBeNull();
+    expect(state.characters()[0].emotions[0].image_url).toBeNull();
   });
 
   it('should start a new picture centred at 100% when one replaces another', async () => {
@@ -203,49 +210,102 @@ describe('CharactersDialog', () => {
 
     expect(state.characters()[0].emotions[0]).toMatchObject({
       emotion: 'Emotion 1',
-      image: null,
+      image_url: null,
     });
   });
 
-  describe('picture problems', () => {
-    // the red message under the picture, or null if there isn't one
-    function problemText() {
+  describe('uploading', () => {
+    // an upload that only finishes when the returned function is called
+    function pendingUpload() {
+      let finish!: (url: string) => void;
+      upload.mockReturnValue(new Promise<string>((resolve) => (finish = resolve)));
+      return finish;
+    }
+
+    function uploadingText() {
       fixture.detectChanges();
       return compiled.querySelector('.image-problem')?.textContent ?? null;
     }
 
-    it('should show no message under a picture that was saved', async () => {
+    it('should say the picture is uploading until it is done', async () => {
+      dialog.addCharacter();
+      dialog.addEmotion();
+      const finish = pendingUpload();
+
+      const setting = dialog.setImageFromFile(png());
+      await vi.waitFor(() => expect(upload).toHaveBeenCalled());
+      expect(uploadingText()).toContain('Uploading');
+      finish('https://example.com/done.webp');
+      await setting;
+
+      expect(uploadingText()).toBeNull();
+    });
+
+    it('should not take another picture for the emotion while one is uploading', async () => {
+      dialog.addCharacter();
+      dialog.addEmotion();
+      const finish = pendingUpload();
+      const first = dialog.setImageFromFile(png());
+      await vi.waitFor(() => expect(upload).toHaveBeenCalled());
+
+      expect(await dialog.setImageFromFile(png('another.png'))).toBe(false);
+      finish('https://example.com/done.webp');
+      await first;
+      expect(upload).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep a delete or move made during the upload from being undone by it', async () => {
       dialog.addCharacter();
       dialog.addEmotion();
       await dialog.setImageFromFile(png());
+      const finish = pendingUpload();
+      const setting = dialog.setImageFromFile(png('another.png'));
+      await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
 
-      expect(problemText()).toBeNull();
-    });
+      // ignored, the editor is turned off while uploading
+      dialog.deleteImage();
+      dialog.setPlacement({ x: 20, y: 20, zoom: 200 });
+      fixture.detectChanges();
+      const del = Array.from(compiled.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Delete image',
+      )!;
+      expect(del.disabled).toBe(true);
 
-    it('should say so in red under the picture when it could not be saved', async () => {
-      dialog.addCharacter();
-      dialog.addEmotion();
-      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
-        throw new Error('full');
+      finish('https://example.com/done.webp');
+      await setting;
+      expect(state.characters()[0].emotions[0]).toMatchObject({
+        image_url: 'https://example.com/done.webp',
+        portrait_x: 0,
+        portrait_y: 0,
+        zoom: 100,
       });
-
-      await dialog.setImageFromFile(png());
-      vi.restoreAllMocks();
-
-      expect(problemText()).toContain("couldn't be saved");
+      expect(state.removedUrls()).toEqual(['https://example.com/0.webp']);
     });
 
-    it('should say so when the picture could not be found', () => {
+    it('should not close while a picture is uploading', async () => {
       dialog.addCharacter();
       dialog.addEmotion();
-      // e.g. it was never saved, and the page has been reloaded since
-      const emotionId = state.characters()[0].emotions[0].id;
-      state.characters.update(([c]) => [
-        { ...c, emotions: [{ ...c.emotions[0], image: { asset_id: 'lost', url: null } }] },
-      ]);
-      dialog.selectEmotion(emotionId);
+      const finish = pendingUpload();
+      const setting = dialog.setImageFromFile(png());
+      await vi.waitFor(() => expect(upload).toHaveBeenCalled());
 
-      expect(problemText()).toContain('could not be found');
+      dialog.close();
+
+      expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
+      expect(dialog.error()).toBe('Wait for the picture to finish uploading before closing.');
+      finish('https://example.com/done.webp');
+      await setting;
+    });
+
+    it('should show why the upload failed and keep the emotion without a picture', async () => {
+      dialog.addCharacter();
+      dialog.addEmotion();
+      upload.mockRejectedValue(new Error('offline'));
+
+      expect(await dialog.setImageFromFile(png())).toBe(false);
+
+      expect(dialog.error()).toMatch(/^Couldn't upload the picture: /);
+      expect(state.characters()[0].emotions[0].image_url).toBeNull();
     });
   });
 
@@ -258,7 +318,7 @@ describe('CharactersDialog', () => {
     const thumbnail = compiled.querySelector(
       '.column-scroll.character-list img',
     ) as HTMLImageElement;
-    expect(thumbnail.src.startsWith('blob:')).toBe(true);
+    expect(thumbnail.src).toBe('https://example.com/0.webp');
   });
 
   it('should draw the emotion thumbnail with the same offset and zoom', async () => {

@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
-import { clearAll, loadDraft } from '../../services/saved-values';
-import { PreviewService } from '../../services/preview.service';
-import { WriterStateService } from '../../services/writer-state.service';
-import { StoryService } from '../../services/story.service';
+import { clearAll, loadDraft } from '../../services/shared/saved-values';
+import { PreviewService } from '../../services/writer/preview.service';
+import { WriterStateService } from '../../services/writer/writer-state.service';
+import { StoryService } from '../../services/stories/story.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AUTH_MESSAGES } from '../../../models/auth-messages';
 import { Writer } from './writer';
@@ -46,6 +46,9 @@ describe('Writer', () => {
     // the /write/:storyId route opens the story before the writer page is made
     await TestBed.inject(WriterStateService).openStory('story-1');
 
+    // a draft unless a test says it's published
+    vi.spyOn(TestBed.inject(StoryService), 'isPublished').mockResolvedValue(false);
+
     fixture = TestBed.createComponent(Writer);
     component = fixture.componentInstance;
     fixture.detectChanges(); // the editor is made once the page has rendered
@@ -72,6 +75,15 @@ describe('Writer', () => {
 
     expect(editorText()).toContain('-> [flag name]');
     expect(editorText()).toContain('END');
+  });
+
+  it('should add an enter and an exit on their own lines when Enter and Exit are pressed', () => {
+    setEditorText('');
+
+    buttonNamed('Enter').click();
+    buttonNamed('Exit').click();
+
+    expect(editorText()).toBe('(enter [character name])\n(exit [character name])');
   });
 
   it('should add a choice with the number of options that was pressed', () => {
@@ -234,13 +246,16 @@ describe('Writer', () => {
       TestBed.inject(WriterStateService).metadata.set({ title, genres: [], description: '' });
     }
 
-    it('Save Draft should send the metadata and characters, then upload the script', async () => {
+    it('Save Draft should send the metadata, characters and backgrounds, then upload the script', async () => {
       const stories = TestBed.inject(StoryService);
       const patch = vi.spyOn(stories, 'updateStory').mockResolvedValue({} as never);
       const upload = vi.spyOn(stories, 'uploadScript').mockResolvedValue();
       const state = TestBed.inject(WriterStateService);
       state.metadata.set({ title: 'The Lighthouse', genres: ['Horror'], description: 'A storm' });
       state.characters.set([{ id: 'c1', name: 'Dave', description: '', emotions: [] }]);
+      state.backgrounds.set([
+        { id: 'b1', background: 'Cabin', image_url: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
+      ]);
       setEditorText('Hello, world.');
 
       buttonNamed('Save Draft').click();
@@ -252,10 +267,56 @@ describe('Writer', () => {
         title: 'The Lighthouse',
         description: 'A storm',
         characters: [{ name: 'Dave', description: null, emotions: [] }],
+        backgrounds: [
+          { background: 'Cabin', image: null, portrait_x: 0, portrait_y: 0, zoom: 100 },
+        ],
       });
       expect(upload).toHaveBeenCalledWith('story-1', 'Hello, world.');
       expect(statusMessage()).toContain('Draft saved.');
+      expect(statusMessage()).not.toContain('publish');
       expect(buttonNamed('Save Draft').disabled).toBe(false);
+    });
+
+    it('Save Draft should say readers wait for Publish when the story is already published', async () => {
+      const { patch } = fakeBackend();
+      patch.mockResolvedValue({ status: 'published' } as never);
+
+      buttonNamed('Save Draft').click();
+      await settle();
+
+      expect(statusMessage()).toContain('Readers will see it once you publish.');
+    });
+
+    it('Save Draft should delete the removed pictures last', async () => {
+      const { upload } = fakeBackend();
+      const deletePicture = vi
+        .spyOn(TestBed.inject(StoryService), 'deleteAsset')
+        .mockResolvedValue();
+      const state = TestBed.inject(WriterStateService);
+      state.removedUrls.set(['https://x/old.webp']);
+
+      buttonNamed('Save Draft').click();
+      await settle();
+
+      expect(deletePicture).toHaveBeenCalledExactlyOnceWith('story-1', 'https://x/old.webp');
+      expect(deletePicture.mock.invocationCallOrder[0]).toBeGreaterThan(
+        upload.mock.invocationCallOrder[0],
+      );
+      expect(state.removedUrls()).toEqual([]);
+    });
+
+    it('Save Draft should send the story as it was when pressed, even if it changes meanwhile', async () => {
+      const { patch, upload } = fakeBackend();
+      setEditorText('Before');
+      patch.mockImplementation(async () => {
+        setEditorText('After'); // e.g. another story opened while the request was out
+        return {} as never;
+      });
+
+      buttonNamed('Save Draft').click();
+      await settle();
+
+      expect(upload).toHaveBeenCalledWith('story-1', 'Before');
     });
 
     it('Save Draft should leave out a blank title, since the backend needs one', async () => {
@@ -303,6 +364,17 @@ describe('Writer', () => {
         patch.mock.invocationCallOrder.at(-1)!,
       );
       expect(statusMessage()).toContain('Story published.');
+    });
+
+    // so the writer knows readers can already see the story
+    it('should say Publish Changes when the story is already published', async () => {
+      vi.spyOn(TestBed.inject(StoryService), 'isPublished').mockResolvedValue(true);
+      fixture.destroy();
+      fixture = TestBed.createComponent(Writer);
+      await settle();
+
+      expect(buttonNamed('Publish Changes')).toBeDefined();
+      expect(buttonNamed('Publish')).toBeUndefined();
     });
 
     it("Publish should show a friendly message, not the server's, when the backend crashes", async () => {
@@ -410,29 +482,5 @@ describe('Writer', () => {
       expect(patch).not.toHaveBeenCalledWith('story-1', { status: 'published' });
       expect(buttonNamed('Publish').disabled).toBe(false);
     });
-  });
-
-  it('should show the parser output when AST is pressed with a valid script', () => {
-    setEditorText('Hello, world.');
-
-    buttonNamed('AST').click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.ast-output').textContent).toContain(
-      '"kind": "StoryNode"',
-    );
-  });
-
-  it('should show the parser error and no AST when AST is pressed with a syntax mistake', () => {
-    // a flag with no name is a syntax mistake, so the parser throws
-    setEditorText('#');
-
-    buttonNamed('AST').click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.ast-output')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.preview-error').textContent).toContain(
-      errors.formatError(ErrorKind.MissingFlagName, 1).message,
-    );
   });
 });

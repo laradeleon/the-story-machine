@@ -1,0 +1,14 @@
+/* the shared layout is in styles/columns-dialog.css, this is only what the backgrounds popup changes */
+.backgrounds-dialog {
+  --dialog-width: 1100px;
+}
+
+/* the background list is 240px, narrower on a small screen so the picture keeps room */
+.backgrounds-columns {
+  grid-template-columns: clamp(140px, 24%, 240px) minmax(0, 1fr);
+}
+
+/* a selected background is the picture column's colour */
+.column-list {
+  --selected-bg: var(--blue-medium);
+}

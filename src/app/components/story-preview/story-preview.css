@@ -1,11 +1,16 @@
 .story-preview {
-  --dialog-width: 480px;
+  --dialog-width: 680px;
   min-height: 500px;
   display: flex; /* make content stretch to full height of popup*/
 }
 
+/* wider so the comments fit on the right without squishing the description */
+.story-preview.with-comments {
+  --dialog-width: 1060px;
+}
+
 .preview-content {
-  position: relative;
+  min-width: 0;
   padding: 32px;
   flex: 1; /*fill whole popup*/
   display: flex;
@@ -59,10 +64,70 @@
   line-height: 1.6;
 }
 
-.preview-actions {
-  gap: 12px;
+/* tells the author a draft isn't public yet */
+.preview-draft-note {
+  color: var(--color-accent);
+  font-size: 0.875rem;
+}
+
+.comments-button {
   display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.comments-button:hover {
+  color: var(--color-text);
+}
+
+.comments-button img {
+  filter: invert(1); /* the original icon is black, swapping to white */
+}
+
+.preview-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   margin-top: auto; /*push buttons to bottom of popup*/
+}
+
+/* read story (or continue reading and start over) */
+.reading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* edit, unpublish and delete are under a line so they read as a separate group for the author */
+.author-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.author-actions-label {
+  margin-right: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* smaller than the reading buttons */
+.author-actions .preview-button {
+  padding: 6px 14px;
+  font-size: 0.875rem;
 }
 
 .preview-button {
@@ -86,7 +151,7 @@
   cursor: default;
 }
 
-/* only shown to the story's author, pushed to the right end of the row */
+/* at the end of the author's row so it isnt pressed by accident */
 .delete-button {
   margin-left: auto;
   color: #ff8a80; /* same red as the error messages */
@@ -96,4 +161,11 @@
 .delete-error {
   color: #ff8a80;
   font-size: 0.875rem;
+}
+
+/* no room for two columns on small screens, so the comments go underneath */
+@media (max-width: 800px) {
+  .story-preview.with-comments {
+    flex-direction: column;
+  }
 }

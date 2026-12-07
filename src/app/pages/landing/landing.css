@@ -78,6 +78,7 @@
   margin-bottom: 48px;
 }
 
-.continue-heading {
+/* "Stories" under the continue reading cards, the top row has the button instead */
+.stories-heading {
   margin-bottom: 24px;
 }

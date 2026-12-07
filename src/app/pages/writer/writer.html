@@ -15,13 +15,10 @@
       Characters
     </button>
 
-    <!-- Replace with a proper tutorial, maybe a slide-deck or a dedicated page? -->
-    <a
-      href="https://github.com/laradeleon/the-story-machine/blob/develop/docs/example_story_to_json_sprint1.md"
-      target="_blank"
-      rel="noopener noreferrer"
-      >Example</a
-    >
+    <!-- opens the popup for the story's backgrounds and their pictures -->
+    <button type="button" class="primary-button" (click)="backgroundsOpen.set(true)">
+      Backgrounds
+    </button>
 
     <!-- one joined button: [ Choice | 1 | 2 | 3 | 4 ]
          "Choice" is just a label, clicking a number adds a choice with that many options
@@ -66,6 +63,36 @@
     <button type="button" class="primary-button" (click)="insertEnd()" title="Ends the story here">
       End
     </button>
+
+    <!-- adds "(enter [character name])" where the cursor is, see insertEnter() in writer.ts -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="insertEnter()"
+      title="Brings a character on screen"
+    >
+      Enter
+    </button>
+
+    <!-- adds "(exit [character name])" where the cursor is, see insertExit() in writer.ts -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="insertExit()"
+      title="Takes a character off screen"
+    >
+      Exit
+    </button>
+
+    <!-- opens the tutorial popup -->
+    <button
+      type="button"
+      class="primary-button"
+      (click)="tutorialOpen.set(true)"
+      title="Brings up the tutorial"
+    >
+      Tutorial
+    </button>
   </div>
 
   <!-- The div that the codemirror is placed into, found by #editor in writer.ts -->
@@ -91,16 +118,6 @@
 
     <!-- these buttons are grouped so they can sit together on the right -->
     <div class="toolbar-right">
-      <!-- parses the script and shows the parser's AST in a popup, see showAst() in writer.ts -->
-      <button
-        type="button"
-        class="primary-button"
-        (click)="showAst()"
-        title="Show how the parser read the script, before it's turned into JSON"
-      >
-        AST
-      </button>
-
       <!-- parses the script and plays it in the reader, see preview() in writer.ts -->
       <button type="button" class="primary-button" (click)="preview()">Preview</button>
 
@@ -111,7 +128,13 @@
         [disabled]="busy() !== null"
         (click)="publish()"
       >
-        {{ busy() === 'publishing' ? 'Publishing...' : 'Publish' }}
+        @if (busy() === 'publishing') {
+          Publishing...
+        } @else if (isPublished()) {
+          Publish Changes
+        } @else {
+          Publish
+        }
       </button>
 
       <!-- sends the script, metadata and characters to the backend without publishing, see saveDraft() in writer.ts -->
@@ -141,14 +164,19 @@
   />
 }
 
+<!-- the tutorial popup, opened by the tutorial button -->
+@if (tutorialOpen()) {
+  <app-tutorial-popup (closed)="tutorialOpen.set(false)" />
+}
+
 <!-- the characters popup, opened by the Characters button -->
 @if (charactersOpen()) {
   <app-characters-dialog (closed)="charactersOpen.set(false)" />
 }
 
-<!-- the parser's AST, opened by the AST button -->
-@if (astOutput(); as ast) {
-  <app-ast-dialog [ast]="ast" (closed)="astOutput.set(null)" />
+<!-- the backgrounds popup, opened by the Backgrounds button -->
+@if (backgroundsOpen()) {
+  <app-backgrounds-dialog (closed)="backgroundsOpen.set(false)" />
 }
 
 <!-- what went wrong when Save Draft or Publish couldn't reach the backend -->

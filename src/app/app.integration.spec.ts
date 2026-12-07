@@ -5,8 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { routes } from './app.routes';
-import { clearAll, saveDraft } from './services/saved-values';
-import { WriterStateService } from './services/writer-state.service';
+import { clearAll, saveDraft } from './services/shared/saved-values';
+import { WriterStateService } from './services/writer/writer-state.service';
 
 describe('Integration: finding and reading a story', () => {
   let harness: RouterTestingHarness;
@@ -191,6 +191,11 @@ describe('Integration: finding and reading a story', () => {
 
     await harness.navigateByUrl('/write/s1');
     await waitForPage();
+
+    // the writer asks if the story is already published
+    httpTesting
+      .expectOne('/api/v1/story/s1')
+      .flush({ success: true, message: 'ok', data: { status: 'draft' } });
 
     expect(TestBed.inject(WriterStateService).storyId()).toBe('s1');
     expect(page().querySelector('.cm-content')?.textContent).toContain('Someone knocks.');

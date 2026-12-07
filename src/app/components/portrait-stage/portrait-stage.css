@@ -1,0 +1,44 @@
+/* the strip the characters stand in: the whole width of the window, standing on its bottom edge.
+   the page puts it behind the text box, which hides the bottom of the portraits.
+   the window's bottom edge cuts them off */
+:host {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  height: 80vh;
+  pointer-events: none; /* clicks go through to the page, which moves the story on */
+}
+
+/* each character's box: the strip's height and the 2:3 shape of the editor's person guide, centred on
+   its slot, so zoom and offset mean the same here. a zoomed picture can spill out of it */
+.portrait-frame {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  transform: translateX(-50%);
+  transition: left 0.3s ease;
+}
+
+/* fills its box whatever its resolution, its position and zoom come from the inline style like in the editor */
+.portrait {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: filter 0.3s ease;
+}
+
+/* everyone but the speaker, so the focus is on who's talking */
+.greyed {
+  filter: grayscale(1) brightness(0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-frame,
+  .portrait {
+    transition: none;
+  }
+}

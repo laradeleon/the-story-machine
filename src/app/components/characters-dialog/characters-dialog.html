@@ -2,16 +2,16 @@
 <dialog
   appModal
   #modal="appModal"
-  class="characters-dialog"
+  class="columns-dialog characters-dialog"
   (closed)="closed.emit()"
   (cancel)="onCancel($event)"
 >
-  <div class="characters-content">
+  <div class="columns-content">
     <h2>Characters</h2>
-    <!-- TEMPORARY: until the backend takes pictures and the reader shows them -->
-    <p class="characters-note">
-      Portraits aren't saved to your story or shown in Preview yet. Names, descriptions and emotions
-      are saved.
+    <!-- TEMPORARY: until the backend stores each emotion's picture url -->
+    <p class="columns-note">
+      Portraits only show in Preview in this browser for now. Names, descriptions and emotions are
+      saved to your story.
     </p>
 
     @if (error()) {
@@ -21,16 +21,16 @@
       <p class="modal-warning" role="status">{{ problem }}</p>
     }
 
-    <div class="characters-columns">
+    <div class="columns characters-columns">
       <!-- left: the add button stays at the top, only the list scrolls -->
-      <section class="column column-characters">
+      <section class="column column-list column-characters">
         <div class="column-top">
           <button type="button" class="primary-button add-button" (click)="addCharacter()">
             Add character
           </button>
         </div>
 
-        <ul class="column-scroll character-list">
+        <ul class="column-scroll item-list character-list">
           @for (character of state.characters(); track character.id) {
             @let first = character.emotions[0];
             <li>
@@ -40,7 +40,7 @@
                 [class.selected]="character.id === selectedCharacterId()"
                 (click)="selectCharacter(character.id)"
               >
-                <app-image-thumbnail [imageUrl]="imageUrlOf(first)" [emotion]="first" />
+                <app-image-thumbnail [imageUrl]="imageUrlOf(first)" [item]="first" />
                 <span class="item-name">{{ character.name.trim() || 'Unnamed' }}</span>
                 @if (duplicateCharacterNames().has(nameKey(character.name))) {
                   <span class="tag tag-warning">duplicate</span>
@@ -82,7 +82,7 @@
             </button>
           </div>
 
-          <ul class="column-scroll emotion-list">
+          <ul class="column-scroll item-list emotion-list">
             @for (emotion of character.emotions; track emotion.id) {
               <li>
                 <button
@@ -91,7 +91,7 @@
                   [class.selected]="emotion.id === selectedEmotionId()"
                   (click)="selectEmotion(emotion.id)"
                 >
-                  <app-image-thumbnail [imageUrl]="imageUrlOf(emotion)" [emotion]="emotion" />
+                  <app-image-thumbnail [imageUrl]="imageUrlOf(emotion)" [item]="emotion" />
                   <span class="item-name">{{ emotion.emotion.trim() || 'Unnamed' }}</span>
                   @if (duplicateEmotionKeys().has(nameKey(emotion.emotion))) {
                     <span class="tag tag-warning">duplicate</span>
@@ -118,7 +118,7 @@
       </section>
 
       <!-- right: the selected emotion's name at the top, its picture below -->
-      <section class="column column-emotion">
+      <section class="column column-picture column-emotion">
         @if (selectedEmotion(); as emotion) {
           <div class="column-top">
             <div class="name-row">
@@ -148,6 +148,7 @@
             [altText]="emotion.emotion"
             [guide]="true"
             [guideVisible]="outlineVisible()"
+            [busy]="selectedUploading()"
             (imageChosen)="setImageFromFile($event)"
             (placementChanged)="setPlacement($event)"
             (imageDeleted)="deleteImage()"
@@ -157,8 +158,8 @@
               Delete emotion
             </button>
           </app-image-editor>
-          @if (imageProblem(emotion); as problem) {
-            <p class="modal-error image-problem" role="alert">{{ problem }}</p>
+          @if (selectedUploading()) {
+            <p class="modal-warning image-problem" role="status">Uploading the picture…</p>
           }
         } @else {
           <p class="column-empty">Select an emotion to see its portrait.</p>

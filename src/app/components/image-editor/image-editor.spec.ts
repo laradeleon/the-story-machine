@@ -364,6 +364,49 @@ describe('ImageEditor', () => {
     expect(del.disabled).toBe(true);
   });
 
+  describe('while busy', () => {
+    beforeEach(() => {
+      showPicture();
+      fixture.componentRef.setInput('busy', true);
+      fixture.detectChanges();
+    });
+
+    it('should turn off Upload, Delete image and the zoom and offset boxes', () => {
+      const boxes = Array.from(compiled.querySelectorAll('.settings input'));
+
+      expect(buttonNamed('Upload').disabled).toBe(true);
+      expect(buttonNamed('Delete image').disabled).toBe(true);
+      expect(boxes.every((box) => box.matches(':disabled'))).toBe(true);
+    });
+
+    it('should not pass a dropped file up', () => {
+      const onChosen = vi.fn();
+      editor.imageChosen.subscribe(onChosen);
+      const drop = new Event('drop', { cancelable: true });
+      Object.defineProperty(drop, 'dataTransfer', {
+        value: { files: [new File(['x'], 'hero.png', { type: 'image/png' })] },
+      });
+
+      (compiled.querySelector('.portrait-area') as HTMLElement).dispatchEvent(drop);
+
+      expect(onChosen).not.toHaveBeenCalled();
+    });
+
+    it('should not move the picture when it is dragged', () => {
+      const area = compiled.querySelector('.portrait-area') as HTMLElement;
+      area.setPointerCapture = vi.fn();
+      const onChange = vi.fn();
+      editor.placementChanged.subscribe(onChange);
+      const pointer = (x: number) =>
+        ({ clientX: x, clientY: x, pointerId: 1 }) as unknown as PointerEvent;
+
+      editor.onPointerDown(pointer(0), area);
+      editor.onPointerMove(pointer(50));
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   it('should drop the delete popup when it closes without a confirm', () => {
     showPicture();
     buttonNamed('Delete image').click();

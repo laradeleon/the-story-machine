@@ -64,7 +64,7 @@ These tests check the the different parts of the webapp works together, the back
 **What we test** (parser):
 
 - **Parsing whole stories** (`script_to_json.integration.spec.ts`): two example stories, "simple_story" and "tresspassing", are parsed and must match their expected JSON exactly.
-- **Playing a parsed story** (`script_to_reader.integration.spec.ts`): the same two stories are parsed and then read in the reader through every choice to an ending.
+- **Playing a parsed story** (`script-to-reader.integration.spec.ts`): the same two stories are parsed and then read in the reader through every choice to an ending.
 
 #### Gaps
 
@@ -200,7 +200,7 @@ With the backend running on port `4563`, start the frontend from its repository 
 
 ## 5 Architecture
 
-![Sprint 1 Architecture Diagram](./Sprint1.drawio.png)
+![Sprint 1 Architecture Diagram](./architecture-diagram.png)
 
 ## 6 Deployment
 

@@ -2,12 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, resource, signal } from '@angular/core';
 import { Landing, NEW_STORY_TITLE } from './landing';
 import { provideRouter, Router } from '@angular/router';
-import { StoryService } from '../../services/story.service';
-import { AuthService } from '../../services/auth.service';
+import { StoryService } from '../../services/stories/story.service';
+import { AuthService } from '../../services/account/auth.service';
 import { StoryDetails } from '../../../models/story-details';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ReadingProgressService } from '../../services/reading-progress.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
 
 // fake stories for the landing page to show
 const mockStories: StoryDetails[] = [
@@ -136,6 +136,26 @@ describe('Landing', () => {
       await fixture.whenStable();
 
       expect(continueTitles()).toEqual(['Escape From Room 404', 'The Lighthouse Keeper']);
+    });
+
+    // Write Story stays in the top row next to Continue Reading, instead of moving down under the cards
+    it('should keep Write Story at the top next to Continue Reading', async () => {
+      TestBed.inject(ReadingProgressService).save('2', { chapterIndex: 0, lineId: 1 });
+      await fixture.whenStable();
+
+      const topRow = compiled.querySelector('.stories-section')?.firstElementChild;
+      expect(topRow?.querySelector('h2')?.textContent).toContain('Continue Reading');
+      expect(topRow?.querySelector('.write-story-button')).not.toBeNull();
+      expect(compiled.querySelectorAll('.write-story-button').length).toBe(1);
+      expect(compiled.querySelector('.stories-heading')?.textContent).toContain('Stories');
+    });
+
+    // with nothing started the top row is the Stories heading, with the button next to it
+    it('should put Write Story next to Stories when nothing has been started', () => {
+      const topRow = compiled.querySelector('.stories-section')?.firstElementChild;
+      expect(topRow?.querySelector('h2')?.textContent).toContain('Stories');
+      expect(topRow?.querySelector('.write-story-button')).not.toBeNull();
+      expect(compiled.querySelector('.stories-heading')).toBeNull();
     });
 
     // progress saved for a story that isn't in the story list any more (deleted or unpublished) is left out

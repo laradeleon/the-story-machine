@@ -50,6 +50,11 @@
           }
         </label>
 
+        <!-- opens the forgot password form, with the email already filled in -->
+        <button type="button" class="link-button forgot-password" (click)="forgotPassword()">
+          Forgot password?
+        </button>
+
         <button type="submit" class="primary-button auth-submit" [disabled]="submitting()">
           {{ submitting() ? 'Signing in...' : 'Sign in' }}
         </button>
@@ -61,7 +66,7 @@
           Create an account
         </button>
       </p>
-    } @else {
+    } @else if (mode() === 'createAccount') {
       <h2 id="sign-in-title" class="auth-title">Create an account</h2>
 
       <form
@@ -168,6 +173,53 @@
 
       <p class="auth-switch">
         Already have an account?
+        <button type="button" class="link-button" (click)="switchTo('signIn')">Sign in</button>
+      </p>
+    } @else {
+      <h2 id="sign-in-title" class="auth-title">Reset your password</h2>
+
+      @if (resetLinkSent()) {
+        <!-- the same note whether the email has an account or not -->
+        <p class="form-notice" role="status">{{ messages.resetLinkSent }}</p>
+      } @else {
+        <form
+          class="popup-form"
+          [formGroup]="forgotPasswordForm"
+          (ngSubmit)="sendResetLink()"
+          novalidate
+        >
+          <p class="form-intro">{{ messages.forgotPasswordIntro }}</p>
+
+          <!-- error from the backend, like the server being down -->
+          @if (errorMessage(); as message) {
+            <p class="form-error" role="alert">{{ message }}</p>
+          }
+
+          <label class="field">
+            <span class="field-label">Email</span>
+            <input type="email" formControlName="email" autocomplete="username" autofocus />
+            @if (
+              forgotPasswordForm.controls.email.touched &&
+              forgotPasswordForm.controls.email.hasError('required')
+            ) {
+              <span class="field-error">{{ messages.emailRequired }}</span>
+            } @else if (
+              forgotPasswordForm.controls.email.touched &&
+              (forgotPasswordForm.controls.email.hasError('email') ||
+                forgotPasswordForm.controls.email.hasError('pattern'))
+            ) {
+              <span class="field-error">{{ messages.emailInvalid }}</span>
+            }
+          </label>
+
+          <button type="submit" class="primary-button auth-submit" [disabled]="submitting()">
+            {{ submitting() ? 'Sending...' : 'Send reset link' }}
+          </button>
+        </form>
+      }
+
+      <p class="auth-switch">
+        Remembered it?
         <button type="button" class="link-button" (click)="switchTo('signIn')">Sign in</button>
       </p>
     }

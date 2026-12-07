@@ -23,6 +23,13 @@
   text-align: center;
 }
 
+/* a background's area is the reader screen's shape, so the picture sits where the reader will show it */
+.portrait-area.widescreen {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+}
+
 .portrait-area.dragging {
   border-color: var(--color-accent);
   background: rgba(255, 255, 255, 0.04);

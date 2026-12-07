@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { StoryService } from '../../services/story.service';
-import { ReadingProgressService } from '../../services/reading-progress.service';
-import { AuthService } from '../../services/auth.service';
-import { apiReason } from '../../services/api-errors';
+import { Router } from '@angular/router';
+import { StoryService } from '../../services/stories/story.service';
+import { ReadingProgressService } from '../../services/stories/reading-progress.service';
+import { AuthService } from '../../services/account/auth.service';
+import { apiReason } from '../../services/shared/api-errors';
 
 import { StoryDetails } from '../../../models/story-details';
 import { StoryPreview } from '../../components/story-preview/story-preview';
@@ -14,7 +14,7 @@ import { StoryCard } from '../../components/story-card/story-card';
 export const NEW_STORY_TITLE = 'Untitled story';
 
 @Component({
-  imports: [StoryPreview, RouterLink, AccountMenu, StoryCard],
+  imports: [StoryPreview, AccountMenu, StoryCard],
   selector: 'app-landing', //html tag for this component
   styleUrl: './landing.css',
   templateUrl: './landing.html',

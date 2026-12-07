@@ -15,7 +15,7 @@ Our tests use **Vitest**, run through Angular's test runner (`ng test`), with An
 
 The backend is never called during tests. The tests use `provideHttpClientTesting()` and `HttpTestingController` to check every request the app sends and answer it the way the backend would, including with errors. This keeps the tests fast and gives the same result every time.
 
-`src/test-setup.ts` runs before every test file and fills in what jsdom is missing: an in-memory IndexedDB (`fake-indexeddb`) for drafts and pictures, Node's `Blob` and `File`, and made-up `blob:` URLs for pictures.
+`src/test-setup.ts` runs before every test file and fills in what jsdom is missing: an in-memory IndexedDB (`fake-indexeddb`) for drafts.
 
 ### Running the tests
 
@@ -48,7 +48,7 @@ These check that parts of the app work together. The backend is still faked.
 | File                                                        | What it checks                                                                                                                                                                                                                                             |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/scripting_language/script_to_json.integration.spec.ts` | A whole script goes through every step (lexer -> parser -> to_json) and comes out exactly as the JSON in `src/scripting_language/examples/script_to_json.expected.ts`. This is the same example as the [sample story](./example_story_to_json_sprint1.md). |
-| `src/app/script_to_reader.integration.spec.ts`              | The JSON the scripting language makes is played by the real reader page, through every choice to an ending, so we know the writer and the reader agree on the story format.                                                                                |
+| `src/app/script-to-reader.integration.spec.ts`              | The JSON the scripting language makes is played by the real reader page, through every choice to an ending, so we know the writer and the reader agree on the story format.                                                                                |
 | `src/app/app.integration.spec.ts`                           | The whole app with its real routes, used like a user would: picking a story on the home page and reading it to the end, opening a story link directly, opening the writer from a link, and the messages shown when the backend can't be reached.           |
 
 ## Gaps

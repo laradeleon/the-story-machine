@@ -41,7 +41,13 @@ describe('toJSON', () => {
 
   it('converts a DialogueNode into a dialogue line', () => {
     const input = story([
-      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Logan', text: '"Good morning!"' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Logan',
+        emotion: null,
+        text: '"Good morning!"',
+      },
     ]);
 
     const result = toJSON(input, info, characters);
@@ -51,11 +57,68 @@ describe('toJSON', () => {
         line_id: 0,
         dialogue: {
           name: 'Logan',
-          portrait: 'default',
+          portrait: null,
           text: { words: ['Good', 'morning!'] }, //the outer quotes get removed
           text_color: null,
         },
       },
+    ]);
+  });
+
+  it("uses the dialogue's emotion as its portrait", () => {
+    const input = story([
+      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Logan', emotion: 'angry', text: '"No!"' },
+    ]);
+
+    const result = toJSON(input, info, characters);
+
+    expect(result.story.lines[0]).toEqual({
+      line_id: 0,
+      dialogue: {
+        name: 'Logan',
+        portrait: 'angry',
+        text: { words: ['No!'] },
+        text_color: null,
+      },
+    });
+  });
+
+  it('converts a BackgroundNode into a background line', () => {
+    const input = story([{ kind: 'BackgroundNode', lineNumber: 1, background: 'forest.jpg' }]);
+
+    const result = toJSON(input, info, characters);
+
+    expect(result.story.lines).toEqual([{ line_id: 0, background: 'forest.jpg' }]);
+  });
+
+  it('accepts a background named in the list ignoring case and spaces, writing the list name', () => {
+    const input = story([{ kind: 'BackgroundNode', lineNumber: 1, background: 'cabin INTERIOR' }]);
+
+    const result = toJSON(input, info, characters, ['  Cabin interior ']);
+
+    // the backend matches names exactly, so the line gets the trimmed name from the list
+    expect(result.story.lines).toEqual([{ line_id: 0, background: 'Cabin interior' }]);
+  });
+
+  it('throws when a background is not in the list', () => {
+    const input = story([{ kind: 'BackgroundNode', lineNumber: 3, background: 'cabin interor' }]);
+
+    expect(() => toJSON(input, info, characters, ['Cabin interior'])).toThrow(
+      errors.formatError(ErrorKind.BackgroundDoesNotExist, 3, 'cabin interor'),
+    );
+  });
+
+  it('converts EnterNode and ExitNode into enter and exit lines', () => {
+    const input = story([
+      { kind: 'EnterNode', lineNumber: 1, character: 'Logan' },
+      { kind: 'ExitNode', lineNumber: 2, character: 'Logan' },
+    ]);
+
+    const result = toJSON(input, info, characters);
+
+    expect(result.story.lines).toEqual([
+      { line_id: 0, enter: 'Logan' },
+      { line_id: 1, exit: 'Logan' },
     ]);
   });
 
@@ -70,7 +133,7 @@ describe('toJSON', () => {
   it('increasing line_id', () => {
     const input = story([
       { kind: 'ProseNode', lineNumber: 1, text: 'One.' },
-      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Grandpa', text: '"Two."' },
+      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Grandpa', emotion: null, text: '"Two."' },
       { kind: 'EndNode', lineNumber: 3 },
     ]);
 
@@ -104,7 +167,13 @@ describe('toJSON', () => {
 
   it('removes curly quotes from the edges of text', () => {
     const input = story([
-      { kind: 'DialogueNode', lineNumber: 1, speaker: 'Krupal', text: '“Wake up dude..”' },
+      {
+        kind: 'DialogueNode',
+        lineNumber: 1,
+        speaker: 'Krupal',
+        emotion: null,
+        text: '“Wake up dude..”',
+      },
     ]);
 
     const result = toJSON(input, info, characters);
@@ -113,7 +182,7 @@ describe('toJSON', () => {
       line_id: 0,
       dialogue: {
         name: 'Krupal',
-        portrait: 'default',
+        portrait: null,
         text: { words: ['Wake', 'up', 'dude..'] },
         text_color: null,
       },
@@ -134,6 +203,22 @@ describe('toJSON', () => {
     //the flag doesn't create a line, so "After." is line 1
     expect(result.story.flags).toEqual({ ending: { line_id: 1 } });
     expect(result.story.lines.length).toBe(2);
+  });
+
+  it('counts background, enter and exit lines when pointing a flag', () => {
+    const input = story([
+      { kind: 'BackgroundNode', lineNumber: 1, background: 'forest.jpg' },
+      { kind: 'EnterNode', lineNumber: 2, character: 'Logan' },
+      { kind: 'ExitNode', lineNumber: 3, character: 'Logan' },
+      { kind: 'FlagNode', lineNumber: 4, name: 'ending' },
+      { kind: 'EndNode', lineNumber: 5 },
+    ]);
+
+    const result = toJSON(input, info, characters);
+
+    //lines: 0 = background, 1 = enter, 2 = exit, 3 = END
+    expect(result.story.flags).toEqual({ ending: { line_id: 3 } });
+    expect(result.story.lines[3]).toEqual({ line_id: 3, end: true });
   });
 
   it('resolves choice destinations to line ids', () => {
@@ -235,7 +320,7 @@ describe('toJSON', () => {
   it("throws when dialogue is by someone who isn't one of the characters", () => {
     const input = story([
       { kind: 'ProseNode', lineNumber: 1, text: 'Hello.' },
-      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Arthur', text: '"Hi!"' },
+      { kind: 'DialogueNode', lineNumber: 2, speaker: 'Arthur', emotion: null, text: '"Hi!"' },
     ]);
 
     expect(() => toJSON(input, info, characters)).toThrow(
@@ -244,10 +329,28 @@ describe('toJSON', () => {
   });
 
   it('throws when the speaker is spelled with different capitals, like the backend', () => {
-    const input = story([{ kind: 'DialogueNode', lineNumber: 1, speaker: 'logan', text: '"Hi!"' }]);
+    const input = story([
+      { kind: 'DialogueNode', lineNumber: 1, speaker: 'logan', emotion: null, text: '"Hi!"' },
+    ]);
 
     expect(() => toJSON(input, info, characters)).toThrow(
       errors.formatError(ErrorKind.CharacterDoesNotExist, 1, 'logan').message,
+    );
+  });
+
+  it("throws when someone who isn't one of the characters enters", () => {
+    const input = story([{ kind: 'EnterNode', lineNumber: 1, character: 'Arthur' }]);
+
+    expect(() => toJSON(input, info, characters)).toThrow(
+      errors.formatError(ErrorKind.CharacterDoesNotExist, 1, 'Arthur').message,
+    );
+  });
+
+  it("throws when someone who isn't one of the characters exits", () => {
+    const input = story([{ kind: 'ExitNode', lineNumber: 1, character: 'Arthur' }]);
+
+    expect(() => toJSON(input, info, characters)).toThrow(
+      errors.formatError(ErrorKind.CharacterDoesNotExist, 1, 'Arthur').message,
     );
   });
 
