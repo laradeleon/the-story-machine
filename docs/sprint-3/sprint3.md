@@ -43,12 +43,14 @@ In both repositories, the whole test suite runs on every pull request into `deve
 
 ### Coverage
 
+The full per-file coverage for both repositories is in the [Sprint 3 coverage report](test-coverage-report).
+
 |                | Frontend Sprint 2 | Frontend Sprint 3 | Backend Sprint 2 | Backend Sprint 3 |
 | -------------- | ----------------- | ----------------- | ---------------- | ---------------- |
 | Test files     | 38                | 46                | 30               | 30               |
 | Tests          | 510               | 805               | 319              | 300              |
 | Statements     | 94.81%            | 96.24%            | 98.5%            | 98.95%           |
-| Branches       | 91.21%            | 94.6%             | 86.3%            | 89.62%           |
+| Branches       | 91.21%            | 94.6%             | 86.3%            | 89.43%           |
 | Lines          | 96.64%            | 98.07%            | 98.9%            | 99.21%           |
 | CI fails below | 75%               | **90%**           | No minimum       | No minimum       |
 
