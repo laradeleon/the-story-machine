@@ -390,5 +390,3 @@ Our login being so server CPU intensive means that it would be a serious bottlen
 - **No Support For Numbers In Character Names** Due to the way that character names are parsed in the reader, there is a bug where numbers in the character name cause dialogue to be read as prose. This is an issue with the lexer. See [Issue #88](https://github.com/laradeleon/the-story-machine/issues/88)
 
 - **Unable To Remember Reader Choices.** We wanted to add the ability to remember which choices a reader had made. To implement this, the author would need the ability to name variables, which could have been integers or booleans, so that the story could dynamically change depending on the previous choices made. See [Issue #8](https://github.com/laradeleon/the-story-machine/issues/8)
-
-[TODO: add more]
